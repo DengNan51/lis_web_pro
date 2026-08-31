@@ -14,7 +14,7 @@
         <div class="statistics-info flex items-center gap-3 text-sm text-gray-600 flex-shrink-0">
           <div class="medium">
             本次申请：<span class="text-blue-600 font-medium">{{ statistics.applyTotal }}</span>
-          <span>
+          <span class="stock-label">
             库存量：<span class="text-blue-600 font-medium">{{ statistics.stockCurrent }}</span>
           </span>
           </div>
@@ -93,27 +93,19 @@
           highlight-current-row
         >
           <el-table-column type="selection" width="40" align="center" fixed="left" />
-          <el-table-column prop="seq" label="序号" width="50" align="center" fixed="left" />
-          <el-table-column prop="statusText" label="状态" width="86" align="center" fixed="left">
+          <el-table-column prop="seq" label="序号" min-width="50" align="center" fixed="left" />
+          <el-table-column prop="statusText" label="状态" min-width="86" align="center" fixed="left">
             <template #default="{ row }">
               <el-tag :type="row.statusTag" size="small" class="figma-status-tag" effect="light">{{ row.statusText }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="name" label="姓名" width="153" fixed="left" />
+          <el-table-column prop="name" label="姓名" width="153" />
           <el-table-column prop="sex" label="性别" width="72" align="center" />
           <el-table-column prop="age" label="年龄" width="64" align="center" />
-          <el-table-column prop="applyType" label="申请类型" width="90" align="center">
-            <template #default="{ row }">
-              <span :style="{ color: row.applyType === '紧急' ? '#F56C6C' : '' }">{{ row.applyType }}</span>
-            </template>
-          </el-table-column>
+          <el-table-column prop="applyType" label="申请类型" width="90" align="center" />
           <el-table-column prop="bloodName" label="血液名称" min-width="357" show-overflow-tooltip />
           <el-table-column prop="abo" label="ABO血型" width="69" align="center" />
-          <el-table-column prop="rhd" label="RhD血型" width="83" align="center">
-            <template #default="{ row }">
-              <span :style="{ color: row.rhd === '阴性' ? '#F56C6C' : '' }">{{ row.rhd }}</span>
-            </template>
-          </el-table-column>
+          <el-table-column prop="rhd" label="RhD血型" width="83" align="center" />
           <el-table-column prop="antibody" label="抗筛" width="115" align="center" />
           <el-table-column prop="largeAmount" label="是否大量用血" width="163" align="center" />
           <el-table-column prop="useTime" label="拟用血时间" width="108" />
@@ -988,7 +980,7 @@ $warning-text: #E37318;
     align-items: center;
     flex-wrap: nowrap;
     flex-shrink: 0;
-    gap: 8px;
+    gap: 4px;
 
     :deep(.el-button) {
       margin-right: 0 !important;
@@ -1033,7 +1025,7 @@ $warning-text: #E37318;
 
   .statistics-info {
     flex-shrink: 0;
-    margin-left: 8px;
+    margin-left: 24px;
     white-space: nowrap;
     font-size: 14px;
     color: $gray-9;
@@ -1043,6 +1035,10 @@ $warning-text: #E37318;
     .text-gray-400 {
       color: $warning-text;
       font-weight: 500;
+    }
+
+    .stock-label {
+      margin-left: 5px;
     }
   }
 

@@ -132,6 +132,7 @@ const getCurrentDateTime = () => dayjs().format("YYYY-MM-DD HH:mm:ss");
 const emptyForm = {
   labApplyId: "", // 样本表id
   inspectionTime: getCurrentDateTime(), // 检验日期 默认当日
+  instrumentDuration: "", // 检验时长
   sampleNo: "", // 样本号
   barCode: "", // 条码号
   sampleType: "", // 样本类型
@@ -201,6 +202,23 @@ const formConfig = computed(() => {
         readonly: disabled
       }
     },
+    // 微生物检验时长
+    ...(props.groupType == 2
+      ? [
+          {
+            type: "input",
+            label: "仪器检验时长",
+            labelPosition: "left",
+            prop: "instrumentDuration",
+            labelWidth: "100px",
+            span: 24,
+            attrs: {
+              placeholder: "",
+              readonly: true
+            }
+          }
+        ]
+      : []),
     // 样本号
     {
       type: "input",

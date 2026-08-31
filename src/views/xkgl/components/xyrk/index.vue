@@ -30,13 +30,13 @@
 
       <div class="spec-table-wrap">
         <el-table class="spec-table" :data="detailTableRows" :default-expand-all="true" :row-class-name="detailRowClassName" :row-key="detailRowKey" :tree-props="{ children: 'children' }" border height="100%">
-          <el-table-column prop="bloodName" label="血液名称" width="197">
+          <el-table-column prop="bloodName" label="血液名称" min-width="197">
             <template #default="{ row }">
               <span :class="{ 'spec-group-text': row.isGroup }">{{ row.bloodName }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="abo" label="ABO" width="106" />
-          <el-table-column prop="rhd" label="RhD" width="106">
+          <el-table-column prop="abo" label="ABO" min-width="106" />
+          <el-table-column prop="rhd" label="RhD" min-width="106">
             <template #default="{ row }">
               <span :class="{ 'is-negative': row.rhd == '阴性' }">{{ row.rhd }}</span>
             </template>

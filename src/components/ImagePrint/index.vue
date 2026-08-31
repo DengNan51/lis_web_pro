@@ -53,6 +53,8 @@ import { fetchPdfAsBase64 } from "./printFilePayload.js";
 import { buildPdfPreviewIframeSrc, normalizePdfPreviewOptions } from "./pdfPreviewOptions.js";
 import { printPdfUrlsByService } from "./printPdfService.js";
 
+const emit = defineEmits(["pdfPrintSuccess"]);
+
 /* ------------------------------------------------------------------ */
 /*  状态                                                                */
 /* ------------------------------------------------------------------ */
@@ -66,8 +68,11 @@ const pdfPreviewVisible = ref(false);
 const mergedPdfUrl = ref("");
 const pdfPreviewTitle = ref("报告预览");
 const pdfPreviewShowPrintBtn = ref(true);
+const pdfPreviewHideNativeToolbar = ref(false);
+const pdfPreviewPrintContext = ref(null);
 const pdfPreviewIframeSrc = computed(() => buildPdfPreviewIframeSrc(mergedPdfUrl.value, {
-  showPrintBtn: pdfPreviewShowPrintBtn.value
+  showPrintBtn: pdfPreviewShowPrintBtn.value,
+  hideNativeToolbar: pdfPreviewHideNativeToolbar.value
 }));
 
 // 打印服务状态
@@ -104,6 +109,13 @@ const getPdfFilename = () => {
     return "报告文件.pdf";
   }
 };
+
+const getRawPdfPreviewOptions = (titleOrOptions, maybeOptions = {}) => {
+  return typeof titleOrOptions === "object" && titleOrOptions !== null
+    ? titleOrOptions
+    : maybeOptions;
+};
+
 const waitForImgElements = (imgElements) => {
   return new Promise((resolve) => {
     if (!imgElements || imgElements.length === 0) {
@@ -259,6 +271,8 @@ const handlePdfDialogClose = () => {
   }
   mergedPdfUrl.value = "";
   pdfPreviewShowPrintBtn.value = true;
+  pdfPreviewHideNativeToolbar.value = false;
+  pdfPreviewPrintContext.value = null;
 };
 
 /* ------------------------------------------------------------------ */
@@ -277,6 +291,10 @@ const handlePrintFile = async () => {
 
   try {
     const result = await printFileByService(PRINT_SERVICE_TYPE);
+    emit("pdfPrintSuccess", {
+      result,
+      context: pdfPreviewPrintContext.value
+    });
     ElMessage.success("打印成功");
     console.log("打印结果:", result);
   } catch (e) {
@@ -297,6 +315,9 @@ const previewPdf = async (pdfUrl, title = "报告预览", options = {}) => {
     return;
   }
   const previewOptions = normalizePdfPreviewOptions(title, options);
+  const rawPreviewOptions = getRawPdfPreviewOptions(title, options);
+  pdfPreviewHideNativeToolbar.value = rawPreviewOptions.hideNativeToolbar === true;
+  pdfPreviewPrintContext.value = rawPreviewOptions.printContext ?? null;
   try {
     const blobUrl = await mergePDFs([pdfUrl]);
     mergedPdfUrl.value = blobUrl;
@@ -329,6 +350,9 @@ const printPdf = async (pdfUrls, title = "报告预览", options = {}) => {
 
   console.log("准备打印 PDF 数量:", pdfUrls.length);
   const previewOptions = normalizePdfPreviewOptions(title, options);
+  const rawPreviewOptions = getRawPdfPreviewOptions(title, options);
+  pdfPreviewHideNativeToolbar.value = rawPreviewOptions.hideNativeToolbar === true;
+  pdfPreviewPrintContext.value = rawPreviewOptions.printContext ?? null;
 
   try {
     // 合并所有 PDF 为单个文件

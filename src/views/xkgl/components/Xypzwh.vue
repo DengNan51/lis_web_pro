@@ -30,12 +30,12 @@
         <el-table-column prop="majorResultName" label="主侧结果" min-width="90" show-overflow-tooltip />
         <el-table-column prop="minorResultName" label="次侧结果" min-width="90" show-overflow-tooltip />
         <el-table-column prop="comprehensiveResultName" label="综合结果" min-width="90" show-overflow-tooltip />
-        <el-table-column label="状态" width="76" align="center" show-overflow-tooltip>
+        <el-table-column label="状态" min-width="76" align="center" show-overflow-tooltip>
           <template #default="{ row }">
             <el-tag :type="row.enabled ? 'success' : 'danger'" effect="light" size="small">{{ row.enabled ? "启用" : "停用" }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="112" align="center" fixed="right" show-overflow-tooltip>
+        <el-table-column label="操作" min-width="112" align="center" fixed="right" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="operation-actions flex justify-center gap-2">
               <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
