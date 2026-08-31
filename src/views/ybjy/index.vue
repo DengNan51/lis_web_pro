@@ -87,8 +87,8 @@ import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import { canAccessGeneratedReport, hasCanGenerateReportFlag, validateReportPrintRows } from "./utils/reportGeneration.js";
 import { pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
-import { resolvePrintableReportUrl, resolvePrintPreviewReportUrl } from "./utils/printPreviewReport.js";
-import { createRegenerationSampleSearchParams, regenerateReports } from "./utils/regenerateReportFlow.js";
+import { resolvePrintableReportUrl } from "./utils/printPreviewReport.js";
+import { regenerateReports } from "./utils/regenerateReportFlow.js";
 import WebSocketClient from "@/utils/ws.js";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
@@ -156,7 +156,6 @@ import szImg from "@/assets/image/ybcl_view/topIcons/设置.svg";
 //图片TAT监控
 import tatMonitorImg from "@/assets/image/ybjy_view/tat_monitor.svg";
 
-import { ybjy_left_checkSettingQuery } from "@/api/server/ybjy/ybjy_left_yb.js";
 
 // 当前选中的小组（包含 groupId 和 groupType）
 const selectedGroup = ref({ groupId: "", groupType: "", groupName: "", graphicType: "", deliveryFlag: 0 });
@@ -575,13 +574,6 @@ const refreshLeftFromSocket = async () => {
 const handleAuditDialogSuccess = async () => {
   const sampleData = leftClickSampleData.value;
 
-  if (currentDialogKeyName.value === "audit" && sampleData) {
-    const shouldPush = await shouldPushReportAfterAuditType(currentAuditType.value);
-    if (shouldPush) {
-      await uploadReportIfAllowedAfterAudit(sampleData);
-    }
-  }
-
   if (currentAuditType.value == "audit") {
     await refreshLeftAfterAuditAndSelectNext(sampleData?.id);
     return;
@@ -711,49 +703,6 @@ const getLatestSampleAfterAudit = async (sampleData) => {
   };
 };
 
-const getLatestSampleForRegeneration = async (sampleData) => {
-  const currentSearchParams = leftCompRef.value?.getCurrentSearchParams?.() || {};
-  const res = await ybjy_left_ybxxTableList(createRegenerationSampleSearchParams(sampleData, currentSearchParams, selectedGroup.value.groupId));
-
-  if (Number(res?.code) !== 0 && Number(res?.code) !== 200) {
-    throw new Error(res?.message || "查询样本最新状态失败");
-  }
-
-  const rows = getSampleRowsFromSearchResult(res.data);
-  const latestSample = rows.find((row) => {
-    return `${row.id}` === `${sampleData.id}`;
-  });
-
-  if (!latestSample) {
-    throw new Error("未查询到与所选报告匹配的最新样本数据");
-  }
-
-  return {
-    ...sampleData,
-    ...latestSample
-  };
-};
-
-const shouldPushReportAfterAuditType = async (auditType) => {
-  if (auditType !== "firstCheck") {
-    return true;
-  }
-
-  try {
-    const res = await ybjy_left_checkSettingQuery({
-      groupId: selectedGroup.value.groupId
-    });
-
-    if (res?.code === 0 || res?.code === 200) {
-      return res.data?.isAuditSame === 1;
-    }
-  } catch (error) {
-    console.error("加载审核设置失败:", error);
-  }
-
-  return false;
-};
-
 const uploadReportIfAllowedAfterAudit = async (sampleData) => {
   try {
     const latestSampleData = await getLatestSampleAfterAudit(sampleData);
@@ -841,7 +790,7 @@ const handleRegenerateReport = async () => {
   }
 
   try {
-    await ElMessageBox.confirm(`将清除选中的 ${selectedRows.length} 份现有报告，重新生成并回传HIS，是否继续？`, "重新生成报告", {
+    await ElMessageBox.confirm(`将清除选中的 ${selectedRows.length} 份现有报告，并由后端重新生成，是否继续？`, "重新生成报告", {
       confirmButtonText: "确定",
       cancelButtonText: "取消",
       type: "warning"
@@ -854,17 +803,10 @@ const handleRegenerateReport = async () => {
 
   try {
     const results = await regenerateReports(selectedRows, {
-      fetchLatestSample: getLatestSampleForRegeneration,
-      clearReport: regenerateReport,
-      hasAuditedPermission: hasAuditedPermission.value,
-      generateReport: (sampleData) =>
-        resolvePrintPreviewReportUrl(sampleData, {
-          openTemplatePrint
-        }),
-      pushReportToHis: reportPassInHIS
+      regenerateReport
     });
 
-    ElMessage.success(`已重新生成并回传 ${results.length} 份报告`);
+    ElMessage.success(`已重新生成 ${results.length} 份报告`);
     await handleDialogRefresh();
   } catch (error) {
     const completedCount = Array.isArray(error?.completed) ? error.completed.length : 0;
@@ -1094,10 +1036,6 @@ const handleInitialReview = async () => {
         });
 
         if (checkRes?.code === 200) {
-          if (await shouldPushReportAfterAuditType("firstCheck")) {
-            await uploadReportIfAllowedAfterAudit(leftClickSampleData.value);
-          }
-
           ElMessage.success("初审成功");
           await refreshLeftAndKeepCurrentRow();
         }
@@ -1151,7 +1089,6 @@ const runAuditFlow = async (skipCriticalCheck = false) => {
 
         if (checkRes?.code === 200) {
           ElMessage.success("审核成功");
-          uploadReportIfAllowedAfterAudit(leftClickSampleData.value);
           await refreshLeftAfterAuditAndSelectNext(leftClickSampleData.value?.id);
         }
       }
@@ -1575,7 +1512,7 @@ const handlePrintPreview = async () => {
     let previewUrl = sampleData.printReportUrl;
     if (!previewUrl) {
       const res = await renderPdf({ reportIds: [sampleData.id] });
-      previewUrl = res.data[0].temporary_report_url;
+      previewUrl = res.data[0].print_report_url;
       sampleData.printReportUrl = previewUrl;
     }
 
@@ -1586,23 +1523,6 @@ const handlePrintPreview = async () => {
       showPrintBtn
     });
 
-    // const previewDecision = getReportPreviewDecision(sampleData, hasAuditedPermission.value);
-    // if (previewDecision.shouldGenerateReport) {
-    //   const { reportUrl } = await resolvePrintPreviewReportUrl(sampleData, {
-    //     openTemplatePrint
-    //   });
-    //
-    //   leftClickSampleData.value.reportUrl = reportUrl;
-    //   await openReportPdfPreview(sampleData, reportUrl, true);
-    //   return;
-    // }
-    //
-    // if (previewDecision.reportUrl) {
-    //   await openReportPdfPreview(sampleData, previewDecision.reportUrl, previewDecision.canPrint);
-    //   return;
-    // }
-    //
-    // await openReadonlyReportTemplatePreview(sampleData);
   } catch (error) {
     console.error("打印预览失败:", error);
     ElMessage.error(error?.message || "打印预览失败");
