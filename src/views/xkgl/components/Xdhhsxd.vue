@@ -17,22 +17,22 @@ const selectedRows = ref([]);
 const tableRef = ref();
 
 const columns = [
-  { prop: "bagStatusName", label: "状态", width: 150 },
-  { prop: "bagCode", label: "血袋号", width: 160 },
-  { prop: "componentCode", label: "产品码", width: 160 },
-  { prop: "bloodName", label: "血液名称", width: 180 },
-  { prop: "bloodCategory", label: "血液品种", width: 180 },
-  { prop: "bloodVolume", label: "血量", width: 80 },
-  { prop: "bloodUnit", label: "单位", width: 80 },
-  { prop: "aboBloodType", label: "ABO", width: 90 },
-  { prop: "rhdBloodType", label: "RhD", width: 90 },
-  { prop: "patientName", label: "患者姓名", width: 140 },
-  { prop: "patientDept", label: "科室", width: 140 },
-  { prop: "patientWard", label: "病区", width: 140 },
-  { prop: "patientBed", label: "床号", width: 120 },
-  { prop: "outTime", label: "发血时间", width: 140 },
-  { prop: "recycleOperatorName", label: "回收人", width: 140 },
-  { prop: "recycleTime", label: "回收时间", width: 140 }
+  { prop: "bagStatusName", label: "状态", minWidth: 150 },
+  { prop: "bagCode", label: "血袋号", minWidth: 160 },
+  { prop: "componentCode", label: "产品码", minWidth: 160 },
+  { prop: "bloodName", label: "血液名称", minWidth: 180 },
+  { prop: "bloodCategory", label: "血液品种", minWidth: 180 },
+  { prop: "bloodVolume", label: "血量", minWidth: 80 },
+  { prop: "bloodUnit", label: "单位", minWidth: 80 },
+  { prop: "aboBloodType", label: "ABO", minWidth: 90 },
+  { prop: "rhdBloodType", label: "RhD", minWidth: 90 },
+  { prop: "patientName", label: "患者姓名", minWidth: 140 },
+  { prop: "patientDept", label: "科室", minWidth: 140 },
+  { prop: "patientWard", label: "病区", minWidth: 140 },
+  { prop: "patientBed", label: "床号", minWidth: 120 },
+  { prop: "outTime", label: "发血时间", minWidth: 140 },
+  { prop: "recycleOperatorName", label: "回收人", minWidth: 140 },
+  { prop: "recycleTime", label: "回收时间", minWidth: 140 }
 ];
 
 // 将页面日期范围转换为接口要求的完整时间范围。

@@ -7,6 +7,7 @@ import { useSso } from "@/stores/sso";
 import router from "@/router";
 
 const hospitalName = import.meta.env.VITE_PUBLIC_NAME;
+const loginLogo = import.meta.env.VITE_LOGIN_LOGO;
 const qrPlaceholder = "/assets/image/scanCode.jpg";
 // 调试和qa环境注入默认登录信息
 const isDebug = ["development", "qa"].includes(import.meta.env.MODE);
@@ -221,7 +222,7 @@ onBeforeUnmount(() => {
     <div class="login-spacer"></div>
 
     <div class="logo-title">
-      <img src="/assets/image/login_logo.png" alt="logo" />
+      <img :src="loginLogo" alt="logo" />
       {{ hospitalName }}
     </div>
 
@@ -290,7 +291,7 @@ onBeforeUnmount(() => {
     line-height: 28px;
 
     img {
-      width: 28px;
+      height: 28px;
       margin-right: 12px;
     }
   }

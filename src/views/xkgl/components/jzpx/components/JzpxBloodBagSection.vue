@@ -453,11 +453,11 @@ onBeforeUnmount(() => {
           </template>
         </el-table-column>
         <el-table-column prop="bloodBagNo" label="血袋号" min-width="160" />
-        <el-table-column prop="abo" label="ABO" width="92" align="center" />
-        <el-table-column prop="rhd" label="RhD" width="92" align="center" />
+        <el-table-column prop="abo" label="ABO" min-width="92" align="center" />
+        <el-table-column prop="rhd" label="RhD" min-width="92" align="center" />
         <el-table-column prop="productName" label="血液品种" min-width="180" />
-        <el-table-column prop="volume" label="血量" width="92" align="center" />
-        <el-table-column prop="price" label="价格" width="96" align="center" />
+        <el-table-column prop="volume" label="血量" min-width="92" align="center" />
+        <el-table-column prop="price" label="价格" min-width="96" align="center" />
         <el-table-column label="交叉方法" min-width="180">
           <template #default="{ row }">
             <el-select v-if="isBagEditing" v-model="row.crossMethod" size="small" placeholder="请选择">

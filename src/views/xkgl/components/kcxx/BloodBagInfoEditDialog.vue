@@ -8,9 +8,9 @@
     destroy-on-close
   >
     <div class="blood-info-summary">
-      <span>入库单号：{{ props.bloodData.storageOrder }}</span>
-      <span>入库人：{{ props.bloodData.storagePerson }}</span>
-      <span>入库时间：{{ props.bloodData.storedAt }}</span>
+      <span>入库单号：{{ props.bloodData.inboundNo }}</span>
+      <span>入库人：{{ props.bloodData.inboundOperatorName }}</span>
+      <span>入库时间：{{ props.bloodData.inboundTime }}</span>
     </div>
 
     <CustomForm
@@ -18,20 +18,21 @@
       :form-config="formConfig"
       :form-data="form"
       :form-rules="formRules"
+      ref="formRef"
       label-position="top"
       :gutter="16"
     >
-      <template #volume>
+      <template #bloodVolume>
         <div class="volume-control">
-          <el-input v-model="form.volume" placeholder="请输入" />
-          <el-select v-model="form.unit" class="volume-unit" aria-label="血量单位">
-            <el-option v-for="item in volumeUnitOptions" :key="item" :label="item" :value="item" />
+          <el-input v-model="form.bloodVolume" placeholder="请输入" />
+          <el-select v-model="form.bloodUnit" class="volume-unit" aria-label="血量单位">
+            <el-option v-for="item in volumeUnitOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </div>
       </template>
 
-      <template #temperature>
-        <el-input v-model="form.temperature" placeholder="请输入">
+      <template #bagTemperature>
+        <el-input v-model="form.bagTemperature" placeholder="请输入">
           <template #append>°C</template>
         </el-input>
       </template>
@@ -47,7 +48,11 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed, onBeforeMount, ref } from "vue";
+import { ElMessage } from "element-plus";
+import { getEnabledBloodProductList } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
+import { updateBloodInventory } from "@/api/server/xkgl/bloodInventory";
+import { useDicts } from "@/hooks/useDicts";
 import CustomForm from "@/components/CustomForm/index.vue";
 
 const props = defineProps({
@@ -57,41 +62,55 @@ const props = defineProps({
   }
 });
 
+const emit = defineEmits(["saved"]);
 const visible = ref(false);
+const formRef = ref();
+const bloodProducts = ref([]);
+const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_product_unit", "blood_source"]);
 
-const volumeUnitOptions = ["U", "ML"];
-const aboOptions = ["A型", "B型", "AB型", "O型"];
-const rhdOptions = ["阳性", "阴性"];
-const bloodProductOptions = ["去白细胞悬浮红细胞 100ml", "辐照悬浮去白细胞红细胞", "洗涤红细胞"];
-const sourceOptions = ["巴州中心血站"];
+// 读取已启用的血液品种，提交血液品种编码。
+const loadBloodProducts = async () => {
+  const res = await getEnabledBloodProductList();
+  bloodProducts.value = res.data;
+};
+
+// 将通用字典转换为 CustomForm 下拉选项。
+const getDictOptions = (dict) => dict.map((item) => ({ label: item.name, value: item.value }));
+
+const volumeUnitOptions = computed(() => getDictOptions(dicts.value.blood_product_unit));
+const aboOptions = computed(() => getDictOptions(dicts.value.blood_abo_type));
+const rhdOptions = computed(() => getDictOptions(dicts.value.blood_rhd_type));
+const sourceOptions = computed(() => getDictOptions(dicts.value.blood_source));
+const bloodProductOptions = computed(() => bloodProducts.value.map((item) => ({ label: item.bloodProduct, value: item.code })));
 
 // 生成弹窗表单初始值，字段直接对应库存表数据。
-const createForm = () => ({
-  donationCode: props.bloodData.donationCode,
-  componentCode: props.bloodData.componentCode,
-  volume: props.bloodData.volume,
-  unit: props.bloodData.unit,
-  abo: props.bloodData.abo,
-  rhd: props.bloodData.rhd,
-  bloodTypeCode: "",
-  expiryCode: "",
-  bloodName: props.bloodData.bloodName,
-  expiredAt: props.bloodData.expiredAt,
-  preparedAt: props.bloodData.preparedAt,
-  temperature: props.bloodData.temperature,
-  price: "",
-  source: props.bloodData.source,
-  remark: ""
+const createForm = (row = props.bloodData) => ({
+  id: row.id,
+  bagCode: row.bagCode,
+  componentCode: row.componentCode,
+  bloodVolume: row.bloodVolume,
+  bloodUnit: row.bloodUnit,
+  aboBloodType: row.aboBloodType,
+  rhdBloodType: row.rhdBloodType,
+  bloodTypeCode: row.bloodTypeCode,
+  expiryCode: row.expiryCode,
+  bloodProduct: bloodProducts.value.find((item) => item.bloodProduct == row.bloodName)?.code,
+  expiryTime: row.expiryTime,
+  preparationTime: row.preparationTime,
+  bagTemperature: row.bagTemperature,
+  price: row.price,
+  bloodSource: row.bloodSource,
+  remark: row.remark
 });
 
 const form = ref(createForm());
 
 // 表单控件配置，按参考图的三行字段组织并复用项目 CustomForm。
-const formConfig = [
+const formConfig = computed(() => [
   {
     type: "input",
     label: "血袋号",
-    prop: "donationCode",
+    prop: "bagCode",
     span: 5,
     attrs: { placeholder: "请扫码/输入", clearable: true }
   },
@@ -102,22 +121,22 @@ const formConfig = [
     span: 5,
     attrs: { placeholder: "请扫码/输入", clearable: true }
   },
-  { type: "slot", label: "血量", prop: "volume", span: 5 },
+  { type: "slot", label: "血量", prop: "bloodVolume", span: 5 },
   {
     type: "select",
     label: "ABO血型",
-    prop: "abo",
+    prop: "aboBloodType",
     span: 5,
-    options: aboOptions,
-    attrs: { placeholder: "请选择", clearable: true }
+    options: aboOptions.value,
+    attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "label" }
   },
   {
     type: "select",
     label: "RhD血型",
-    prop: "rhd",
+    prop: "rhdBloodType",
     span: 4,
-    options: rhdOptions,
-    attrs: { placeholder: "请选择", clearable: true }
+    options: rhdOptions.value,
+    attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "label" }
   },
   {
     type: "input",
@@ -136,50 +155,67 @@ const formConfig = [
   {
     type: "select",
     label: "血液品种",
-    prop: "bloodName",
+    prop: "bloodProduct",
     span: 5,
-    options: bloodProductOptions,
-    attrs: { placeholder: "请选择", clearable: true }
+    options: bloodProductOptions.value,
+    attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "label" }
   },
   {
     type: "date",
     label: "失效时间",
-    prop: "expiredAt",
+    prop: "expiryTime",
     span: 5,
     attrs: { type: "datetime", placeholder: "请选择", valueFormat: "YYYY-MM-DD HH:mm:ss" }
   },
   {
     type: "date",
     label: "制备时间",
-    prop: "preparedAt",
+    prop: "preparationTime",
     span: 4,
     attrs: { type: "datetime", placeholder: "请选择", valueFormat: "YYYY-MM-DD HH:mm:ss" }
   },
-  { type: "slot", label: "血袋温度", prop: "temperature", span: 5 },
+  { type: "slot", label: "血袋温度", prop: "bagTemperature", span: 5 },
   { type: "input", label: "价格", prop: "price", span: 5, attrs: { placeholder: "请输入", clearable: true } },
   {
     type: "select",
     label: "血液来源",
-    prop: "source",
+    prop: "bloodSource",
     span: 5,
-    options: sourceOptions,
-    attrs: { placeholder: "请选择", clearable: true }
+    options: sourceOptions.value,
+    attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "label" }
   },
   { type: "input", label: "备注", prop: "remark", span: 9, attrs: { placeholder: "请输入", clearable: true } }
-];
+]);
 
-const formRules = {};
+const formRules = {
+  bagCode: [{ required: true, message: "请输入血袋号", trigger: "blur" }],
+  componentCode: [{ required: true, message: "请输入产品码", trigger: "blur" }],
+  bloodVolume: [{ required: true, message: "请输入血量", trigger: "blur" }],
+  aboBloodType: [{ required: true, message: "请选择ABO血型", trigger: "change" }],
+  rhdBloodType: [{ required: true, message: "请选择RhD血型", trigger: "change" }],
+  bloodProduct: [{ required: true, message: "请选择血液品种", trigger: "change" }]
+};
 
 // 打开弹窗时恢复当前库存行的编辑值。
-const open = () => {
-  form.value = createForm();
+const open = (row = props.bloodData) => {
+  form.value = createForm(row);
   visible.value = true;
 };
 
-// 确认当前表单并关闭弹窗，接口接入后在此处提交 form.value。
-const handleConfirm = () => {
+// 校验并提交库存血袋修改。
+const handleConfirm = async () => {
+  try {
+    await formRef.value?.validate?.();
+  } catch (error) {
+    return;
+  }
+  await updateBloodInventory(form.value);
   visible.value = false;
+  ElMessage.success("血袋信息修改成功");
+  emit("saved");
 };
+
+onBeforeMount(loadBloodProducts);
 
 defineExpose({ open });
 </script>

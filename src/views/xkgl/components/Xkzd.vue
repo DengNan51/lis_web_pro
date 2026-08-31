@@ -110,8 +110,8 @@ const formRules = {
 const columns = [
   { prop: "code", label: "编码", minWidth: 170 },
   { prop: "name", label: "名称", minWidth: 420, showOverflowTooltip: true },
-  { prop: "status", label: "状态", width: 164 },
-  { prop: "operation", label: "操作", width: 218 }
+  { prop: "status", label: "状态", minWidth: 164 },
+  { prop: "operation", label: "操作", minWidth: 218 }
 ];
 
 // 查询血库字典类型并更新左侧列表，响应结构与通用字典类型接口一致

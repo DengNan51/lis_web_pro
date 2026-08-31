@@ -24,10 +24,12 @@
                   <span class="change-arrow">→</span>
                   <span>{{ item.to }};</span>
                 </div>
+                <div v-if="event.operationContent" class="operation-content">{{ event.operationContent }}</div>
                 <div class="event-meta">
                   <span>操作人:{{ event.operator }}</span>
                   <span>操作时间:{{ event.operatedAt }}</span>
                 </div>
+                <div v-if="event.businessNo" class="event-business">业务单号:{{ event.businessNo }}</div>
               </div>
             </div>
           </div>
@@ -46,50 +48,35 @@
 
 <script setup>
 import { ref } from "vue";
+import { getBloodBagTrace } from "@/api/server/xkgl/bloodTrace";
 
 const visible = ref(false);
 
-const summaryItems = [
-  { label: "影像号：", value: "去白细胞悬浮红细胞 100ml" },
-  { label: "献血码：", value: "0291126012606" },
-  { label: "产品码：", value: "P0065V00" },
-  { label: "ABO血型：", value: "A型" },
-  { label: "RhD血型：", value: "阴性" },
-  { label: "入库单号：", value: "1111111111" }
-];
+const summaryItems = ref([]);
+const trackingEvents = ref([]);
 
-const trackingEvents = [
-  { title: "血袋入库/调拨入库", operator: "张小二", operatedAt: "2025-09-09 12:00:00", changeItems: [] },
-  { title: "血袋复检", operator: "张小二", operatedAt: "2025-09-09 12:00:00", changeItems: [] },
-  {
-    title: "复检修改",
-    operator: "张小二",
-    operatedAt: "2025-09-09 12:00:00",
-    changeItems: [{ label: "抗红细胞抗体", from: "阴性", to: "阳性" }]
-  },
-  {
-    title: "血袋信息修改",
-    operator: "张小二",
-    operatedAt: "2025-09-09 12:00:00",
-    changeItems: [
-      { label: "血袋号", from: "1233333", to: "1233333" },
-      { label: "备注", from: "xxxxxx", to: "1233333" }
-    ]
-  },
-  { title: "配血审核", operator: "张小二", operatedAt: "2025-09-09 12:00:00", changeItems: [] },
-  { title: "血袋入库/调拨入库", operator: "张小二", operatedAt: "2025-09-09 12:00:00", changeItems: [] },
-  { title: "血袋发血", operator: "张小二", operatedAt: "2025-09-09 12:00:00", changeItems: [] },
-  { title: "撤销发血", tone: "warning", operator: "张小二", operatedAt: "2025-09-09 12:00:00", changeItems: [] },
-  { title: "撤销出库", tone: "warning", operator: "张小二", operatedAt: "2025-09-09 12:00:00", changeItems: [] },
-  { title: "取消审核", tone: "warning", operator: "张小二", operatedAt: "2025-09-09 12:00:00", changeItems: [] },
-  { title: "退回", operator: "张小二", operatedAt: "2025-09-09 12:00:00", changeItems: [] },
-  { title: "回收", operator: "张小二", operatedAt: "2025-09-09 12:00:00", changeItems: [] },
-  { title: "销毁", operator: "张小二", operatedAt: "2025-09-09 12:00:00", changeItems: [] }
-];
-
-// 打开弹窗并保留时间线状态，后续接入接口时只需替换 trackingEvents 数据。
-const open = () => {
+// 打开弹窗并按血袋号查询跟踪记录。
+const open = async (row) => {
+  summaryItems.value = [
+    { label: "血液名称：", value: row.bloodName },
+    { label: "献血码：", value: row.bagCode },
+    { label: "产品码：", value: row.componentCode },
+    { label: "ABO血型：", value: row.aboBloodTypeName },
+    { label: "RhD血型：", value: row.rhdBloodTypeName },
+    { label: "入库单号：", value: row.inboundNo }
+  ];
+  trackingEvents.value = [];
   visible.value = true;
+  const res = await getBloodBagTrace(row.bagCode);
+  trackingEvents.value = res.data.map((item) => ({
+    title: item.operationTypeName,
+    operator: item.operatorName,
+    operatedAt: item.operationTime,
+    operationContent: item.operationContent,
+    businessNo: item.businessNo,
+    changeItems: [],
+    tone: item.operationTypeName.includes("撤销") || item.operationTypeName.includes("取消") ? "warning" : ""
+  }));
 };
 
 defineExpose({ open });
@@ -306,6 +293,10 @@ defineExpose({ open });
   line-height: 22px;
 }
 
+.operation-content {
+  white-space: pre-wrap;
+}
+
 .event-meta {
   display: grid;
   grid-template-columns: 186px minmax(0, 1fr);
@@ -318,6 +309,10 @@ defineExpose({ open });
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.event-business {
+  margin-top: 4px;
 }
 
 .tracking-event.is-last .event-content {

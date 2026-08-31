@@ -7,6 +7,7 @@
         <el-button type="primary" plain @click="handleEdit">编辑</el-button>
         <el-button type="danger" plain @click="handleRemove">删除</el-button>
         <el-button plain @click="showImportDialog = true">导入</el-button>
+        <el-button plain @click="handleDownloadTemplate">模板下载</el-button>
       </div>
 
       <el-input
@@ -57,6 +58,7 @@ import DialogXyrkEdit from "@/views/xkgl/components/xyrk/Dialog_xyrk_edit.vue";
 import {
   confirmBloodInbound,
   getBloodInboundPendingPage,
+  downloadBloodInboundTemplate,
   importBloodInbound,
   removeBloodInbound
 } from "@/api/server/xkgl/xyrk/bloodInbound";
@@ -167,26 +169,29 @@ const handleImport = async (file) => {
   refreshTable(true);
 };
 
+// 下载血液入库导入模板。
+const handleDownloadTemplate = () => downloadBloodInboundTemplate({}, "血液入库导入模板");
+
 onMounted(() => tableRef.value?.getList?.());
 
 // Keep the Figma column order and widths so the existing table wrapper owns horizontal scrolling.
 const columns = [
-  { prop: "donationCode", label: "献血码", width: 136 },
-  { prop: "componentCode", label: "成分码", width: 100 },
-  { prop: "bloodProduct", label: "血液品种", width: 153, format: getBloodProductName },
-  { prop: "bloodVolume", label: "血量", width: 63 },
-  { prop: "bloodUnit", label: "单位", width: 69, format: getBloodUnitName },
-  { prop: "aboBloodType", label: "ABO", width: 100, format: getAboBloodTypeName },
-  { prop: "rhdBloodType", label: "RhD", width: 100, format: getRhdBloodTypeName },
-  { prop: "price", label: "价格", width: 100 },
-  { prop: "bloodTypeCode", label: "血型码", width: 100 },
-  { prop: "expiryCode", label: "失效码", width: 100 },
-  { prop: "expiryTime", label: "失效时间", width: 157 },
-  { prop: "preparationTime", label: "制备时间", width: 157 },
+  { prop: "donationCode", label: "献血码", minWidth: 136 },
+  { prop: "componentCode", label: "成分码", minWidth: 100 },
+  { prop: "bloodProduct", label: "血液品种", minWidth: 153, format: getBloodProductName },
+  { prop: "bloodVolume", label: "血量", minWidth: 63 },
+  { prop: "bloodUnit", label: "单位", minWidth: 69, format: getBloodUnitName },
+  { prop: "aboBloodType", label: "ABO", minWidth: 100, format: getAboBloodTypeName },
+  { prop: "rhdBloodType", label: "RhD", minWidth: 100, format: getRhdBloodTypeName },
+  { prop: "price", label: "价格", minWidth: 100 },
+  { prop: "bloodTypeCode", label: "血型码", minWidth: 100 },
+  { prop: "expiryCode", label: "失效码", minWidth: 100 },
+  { prop: "expiryTime", label: "失效时间", minWidth: 157 },
+  { prop: "preparationTime", label: "制备时间", minWidth: 157 },
   // 表格展示时给血袋温度补充摄氏度单位。
-  { prop: "bagTemperature", label: "血袋温度", width: 100, format: (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "") },
-  { prop: "bloodSource", label: "血液来源", width: 100, format: getBloodSourceName },
-  { prop: "remark", label: "备注", width: 100 }
+  { prop: "bagTemperature", label: "血袋温度", minWidth: 100, format: (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "") },
+  { prop: "bloodSource", label: "血液来源", minWidth: 100, format: getBloodSourceName },
+  { prop: "remark", label: "备注", minWidth: 100 }
 ];
 </script>
 

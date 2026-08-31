@@ -1,5 +1,5 @@
-<template>
- <div class="h-full w-full sqsh-page flex flex-col bg-gray-50">
+﻿<template>
+ <div class="h-full w-full sqsh-page flex flex-col">
     <!-- ========== 顶部：按钮 + 查询筛选 同一行左右布局 ========== -->
     <div class="top-btn-group flex items-start">
       <!-- 左侧：操作按钮 -->
@@ -26,7 +26,7 @@
       <div class="search-right ml-auto">
         <el-form :model="queryForm" inline size="default">
           <el-form-item>
-      <el-checkbox v-model="queryForm.emergency" @change="handleSearch">紧急</el-checkbox>
+      <el-checkbox v-model="queryForm.isUrgent" :true-value="1" :false-value="null" @change="handleSearch">紧急</el-checkbox>
     </el-form-item>
           <el-form-item label="状态">
             <el-select
@@ -83,40 +83,42 @@
         <el-table
           :data="tableData"
           border
-          stripe
           v-loading="loading"
           @selection-change="handleSelectionChange"
           style="width: 100%; min-width: 2600px;"
           height="100%"
           size="default"
+          header-cell-class-name="figma-table-header"
+          row-class-name="figma-table-row"
+          highlight-current-row
         >
-          <el-table-column type="selection" width="50" align="center" fixed="left" />
-          <el-table-column prop="seq" label="序号" width="65" align="center" fixed="left" />
-          <el-table-column prop="statusText" label="状态" width="80" align="center" fixed="left">
+          <el-table-column type="selection" width="40" align="center" fixed="left" />
+          <el-table-column prop="seq" label="序号" min-width="50" align="center" fixed="left" />
+          <el-table-column prop="statusText" label="状态" min-width="86" align="center" fixed="left">
             <template #default="{ row }">
-              <el-tag :type="row.statusTag" size="small">{{ row.statusText }}</el-tag>
+              <el-tag :type="row.statusTag" size="small" class="figma-status-tag" effect="light">{{ row.statusText }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="name" label="姓名" width="90" />
-          <el-table-column prop="sex" label="性别" width="55" align="center" />
-          <el-table-column prop="age" label="年龄" width="55" align="center" />
-          <el-table-column prop="applyType" label="申请类型" width="80" align="center" />
-          <el-table-column prop="bloodName" label="血液名称" min-width="220" show-overflow-tooltip />
-          <el-table-column prop="abo" label="ABO血型" width="85" align="center" />
-          <el-table-column prop="rhd" label="RhD血型" width="80" align="center" />
-          <el-table-column prop="antibody" label="抗筛" width="70" align="center" />
-          <el-table-column prop="largeAmount" label="是否大量用血" width="100" align="center" />
-          <el-table-column prop="useTime" label="拟用血时间" width="160" />
-          <el-table-column prop="applyUser" label="申请医生" width="90" />
-          <el-table-column prop="applyDept" label="申请科室" width="100" />
-          <el-table-column prop="inhospitalNo" label="住院号" width="120" />
-          <el-table-column prop="applyNo" label="申请单号" width="130" />
-          <el-table-column prop="transfusionPurpose" label="输血目的" width="120" show-overflow-tooltip />
-          <el-table-column prop="clinicalDiagnosis" label="临床诊断" width="150" show-overflow-tooltip />
-          <el-table-column prop="applyTime" label="申请时间" width="160" />
-          <el-table-column prop="auditTime" label="审核时间" width="160" />
-          <el-table-column prop="retrieveTime" label="驳回时间" width="160" />
-          <el-table-column prop="rejectReason" label="驳回原因" width="150"/>
+          <el-table-column prop="name" label="姓名" min-width="153" />
+          <el-table-column prop="sex" label="性别" min-width="72" align="center" />
+          <el-table-column prop="age" label="年龄" min-width="64" align="center" />
+          <el-table-column prop="applyType" label="申请类型" min-width="90" align="center" />
+          <el-table-column prop="bloodName" label="血液名称" min-width="357" show-overflow-tooltip />
+          <el-table-column prop="abo" label="ABO血型" min-width="69" align="center" />
+          <el-table-column prop="rhd" label="RhD血型" min-width="83" align="center" />
+          <el-table-column prop="antibody" label="抗筛" min-width="115" align="center" />
+          <el-table-column prop="largeAmount" label="是否大量用血" min-width="163" align="center" />
+          <el-table-column prop="useTime" label="拟用血时间" min-width="108" />
+          <el-table-column prop="applyUser" label="申请医生" min-width="132" />
+          <el-table-column prop="applyDept" label="申请科室" min-width="143" />
+          <el-table-column prop="inhospitalNo" label="住院号" min-width="175" />
+          <el-table-column prop="applyNo" label="申请单号" min-width="175" />
+          <el-table-column prop="transfusionPurpose" label="输血目的" min-width="175" show-overflow-tooltip />
+          <el-table-column prop="clinicalDiagnosis" label="临床诊断" min-width="175" show-overflow-tooltip />
+          <el-table-column prop="applyTime" label="申请时间" min-width="108" />
+          <el-table-column prop="auditTime" label="审核时间" min-width="108" />
+          <el-table-column prop="retrieveTime" label="驳回时间" min-width="108" />
+          <el-table-column prop="rejectReason" label="驳回原因" min-width="175"/>
         </el-table>
       </div>
 
@@ -147,10 +149,11 @@
         <el-table
           :data="tabTableData"
           border
-          stripe
           v-loading="tabLoading"
           style="width: 100%"
           max-height="100%"
+          header-cell-class-name="figma-table-header"
+          row-class-name="figma-table-row"
         >
           <el-table-column prop="applyTime" label="申请时间"  />
           <el-table-column prop="bloodKind" label="血液品种" />
@@ -158,53 +161,48 @@
           <el-table-column prop="applyRh" label="申请Rh" align="center" />
           <el-table-column prop="applyCount" label="申请量" align="center" />
           <el-table-column prop="unit" label="单位" align="center" />
+          <el-table-column label="库存量" align="center">
+            <template #default="{ row }">
+              {{ row.inventoryVolume }}{{ row.inventoryUnit }}
+            </template>
+          </el-table-column>
           <el-table-column prop="applyNo" label="申请单号" />
           <el-table-column prop="auditTime" label="审核时间" />
         </el-table>
       </div>
     </div>
 
-    <!-- ========== 右下角悬浮通知弹窗 ========== -->
-    <Transition name="fade">
-      <div class="float-notice" v-if="showFloatWin && floatData">
-        <div class="float-header">
-          <span>📋 新的输血申请</span>
-          <el-icon class="float-close" @click="showFloatWin = false"><Close /></el-icon>
-        </div>
-        <div class="float-body">
-          <div class="float-row"><strong>{{ floatData.name }}</strong> / {{ floatData.sex }} / {{ floatData.age }}岁</div>
-          <div class="float-row">ABO血型：{{ floatData.abo }} &nbsp; RhD血型：{{ floatData.rhd }}</div>
-          <div class="float-row">申请科室：{{ floatData.applyDept }}</div>
-          <div class="float-row blood-name">血液名称：{{ floatData.bloodName }}</div>
-          <div class="float-row">拟用血时间：{{ floatData.useTime }}</div>
-          <div class="float-footer">
-            <el-button link type="primary" @click="handleGoProcess">去处理 →</el-button>
-          </div>
-        </div>
-      </div>
-    </Transition>
   </div>
 </template>
 
 
 <script setup>
-import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Close, Refresh, Search } from '@element-plus/icons-vue'
+import { Refresh, Search } from '@element-plus/icons-vue'
+import {
+  getBloodApplyPage,
+  getBloodApplyDetail,
+  auditBloodApply,
+  rejectBloodApply,
+  cancelBloodApply,
+  getBloodApplyHistory
+} from '@/api/server/xkgl/bloodApply'
 
 // ============================================================
 //  1. 状态定义
 // ============================================================
 const loading = ref(false)
 const tabLoading = ref(false)
-const showFloatWin = ref(true)
 const activeTab = ref('item')
 const multipleSelection = ref([])
+const selectedRow = ref(null)
 
 const queryForm = reactive({
   status: '',
   dateRange: [],
-  keyword: ''
+  keyword: '',
+  isUrgent: null
 })
 
 const page = reactive({
@@ -228,8 +226,8 @@ const statistics = reactive({
 // ============================================================
 const getDefaultDateRange = () => {
   const now = new Date()
-  const start = new Date(now.getFullYear(), now.getMonth(), 1)
-  const end = new Date(now.getFullYear(), now.getMonth(), 15)
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 15)
+  const end = now
   const format = (d) => {
     const year = d.getFullYear()
     const month = String(d.getMonth() + 1).padStart(2, '0')
@@ -538,41 +536,78 @@ const tabMockData = {
 const tableData = ref([])
 const tabTableData = ref([])
 
-// 获取主列表数据（包含新增字段的过滤）
+// 状态映射（接口 auditStatus -> 前端 tag 类型）
+const statusMap = {
+  0: { text: '待审核', tag: 'warning' },
+  1: { text: '已审核', tag: 'success' },
+  2: { text: '已退回', tag: 'danger' },
+  3: { text: '取消审核', tag: 'info' },
+  4: { text: '已作废', tag: 'info' }
+}
+
+// 将 detailList 拼接为血液名称（用 / 分隔）
+const formatBloodName = (row) => {
+  const list = row.detailList || []
+  return list.map(d => d.bloodProductName + d.applyAmount + d.unit).join(' / ') || row.bloodName || ''
+}
+
+// 获取主列表数据
 const getList = async () => {
   loading.value = true
   try {
-    await new Promise(resolve => setTimeout(resolve, 300))
-
-    let filtered = [...allMockData]
-
-    if (queryForm.status !== '' && queryForm.status !== null && queryForm.status !== undefined) {
-      filtered = filtered.filter(item => item.status === queryForm.status)
+    const params = {
+      pageNum: page.pageNum,
+      pageSize: page.pageSize,
+      keyword: queryForm.keyword || undefined,
+      isUrgent: queryForm.isUrgent == 1 ? 1 : queryForm.isUrgent == 0 ? 0 : undefined,
+      auditStatus: queryForm.status !== '' ? Number(queryForm.status) : undefined,
+      startTime: queryForm.dateRange && queryForm.dateRange[0] ? `${queryForm.dateRange[0].replace(/\//g, '-')} 00:00:00` : undefined,
+      endTime: queryForm.dateRange && queryForm.dateRange[1] ? `${queryForm.dateRange[1].replace(/\//g, '-')} 23:59:59` : undefined
     }
-
-    if (queryForm.keyword) {
-      const kw = queryForm.keyword.trim().toLowerCase()
-      filtered = filtered.filter(item =>
-        item.name.includes(kw) ||
-        item.inhospitalNo.toLowerCase().includes(kw) ||
-        item.applyNo.toLowerCase().includes(kw)
-      )
+    const res = await getBloodApplyPage(params)
+    const records = res.data?.records || []
+    page.total = res.data?.total || 0
+    tableData.value = records.map((item, index) => {
+      const status = statusMap[item.auditStatus] || { text: item.auditStatusName || '', tag: '' }
+      const firstDetail = item.detailList && item.detailList[0] ? item.detailList[0] : {}
+      return {
+        ...item,
+        seq: (page.pageNum - 1) * page.pageSize + index + 1,
+        status: String(item.auditStatus),
+        statusTag: status.tag,
+        statusText: status.text,
+        name: item.patientName,
+        sex: item.genderName,
+        age: item.age,
+        applyType: item.applyType,
+        bloodName: formatBloodName(item),
+        abo: firstDetail.aboType || '',
+        rhd: firstDetail.rhType || '',
+        antibody: firstDetail.irregularAntibody || '',
+        largeAmount: item.isLargeAmountName,
+        useTime: firstDetail.useBloodTime || '',
+        applyUser: item.applyDoctorName,
+        applyDept: item.applyDeptName,
+        inhospitalNo: item.inpatientNo,
+        applyNo: item.applyNo,
+        transfusionPurpose: item.transfusionPurpose,
+        clinicalDiagnosis: item.clinicalDiagnosis,
+        applyTime: item.applyTime,
+        auditTime: item.auditTime,
+        retrieveTime: item.rejectTime,
+        rejectReason: item.rejectReason,
+        rejectReasonName: item.rejectReasonName
+      }
+    })
+    if (tableData.value.length > 0) {
+      selectedRow.value = tableData.value[0]
+      getTabData()
+    } else {
+      selectedRow.value = null
+      tabTableData.value = []
     }
-
-    // 日期范围过滤
-    if (queryForm.dateRange && queryForm.dateRange.length === 2) {
-      const [start, end] = queryForm.dateRange
-      filtered = filtered.filter(item => {
-        const date = item.applyTime.split(' ')[0].replace(/-/g, '/') // 使用申请时间
-        return date >= start && date <= end
-      })
-    }
-
-    const start = (page.pageNum - 1) * page.pageSize
-    const end = start + page.pageSize
-    page.total = filtered.length
-    tableData.value = filtered.slice(start, end)
   } catch (error) {
+    console.error(error)
     ElMessage.error('加载数据失败')
   } finally {
     loading.value = false
@@ -580,12 +615,49 @@ const getList = async () => {
 }
 
 // 获取 Tab 表格数据
-const getTabData = () => {
+const getTabData = async () => {
+  if (!selectedRow.value) {
+    tabTableData.value = []
+    return
+  }
   tabLoading.value = true
-  setTimeout(() => {
-    tabTableData.value = tabMockData[activeTab.value] || []
+  try {
+    if (activeTab.value === 'item') {
+      const list = selectedRow.value.detailList || []
+      tabTableData.value = list.map(d => ({
+        applyTime: selectedRow.value.applyTime,
+        bloodKind: d.bloodProductName,
+        applyABO: d.aboType,
+        applyRh: d.rhType,
+        applyCount: d.applyAmount,
+        unit: d.unit,
+        inventoryVolume: d.inventoryTotalVolume,
+        inventoryUnit: d.inventoryUnit,
+        applyNo: selectedRow.value.applyNo,
+        auditTime: selectedRow.value.auditTime
+      }))
+    } else if (activeTab.value === 'history') {
+      const res = await getBloodApplyHistory(selectedRow.value.inpatientNo)
+      const list = res.data || []
+      tabTableData.value = list.map(d => ({
+        applyTime: d.applyTime,
+        bloodKind: d.bloodProduct,
+        applyABO: d.aboType,
+        applyRh: d.rhType,
+        applyCount: d.applyAmount,
+        unit: d.unit,
+        inventoryVolume: '',
+        inventoryUnit: '',
+        applyNo: d.applyNo,
+        auditTime: d.auditTime
+      }))
+    }
+  } catch (error) {
+    console.error(error)
+    tabTableData.value = []
+  } finally {
     tabLoading.value = false
-  }, 200)
+  }
 }
 
 // ============================================================
@@ -600,12 +672,18 @@ const handleReset = () => {
   queryForm.status = ''
   queryForm.dateRange = getDefaultDateRange()
   queryForm.keyword = ''
+  queryForm.isUrgent = null
   page.pageNum = 1
   getList()
 }
 
 const handleSelectionChange = (selection) => {
   multipleSelection.value = selection
+}
+
+const handleCurrentChange = (row) => {
+  selectedRow.value = row
+  getTabData()
 }
 
 const handleTabChange = () => {
@@ -624,6 +702,9 @@ const handleAuditPass = async () => {
       '审核通过',
       { type: 'warning' }
     )
+    for (const row of multipleSelection.value) {
+      await auditBloodApply({ id: row.id })
+    }
     ElMessage.success(`已通过 ${multipleSelection.value.length} 条申请`)
     multipleSelection.value = []
     getList()
@@ -641,6 +722,9 @@ const handleAuditReject = async () => {
       '申请驳回',
       { type: 'error' }
     )
+    for (const row of multipleSelection.value) {
+      await rejectBloodApply({ id: row.id, rejectReason: row.rejectReason || '' })
+    }
     ElMessage.success(`已驳回 ${multipleSelection.value.length} 条申请`)
     multipleSelection.value = []
     getList()
@@ -658,13 +742,16 @@ const handleCancelAudit = async () => {
       '取消审核',
       { type: 'warning' }
     )
+    for (const row of multipleSelection.value) {
+      await cancelBloodApply(row.id)
+    }
     ElMessage.success(`已取消 ${multipleSelection.value.length} 条申请的审核`)
     multipleSelection.value = []
     getList()
   } catch {}
 }
 
-const handleViewApply = () => {
+const handleViewApply = async () => {
   if (multipleSelection.value.length === 0) {
     ElMessage.warning('请先选择一条申请')
     return
@@ -673,7 +760,13 @@ const handleViewApply = () => {
     ElMessage.warning('请只选择一条申请查看')
     return
   }
-  ElMessage.info(`查看申请：${multipleSelection.value[0].applyNo} - ${multipleSelection.value[0].name}`)
+  try {
+    const res = await getBloodApplyDetail(multipleSelection.value[0].id)
+    console.log('申请明细', res.data)
+    ElMessage.info(`查看申请：${multipleSelection.value[0].applyNo} - ${multipleSelection.value[0].name}`)
+  } catch (error) {
+    console.error(error)
+  }
 }
 
 const handleRefresh = () => {
@@ -702,53 +795,16 @@ const handleDelete = async (row) => {
   } catch {}
 }
 
-// 悬浮窗
-const handleGoProcess = () => {
-  showFloatWin.value = false
-  ElMessage.info('跳转到申请详情处理')
-}
-
 // ============================================================
-//  7. 悬浮窗数据
-// ============================================================
-const floatData = ref({
-  name: '张明',
-  sex: '男',
-  age: 35,
-  abo: 'A型',
-  rhd: '阳性',
-  applyDept: '急诊科',
-  bloodName: '去白细胞悬浮红细胞4U',
-  useTime: '2026-08-21 09:30:00'
-})
-
-// ============================================================
-//  8. 悬浮窗自动关闭
-// ============================================================
-let floatTimer = null
-
-const startFloatTimer = () => {
-  if (floatTimer) clearTimeout(floatTimer)
-  floatTimer = setTimeout(() => {
-    showFloatWin.value = false
-  }, 8000)
-}
-
-// ============================================================
-//  9. 生命周期
+//  7. 生命周期
 // ============================================================
 onMounted(() => {
   getList()
   getTabData()
-  startFloatTimer()
-})
-
-onBeforeUnmount(() => {
-  if (floatTimer) clearTimeout(floatTimer)
 })
 
 // ============================================================
-//  10. 暴露
+//  8. 暴露
 // ============================================================
 defineExpose({
   refresh: getList,
@@ -758,284 +814,455 @@ defineExpose({
 
 <style scoped lang="scss">
 // ============================================================
+// Figma 设计 Token（节点 #9772:9386）
+// ============================================================
+$brand-primary: #3562EC;
+$brand-focus: #D9E1FF;
+$brand-hover: #EAEFFF;
+$gray-1: #F3F3F3;
+$gray-2: #F7F7F7;
+$gray-3: #E7E7E7;
+$gray-4: #DCDCDC;
+$gray-6: #999999;
+$gray-9: #333333;
+$success-bg: #E3F9E9;
+$success-border: #C6F3D7;
+$success-text: #2BA471;
+$error-bg: #FFF0ED;
+$error-border: #FFD8D2;
+$error-text: #D54941;
+$warning-bg: #FFF1E9;
+$warning-border: #FFD9C2;
+$warning-text: #E37318;
+
+// ============================================================
 // 全局样式
 // ============================================================
 .sqsh-page {
-  background: #f0f2f5;
+  background: #ffffff;
   padding: 12px;
-  gap: 2px;
+  gap: 12px;
   height: 100%;
   display: flex;
   flex-direction: column;
+  font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
 // ============================================================
 // 顶部按钮栏（按钮统计在左，查询表单在右，同一行）
 // ============================================================
 .top-btn-group {
-  background: #fff;
-  padding: 10px 16px;
-  border-radius: 6px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
   flex-shrink: 0;
-  /* 核心改动：禁止换行，溢出横向滚动 */
   display: flex;
   align-items: center;
-  flex-wrap: nowrap !important; 
+  flex-wrap: nowrap;
   overflow-x: auto;
   overflow-y: hidden;
   gap: 12px;
 
-  /* 隐藏滚动条（可选，美观） */
   &::-webkit-scrollbar {
     height: 4px;
   }
   &::-webkit-scrollbar-thumb {
-    background-color: #dcdfe6;
+    background-color: $gray-4;
     border-radius: 2px;
   }
 
-  .btn-left{
-    display:flex;
-    align-items:center;
-    /* 左侧也禁止换行，按钮不会往下掉 */
-    flex-wrap: nowrap !important;
+  .btn-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
     flex-shrink: 0;
-    gap: 4px;
-    
+    gap: 8px;
+
     :deep(.el-button) {
       margin-right: 0 !important;
-      flex-shrink: 0; /* 按钮禁止被压缩变小 */
+      flex-shrink: 0;
+      border-radius: 3px;
+      padding: 0 16px;
+      height: 32px;
+      font-size: 14px;
+      font-weight: 400;
+
+      &.el-button--primary {
+        background: $brand-primary;
+        border-color: $brand-primary;
+        color: #fff;
+        &:hover {
+          background: #2a4ed4;
+          border-color: #2a4ed4;
+        }
+      }
+
+      &.el-button--danger.is-plain {
+        color: $error-text;
+        background: #fff;
+        border-color: $error-border;
+        &:hover {
+          background: $error-bg;
+          border-color: $error-text;
+        }
+      }
+
+      &.el-button--default {
+        background: #fff;
+        border-color: $gray-4;
+        color: $gray-9;
+        &:hover {
+          color: $brand-primary;
+          border-color: $brand-primary;
+        }
+      }
     }
   }
-  
-  .statistics-info{
-    flex-shrink: 0;
-    margin-left: 4px;
-    white-space: nowrap; /* 统计文字不换行 */
-  }
 
-  .medium {
-    margin-left: 18px;
-    color: #e3a41c;
+  .statistics-info {
+    flex-shrink: 0;
+    margin-left: 8px;
     white-space: nowrap;
-  }
-  .font-medium {
-    color: #e3a41c;
-  }
-  .text-gray-400 {
-    color: #e3a41c;
+    font-size: 14px;
+    color: $gray-9;
+
+    .medium,
+    .font-medium,
+    .text-gray-400 {
+      color: $warning-text;
+      font-weight: 500;
+    }
   }
 
   .search-right {
-    flex-shrink: 0; /* 搜索表单禁止压缩 */
+    flex-shrink: 0;
+    margin-left: auto;
 
     :deep(.el-form) {
       display: flex;
-      flex-wrap: nowrap !important; /* 查询行也禁止换行 */
+      flex-wrap: nowrap;
       align-items: center;
-  
+      gap: 12px;
+
       .el-form-item {
         display: flex;
         align-items: center;
         margin-bottom: 0;
-        margin-right: 12px;
-        flex-shrink: 0; /* 每一个搜索控件都禁止压缩 */
-        
+        margin-right: 0;
+        flex-shrink: 0;
+
         .el-form-item__label {
           display: flex;
           align-items: center;
           padding-right: 6px;
           height: auto;
-          flex-shrink:0;
+          flex-shrink: 0;
+          font-size: 14px;
+          color: $gray-9;
         }
-        
+
         .el-form-item__content {
           display: flex;
           align-items: center;
           line-height: 1;
-          flex-shrink:0;
+          flex-shrink: 0;
         }
       }
     }
+
+    :deep(.el-input__inner),
+    :deep(.el-select .el-input__inner) {
+      height: 32px;
+      line-height: 32px;
+      border-radius: 3px;
+      border-color: $gray-4;
+      font-size: 14px;
+      color: $gray-9;
+      &::placeholder {
+        color: $gray-6;
+      }
+      &:focus {
+        border-color: $brand-primary;
+      }
+    }
+
+    :deep(.el-button) {
+      height: 32px;
+      padding: 0 16px;
+      border-radius: 3px;
+      font-size: 14px;
+    }
   }
 }
+
 .el-checkbox {
   display: flex;
   align-items: center;
   height: 32px;
-  flex-shrink:0;
+  flex-shrink: 0;
+  font-size: 14px;
+  color: $gray-9;
 }
+
 // ============================================================
 // 搜索栏
 // ============================================================
 .search-bar {
-  background: #fff;
-  padding: 10px 16px;
-  border-radius: 6px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
   flex-shrink: 0;
 
   :deep(.el-form) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0;
+    gap: 12px 16px;
 
     .el-form-item {
       margin-bottom: 0;
-      margin-right: 16px;
+      margin-right: 0;
 
-      &:last-child {
-        margin-right: 0;
+      .el-form-item__label {
+        font-size: 14px;
+        color: $gray-9;
+        padding-right: 6px;
+      }
+
+      .el-input__inner,
+      .el-select .el-input__inner {
+        height: 32px;
+        line-height: 32px;
+        border-radius: 3px;
+        border-color: $gray-4;
+        font-size: 14px;
+        color: $gray-9;
+        &::placeholder {
+          color: $gray-6;
+        }
+        &:focus {
+          border-color: $brand-primary;
+        }
       }
     }
   }
-
-  :deep(.el-form-item__label) {
-    font-size: 13px;
-    color: #fff;
-    padding-right: 6px;
-  }
 }
-// 主表格（外层滚动 + 禁用内层滚动）
+
+// ============================================================
+// 主表格
+// ============================================================
 .main-table-wrap {
   background: #fff;
-  padding: 12px 16px 12px;
-  border-radius: 6px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  border: 1px solid $gray-3;
+  border-radius: 4px;
+  padding: 0;
   flex: 1;
-  min-height: 0;  /* flex布局核心！允许子元素收缩 */
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 
   .table-scroll-wrapper {
     flex: 1;
     min-height: 0;
-    overflow-x: auto;
-    overflow-y: auto;
+    overflow: auto;
 
     :deep(.el-table) {
-      font-size: 13px;
-      height: 100%;
+      font-size: 14px;
+      color: $gray-9;
+
+      .el-table__header-wrapper {
+        .figma-table-header {
+          background: $gray-1 !important;
+          color: $gray-9;
+          font-weight: 600;
+          font-size: 14px;
+          height: 40px;
+          .cell {
+            line-height: 40px;
+            padding: 0 12px;
+          }
+        }
+      }
+
+      .el-table__body-wrapper {
+        .figma-table-row {
+          height: 40px;
+          .cell {
+            line-height: 40px;
+            padding: 0 12px;
+          }
+        }
+        .current-row .figma-table-row {
+          background: $brand-focus !important;
+        }
+        tr:hover .figma-table-row {
+          background: $brand-hover !important;
+        }
+      }
+
+      th.el-table__cell.is-leaf,
+      td.el-table__cell {
+        border-bottom-color: $gray-3;
+      }
+
+      .el-table__fixed-right::before,
+      .el-table__fixed::before {
+        background: $gray-3;
+      }
     }
   }
 }
 
 .pagination-wrap {
   flex-shrink: 0;
-  padding-top: 12px;
+  padding: 12px 16px 0;
+
+  :deep(.el-pagination) {
+    font-size: 14px;
+    .el-pagination__total {
+      color: $gray-9;
+    }
+    .el-pager li {
+      min-width: 28px;
+      height: 28px;
+      line-height: 28px;
+      border-radius: 3px;
+      font-size: 14px;
+      color: $gray-9;
+      &.active {
+        background: $brand-primary;
+        color: #fff;
+      }
+      &:hover {
+        color: $brand-primary;
+      }
+    }
+    .btn-prev,
+    .btn-next {
+      min-width: 28px;
+      height: 28px;
+      line-height: 28px;
+    }
+  }
 }
 
+// ============================================================
+// Figma 状态标签
+// ============================================================
+.figma-status-tag {
+  border-radius: 4px;
+  padding: 2px 8px;
+  height: 22px;
+  line-height: 18px;
+  font-size: 12px;
+  font-weight: 400;
+  border-width: 1px;
+  border-style: solid;
+
+  &.el-tag--success {
+    background: $success-bg;
+    border-color: $success-border;
+    color: $success-text;
+  }
+  &.el-tag--danger {
+    background: $error-bg;
+    border-color: $error-border;
+    color: $error-text;
+  }
+  &.el-tag--warning {
+    background: $warning-bg;
+    border-color: $warning-border;
+    color: $warning-text;
+  }
+  &.el-tag--info {
+    background: $gray-1;
+    border-color: $gray-3;
+    color: rgba(0, 0, 0, 0.9);
+  }
+}
 
 // ============================================================
 // 底部 Tabs
 // ============================================================
 .bottom-tabs-wrap {
   background: #fff;
-  border-radius: 6px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  border: 1px solid $gray-3;
+  border-radius: 4px;
   flex-shrink: 0;
   min-height: 280px;
+  overflow: hidden;
 }
 
 .bottom-tabs {
   :deep(.el-tabs__header) {
     padding-left: 16px;
     margin-bottom: 0;
+    border-bottom: 1px solid $gray-3;
   }
   :deep(.el-tabs__nav-wrap::after) {
     display: none;
+  }
+  :deep(.el-tabs__item) {
+    height: 48px;
+    line-height: 48px;
+    font-size: 14px;
+    color: $gray-9;
+    padding: 0 16px;
+    &.is-active {
+      color: $brand-primary;
+      font-weight: 500;
+    }
+    &:hover {
+      color: $brand-primary;
+    }
+  }
+  :deep(.el-tabs__active-bar) {
+    height: 3px;
+    background: $brand-primary;
+    border-radius: 2px 2px 0 0;
   }
 }
 
 .tab-table-wrap {
   width: 100%;
-  padding: 0 16px 12px;
+  padding: 12px 16px;
+
   :deep(.el-table) {
-    font-size: 13px;
-    max-height: 100%;
-  }
-}
-
-// ============================================================
-// 右下角悬浮通知
-// ============================================================
-.float-notice {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  width: 370px;
-  border: 1px solid #e4e7ed;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  z-index: 999;
-  overflow: hidden;
-  transition: all 0.3s ease;
-
-  .float-header {
-    padding: 10px 16px;
-    background: linear-gradient(135deg, #409eff, #337ecc);
-    color: #fff;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-weight: 500;
     font-size: 14px;
+    color: $gray-9;
 
-    .float-close {
-      cursor: pointer;
-      font-size: 18px;
-      transition: transform 0.2s;
-      &:hover {
-        transform: rotate(90deg);
+    .figma-table-header {
+      background: $gray-1 !important;
+      color: $gray-9;
+      font-weight: 600;
+      font-size: 14px;
+      height: 40px;
+      .cell {
+        line-height: 40px;
+        padding: 0 12px;
       }
     }
-  }
-
-  .float-body {
-    padding: 14px 16px;
-    line-height: 1.9;
-    font-size: 13px;
-    color: #333;
-
-    .float-row {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .blood-name {
-      color: #409eff;
-      font-weight: 500;
-    }
-
-    .float-footer {
-      text-align: right;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid #f0f0f0;
-
-      .el-button {
-        font-size: 14px;
+    .figma-table-row {
+      height: 40px;
+      .cell {
+        line-height: 40px;
+        padding: 0 12px;
       }
     }
+    tr:hover .figma-table-row {
+      background: $brand-hover !important;
+    }
+
+    th.el-table__cell.is-leaf,
+    td.el-table__cell {
+      border-bottom-color: $gray-3;
+    }
   }
-}
-
-// ============================================================
-// 过渡动画
-// ============================================================
-.fade-enter-active,
-.fade-leave-active {
-  transition: all 0.4s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-  transform: translateY(30px) scale(0.95);
 }
 
 // ============================================================
@@ -1045,36 +1272,19 @@ defineExpose({
   .top-btn-group {
     flex-direction: column;
     align-items: stretch;
-    gap: 4px;
+    gap: 8px;
   }
 
   .search-bar :deep(.el-form) {
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
-
-    .el-form-item {
-      margin-right: 0 !important;
-      width: 100%;
-
-      .el-form-item__content {
-        width: 100%;
-        > * {
-          width: 100%;
-        }
-      }
-    }
   }
 }
 
 @media (max-width: 768px) {
   .sqsh-page {
     padding: 8px;
-  }
-  .float-notice {
-    right: 12px;
-    bottom: 12px;
-    width: calc(100% - 24px);
   }
 }
 </style>
