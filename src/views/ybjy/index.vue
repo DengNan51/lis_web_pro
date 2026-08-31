@@ -38,9 +38,24 @@
         </el-splitter-panel>
         <el-splitter-panel>
           <!--新增-->
-          <AddRightComp v-if="isAddStatus" ref="rightCompRef" :key="`add-${selectedGroup.groupId}-${selectedGroup.groupType}`" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId" :sample-data-getter="leftCompRef?.getBaseFormData" />
+          <AddRightComp
+            v-if="isAddStatus"
+            ref="rightCompRef"
+            :key="`add-${selectedGroup.groupId}-${selectedGroup.groupType}`"
+            :group-type="selectedGroup.groupType"
+            :group-id="selectedGroup.groupId"
+            :sample-data-getter="leftCompRef?.getBaseFormData"
+          />
           <!--编辑时-->
-          <RightCopm v-else ref="rightCompRef" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId" :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" :wjzclBeforeConfirm="wjzclBeforeConfirm" />
+          <RightCopm
+            v-else
+            ref="rightCompRef"
+            :group-type="selectedGroup.groupType"
+            :group-id="selectedGroup.groupId"
+            :sample-data="leftClickSampleData"
+            :show-graph-info="showGraphInfo"
+            :wjzclBeforeConfirm="wjzclBeforeConfirm"
+          />
         </el-splitter-panel>
       </el-splitter>
     </div>
@@ -123,7 +138,15 @@ import {
 import {
   getGroupSystemCodesApi //获取参数
 } from "@/api/server/ybjy/ybjy_right_ljz";
-import { generateLandscapePrint, getLabReportSimpleList, getPrintConfigApi, recordPrint, regenerateReport, renderPdf, reportPassInHIS } from "@/api/server/print";
+import {
+  generateLandscapePrint,
+  getLabReportSimpleList,
+  getPrintConfigApi,
+  recordPrint,
+  regenerateReport,
+  renderPdf,
+  reportPassInHIS
+} from "@/api/server/print";
 import {
   getBusinessPermissionByCode //通过编码查询参数----用于业务控制按钮权限
 } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
@@ -155,7 +178,6 @@ import plclImg from "@/assets/image/ybcl_view/topIcons/批量处理.svg";
 import szImg from "@/assets/image/ybcl_view/topIcons/设置.svg";
 //图片TAT监控
 import tatMonitorImg from "@/assets/image/ybjy_view/tat_monitor.svg";
-
 
 // 当前选中的小组（包含 groupId 和 groupType）
 const selectedGroup = ref({ groupId: "", groupType: "", groupName: "", graphicType: "", deliveryFlag: 0 });
@@ -342,10 +364,30 @@ const btnConfig = computed(() => {
       dropdownProps: { placement: "bottom-start", trigger: "click" },
       buttonProps: { text: false },
       items: [
-        { label: "常规转质控", isHidden: selectedGroup.value.groupType == "2" || hasAuditedPermission.value, disabled: isConvertingToQC.value, onClick: () => handleAction("常规转质控") },
-        { label: "稀释样本结果", isHidden: selectedGroup.value.groupType == "2" || hasAuditedPermission.value, disabled: false, onClick: () => handleAction("稀释样本结果") },
-        { label: "批量复制", isHidden: selectedGroup.value.groupType == "2" || hasAuditedPermission.value, disabled: false, onClick: () => handleAction("批量复制") },
-        { label: "合并检验单", isHidden: selectedGroup.value.groupType == "2" || hasAuditedPermission.value, disabled: false, onClick: () => handleAction("合并检验单") },
+        {
+          label: "常规转质控",
+          isHidden: selectedGroup.value.groupType == "2" || hasAuditedPermission.value,
+          disabled: isConvertingToQC.value,
+          onClick: () => handleAction("常规转质控")
+        },
+        {
+          label: "稀释样本结果",
+          isHidden: selectedGroup.value.groupType == "2" || hasAuditedPermission.value,
+          disabled: false,
+          onClick: () => handleAction("稀释样本结果")
+        },
+        {
+          label: "批量复制",
+          isHidden: selectedGroup.value.groupType == "2" || hasAuditedPermission.value,
+          disabled: false,
+          onClick: () => handleAction("批量复制")
+        },
+        {
+          label: "合并检验单",
+          isHidden: selectedGroup.value.groupType == "2" || hasAuditedPermission.value,
+          disabled: false,
+          onClick: () => handleAction("合并检验单")
+        },
         { label: "样本拒收", isHidden: hasAuditedPermission.value, disabled: false, onClick: () => handleAction("样本拒收") },
         { label: "样本撤销核收", isHidden: hasAuditedPermission.value, disabled: false, onClick: () => handleAction("样本撤销核收") },
         { label: "删除", isHidden: hasAuditedPermission.value, disabled: false, onClick: () => handleAction("删除") },
@@ -367,8 +409,18 @@ const btnConfig = computed(() => {
       buttonProps: { text: false },
       items: [
         { label: "批量新增申请单", isHidden: hasAuditedPermission.value, disabled: false, onClick: () => handleAction("批量新增申请单") },
-        { label: "批量微生物结果", isHidden: selectedGroup.value.groupType != "2" || hasAuditedPermission.value, disabled: false, onClick: () => handleAction("批量微生物结果") },
-        { label: "批量初审", isHidden: businessPermission.value == "0" || hasAuditedPermission.value, disabled: false, onClick: () => handleAction("批量初审") },
+        {
+          label: "批量微生物结果",
+          isHidden: selectedGroup.value.groupType != "2" || hasAuditedPermission.value,
+          disabled: false,
+          onClick: () => handleAction("批量微生物结果")
+        },
+        {
+          label: "批量初审",
+          isHidden: businessPermission.value == "0" || hasAuditedPermission.value,
+          disabled: false,
+          onClick: () => handleAction("批量初审")
+        },
         { label: "批量审核", isHidden: hasAuditedPermission.value, disabled: false, onClick: () => handleAction("批量审核") }
       ]
     },
@@ -383,7 +435,11 @@ const btnConfig = computed(() => {
         { label: "审核设置", disabled: false, onClick: () => handleAction("审核设置") },
         { label: "智能审核设置", disabled: false, onClick: () => handleAction("智能审核设置") }
         // { label: "补打条码模板设计", disabled: false, onClick: () => handleAction("补打条码模板设计") }
-      ].concat(selectedGroup.value?.groupType === "2" ? [{ label: "微生物审核提醒设置", disabled: false, onClick: () => handleAction("微生物审核提醒设置") }] : [])
+      ].concat(
+        selectedGroup.value?.groupType === "2"
+          ? [{ label: "微生物审核提醒设置", disabled: false, onClick: () => handleAction("微生物审核提醒设置") }]
+          : []
+      )
     }
   ];
   return btnList || [];
@@ -1357,25 +1413,33 @@ const handleConvertToQC = async () => {
   let loadingInstance = null;
   const deleteOriginalSample = ref(1);
   try {
-    await ElMessageBox.confirm(h("div", [
-      h("div", `已选择 ${selectedRows.length} 条样本，确认执行常规转质控吗？`),
-      h("label", {
-        style: "display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer;"
-      }, [
-        h("input", {
-          type: "checkbox",
-          checked: true,
-          onChange: (event) => {
-            deleteOriginalSample.value = event.target.checked ? 1 : 0;
-          }
-        }),
-        h("span", "转换成功后，删除原样本")
-      ])
-    ]), "常规转质控确认", {
-      confirmButtonText: "确认",
-      cancelButtonText: "取消",
-      type: "warning"
-    });
+    await ElMessageBox.confirm(
+      h("div", [
+        h("div", `已选择 ${selectedRows.length} 条样本，确认执行常规转质控吗？`),
+        h(
+          "label",
+          {
+            style: "display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer;"
+          },
+          [
+            h("input", {
+              type: "checkbox",
+              checked: true,
+              onChange: (event) => {
+                deleteOriginalSample.value = event.target.checked ? 1 : 0;
+              }
+            }),
+            h("span", "转换成功后，删除原样本")
+          ]
+        )
+      ]),
+      "常规转质控确认",
+      {
+        confirmButtonText: "确认",
+        cancelButtonText: "取消",
+        type: "warning"
+      }
+    );
 
     isConvertingToQC.value = true;
     loadingInstance = ElLoading.service({
@@ -1508,11 +1572,14 @@ const handlePrintPreview = async () => {
 
   try {
     // 优先使用当前行已有的打印报告地址，没有地址时再生成临时报告。
-    const showPrintBtn = sampleData.printReportUrl ? true : false;
+    let showPrintBtn = sampleData.printReportUrl ? true : false;
     let previewUrl = sampleData.printReportUrl;
     if (!previewUrl) {
       const res = await renderPdf({ reportIds: [sampleData.id] });
-      previewUrl = res.data[0].print_report_url;
+
+      previewUrl = res.data?.[0]?.printReportUrl;
+      showPrintBtn = !res.data?.[0]?.previewOnly;
+
       sampleData.printReportUrl = previewUrl;
     }
 
@@ -1522,7 +1589,6 @@ const handlePrintPreview = async () => {
       title: "报告预览",
       showPrintBtn
     });
-
   } catch (error) {
     console.error("打印预览失败:", error);
     ElMessage.error(error?.message || "打印预览失败");
