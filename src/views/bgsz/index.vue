@@ -165,8 +165,8 @@
     <!-- 流转日志弹窗 -->
     <LzrzDialog ref="lzrzDialogRef"></LzrzDialog>
 
-    <!-- 图片打印组件 -->
-    <ImagePrint ref="imagePrintRef" />
+    <!-- PDF 预览弹窗 -->
+    <PdfPreviewDialog ref="pdfPreviewRef" />
   </div>
 </template>
 
@@ -182,7 +182,7 @@ import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
 import LzrzDialog from "./components/lzrz_dialog.vue";
 import { getLabApplyItemDetail, getSampleList, getTatMonitorNode } from "@/api/server/bgsz/bgsz.js";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
-import ImagePrint from "@/components/ImagePrint/index.vue";
+import PdfPreviewDialog from "@/components/PdfPreviewDialog/index.vue";
 
 const labApplyId = ref();
 const reportId = ref("");
@@ -207,7 +207,7 @@ const { fixedDicts } = useFixedDicts([
 
 const tableRef = ref();
 const selectedRows = ref([]);
-const imagePrintRef = ref(); // 图片打印组件引用
+const pdfPreviewRef = ref(); // PDF 预览弹窗引用
 
 const query = ref({
   barCode: "",
@@ -450,8 +450,13 @@ const handleImagePrint = () => {
     return;
   }
 
-  // 调用 PDF 打印（逐个打印）
-  imagePrintRef.value?.printPdf(pdfUrls);
+  // 交由预览组件自动合并多份 PDF，并在预览窗口内提供打印按钮
+  pdfPreviewRef.value?.open({
+    pdfUrls,
+    reportIds: selectedRows.value.map((row) => row.reportId).filter((id) => id),
+    title: pdfUrls.length == 1 ? "报告预览" : `报告预览（共 ${pdfUrls.length} 份）`,
+    showPrintBtn: true
+  });
 };
 
 /**
@@ -468,15 +473,21 @@ const handlePrintReport = () => {
     return;
   }
 
-  const pdfUrl = selectedRows.value[0].reportUrl;
+  const selectedRow = selectedRows.value[0];
+  const pdfUrl = selectedRow.reportUrl;
 
   if (!pdfUrl) {
     ElMessage.warning("选中数据中没有可预览的报告");
     return;
   }
 
-  // 调用 PDF 预览弹窗
-  imagePrintRef.value?.previewPdf(pdfUrl, "报告单预览");
+  // 使用样本检验同款 PDF 预览组件
+  pdfPreviewRef.value?.open({
+    pdfUrl,
+    reportId: selectedRow.reportId,
+    title: "报告单预览",
+    showPrintBtn: true
+  });
 };
 
 // 组件挂载时加载数据
