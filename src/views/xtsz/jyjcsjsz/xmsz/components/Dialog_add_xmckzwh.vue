@@ -2,6 +2,9 @@
   <el-dialog v-model="visible" width="1150px" :close-on-click-modal="false" :destroy-on-close="true" title="新增/编辑定量参考范围">
     <div class="max-h-[70vh] pr-1">
       <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
+        <template #remark>
+          <el-input v-model="form.remark" type="textarea" rows="4" placeholder="请输入" />
+        </template>
         <template #tsort="{ formData, item }">
           <!-- 平分3份：输入框占2份，复选框占1份 -->
           <div class="w-full grid grid-cols-[1fr] gap-[12px]" style="grid-template-columns: repeat(3, 1fr)">
@@ -225,7 +228,7 @@ const formConfig = computed(() => [
   { type: "slot", label: "警告值", span: 8, prop: "warnRange" },
   { type: "slot", label: "危急值", span: 8, prop: "criticalRange" },
   // { type: "slot", label: "定性参考值", span: 8, prop: "refQualitative", options: qualitativeOptions },
-  { type: "input", label: "中文描述", span: 24, prop: "remark", attrs: { type: "textarea", rows: 4, placeholder: "请输入" } }
+  { type: "slot", label: "中文描述", span: 24, prop: "remark", attrs: { type: "textarea", rows: 4, placeholder: "请输入" } }
 ]);
 
 const getRangeValue = (lowOp, lowVal, highOp, highVal) => {
