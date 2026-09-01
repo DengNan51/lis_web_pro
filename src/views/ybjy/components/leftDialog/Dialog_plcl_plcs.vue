@@ -54,8 +54,8 @@
                 <!-- 是否已发送危急值状态 -->
                 <img src="@/assets/image/ybcl_view/icons/发送成功.svg" alt="" class="w-[20px] h-[20px] ml-[4px]" v-if="row.isCriticalSent === 1" />
                 <img v-if="row.alertLevel === 1 || row.alertLevel === 2" :src="jgIcon" class="w-4 h-4" alt="" />
-                <img v-else-if="row.alertLevel === 3 || row.alertLevel === 4" :src="wjIcon" class="w-4 h-4" alt="" />
-                <img v-else-if="row.alertLevel === 5 || row.alertLevel === 6" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                <img v-else-if="row.alertLevel === 3 || row.alertLevel === 4" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                <img v-else-if="row.alertLevel === 5 || row.alertLevel === 6" :src="wjIcon" class="w-4 h-4" alt="" />
                 <span v-if="row.isDilution === 1" :style="{ color: '#C5A12C' }" class="ml-[2px]">[稀]</span>
               </div>
             </template>
@@ -670,12 +670,12 @@ const handleConfirm = async () => {
   try {
     // 获取系统参数：判断在哪个环节校验危急值
     const groupType = props.groupType;
-    let paramCode = groupType === "1" || groupType === 1 ? "cgjy_012" : "wswjy_012";
+    let paramCode = groupType == "1" ? "cgjy_012" : "wswjy_012";
     const paramValue = props.makeSureOrAuditObj?.[paramCode]?.paramValue;
 
     // paramValue = "1" 在审核前校验（初审/复审）
     // 批量初审和批量审核都属于审核环节
-    const shouldCheck = paramValue === "1";
+    const shouldCheck = paramValue == "1";
 
     if (shouldCheck) {
       const targetRows = selectedLeftRows.value.filter(row => {
@@ -688,7 +688,7 @@ const handleConfirm = async () => {
         const sampleIds = targetRows.map((row) => row.id);
         const res = await ybjy_left_checkWjzStatus({ ids: sampleIds, groupId: props.groupId });
 
-        if (res?.data === true) {
+        if (res?.data == true) {
           // 有危急值，打开危急值处理弹框
           wjzclDialogRef.value?.open(props.groupId, props.groupType, targetRows);
           return; // 阻止后续操作

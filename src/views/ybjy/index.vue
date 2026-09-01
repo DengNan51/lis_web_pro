@@ -498,12 +498,12 @@ const wjzclBeforeConfirm = ref(null);
 const hideConfirmBtn = ref(false);
 const businessPermission = ref("");
 const getBusinessPermission = async () => {
-  let paramChushen = selectedGroup.value?.groupType === "1" ? "cgjy_023" : "wswjy_023";
-  let paramEditBarCode = selectedGroup.value?.groupType === "1" ? "cgjy_025" : "wswjy_025";
-  let paramEditAuditTime = selectedGroup.value?.groupType === "1" ? "cgjy_021" : "wswjy_021";
-  let paramDefaultDateRangeCode = selectedGroup.value?.groupType === "1" ? "cgjy_032" : "wswjy_032";
-  let paramBeforeConfirmCode = selectedGroup.value?.groupType === "1" ? "cgjy_012" : "wswjy_012";
-  let paramHideConfirmCode = selectedGroup.value?.groupType === "1" ? "cgjy_045" : "wswjy_049";
+  let paramChushen = selectedGroup.value?.groupType == "1" ? "cgjy_023" : "wswjy_023";
+  let paramEditBarCode = selectedGroup.value?.groupType == "1" ? "cgjy_025" : "wswjy_025";
+  let paramEditAuditTime = selectedGroup.value?.groupType == "1" ? "cgjy_021" : "wswjy_021";
+  let paramDefaultDateRangeCode = selectedGroup.value?.groupType == "1" ? "cgjy_032" : "wswjy_032";
+  let paramBeforeConfirmCode = selectedGroup.value?.groupType == "1" ? "cgjy_012" : "wswjy_012";
+  let paramHideConfirmCode = selectedGroup.value?.groupType == "1" ? "cgjy_045" : "wswjy_049";
   try {
     const res = await getGroupSystemCodesApi({
       codes: [paramChushen, paramEditBarCode, paramEditAuditTime, paramDefaultDateRangeCode, paramBeforeConfirmCode, paramHideConfirmCode], // 参数编码（固定值）
@@ -965,13 +965,13 @@ const checkCriticalValue = async (ids, actionType, selectedRows = [], forceCheck
   try {
     // 获取系统参数：判断在哪个环节校验危急值
     const groupType = selectedGroup.value.groupType;
-    let paramCode = groupType === "1" ? "cgjy_012" : "wswjy_012";
+    let paramCode = groupType == "1" ? "cgjy_012" : "wswjy_012";
     const paramValue = makeSureOrAuditObj.value?.[paramCode]?.paramValue;
 
     // 判断是否需要在当前操作中校验危急值
     // paramValue = "0" 在检验确认前校验
     // paramValue = "1" 在审核前校验（初审/复审）
-    const shouldCheck = forceCheck || (paramValue === "0" && actionType === "confirm") || (paramValue === "1" && actionType === "audit");
+    const shouldCheck = forceCheck || (paramValue == "0" && actionType == "confirm") || (paramValue == "1" && actionType == "audit");
 
     if (!shouldCheck) {
       return false; // 不需要在当前环节校验，直接继续
@@ -993,7 +993,7 @@ const checkCriticalValue = async (ids, actionType, selectedRows = [], forceCheck
     // 调用危急值校验接口
     const res = await ybjy_left_checkWjzStatus({ ids: targetIds, groupId: selectedGroup.value.groupId });
 
-    if (res?.data === true) {
+    if (res?.data == true) {
       // 有危急值，打开危急值处理弹框
       const groupType = selectedGroup.value.groupType;
       // 多选操作时危急值弹框使用本次勾选的过滤后的样本集合
@@ -1954,7 +1954,7 @@ watch(
       // console.log("新 GroupId:", newGroupId);
       initWebSocket();
       getBusinessPermission();
-      let codes = selectedGroup.value.groupType === "1" ? ["cgjy_012"] : ["wswjy_012"];
+      let codes = selectedGroup.value.groupType == "1" ? ["cgjy_012"] : ["wswjy_012"];
       let makeSureOrAudit = await getGroupDictList(codes, selectedGroup.value.groupId);
       makeSureOrAuditObj.value = makeSureOrAudit;
     } else if (!newGroupId) {
