@@ -319,7 +319,7 @@ const clearCache = () => {
 
 // 重新加载模板
 const reloadTemplate = () => {
-  viewerRef.value?.loadTemplateFromServer()
+  viewerRef.value?.reload()
 }
 
 // 查询数据（实时渲染模式）
