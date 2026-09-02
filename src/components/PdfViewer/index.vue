@@ -29,7 +29,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { Viewer } from '@pdfme/ui'
 import { ZoomIn, ZoomOut, RefreshLeft, Download } from '@element-plus/icons-vue'
 import { getFontsData } from './utils'
@@ -155,7 +155,8 @@ const handleTemplateLoaded = async () => {
     }
   } else if (props.mode === 'realtime') {
     if (props.queryParams) {
-      await handleRealtimeQuery(props.queryParams, () => initViewer(true, currentZoom.value))
+      // 不传 reinit 回调：数据准备好后由外层 initViewer 统一渲染，避免重复构建 Viewer
+      await handleRealtimeQuery(props.queryParams)
     } else {
       inputs.value = JSON.parse(JSON.stringify(originalInputs.value))
     }
@@ -249,65 +250,14 @@ const handleZoomOut = () => zoomOut()
 const handleResetZoom = () => resetZoom()
 const handleDownloadPDF = () => downloadPDF()
 
-
-// 监听第三方配置变化
-watch(
-  () => [props.templateId, props.token, props.serverUrl, props.projectCode, props.businessParams],
-  async () => {
-    if (props.autoLoad) {
-      const success = await loadTemplateFromServer()
-      if (success && template.value) {
-        await handleTemplateLoaded()
-        await initViewer(true, currentZoom.value)
-      }
-    }
-  },
-  { deep: true }
-)
-
-// 监听模式切换和自定义输入变化
-watch(
-  () => [props.mode, props.customInputs, props.specialInputs],
-  async ([newMode, newCustomInputs, newSpecialInputs], [oldMode]) => {
-    if (oldMode === 'realtime' && newMode === 'preview') {
-      const success = await loadTemplateFromServer()
-      if (success && template.value) {
-        await handleTemplateLoaded()
-        await initViewer(true, currentZoom.value)
-      }
-    } else if (newMode === 'preview') {
-      if (newCustomInputs) {
-        const baseInputs = JSON.parse(JSON.stringify(originalInputs.value))
-        inputs.value = baseInputs.map((baseItem, index) => {
-          const customItem = newCustomInputs[index] || {}
-          return { ...baseItem, ...customItem }
-        })
-      } else if (originalInputs.value && originalInputs.value.length > 0) {
-        inputs.value = JSON.parse(JSON.stringify(originalInputs.value))
-      }
-      
-      if (newSpecialInputs && inputs.value.length > 0) {
-        applySpecialInputs(inputs.value[0])
-      }
-      
-      if (viewer.value && inputs.value) {
-        await initViewer(true, currentZoom.value)
-      }
-    }
-  },
-  { deep: true }
-)
-
-// 监听查询参数变化
-watch(
-  () => props.queryParams,
-  async (newParams) => {
-    if (props.mode === 'realtime' && newParams && template.value) {
-      await handleRealtimeQuery(newParams, () => initViewer(true, currentZoom.value))
-    }
-  },
-  { deep: true }
-)
+// 完整重载：重新拉取模板 + 处理数据 + 重建 Viewer（供外部主动触发）
+const reload = async () => {
+  const success = await loadTemplateFromServer()
+  if (success && template.value) {
+    await handleTemplateLoaded()
+    await initViewer(true, currentZoom.value)
+  }
+}
 
 // 暴露方法给父组件
 defineExpose({
@@ -324,6 +274,7 @@ defineExpose({
   getPrintServiceUrl,
   savePrintServiceUrl,
   loadTemplateFromServer,
+  reload,
   queryData: (params) => handleRealtimeQuery(params, () => initViewer(true, currentZoom.value)),
   getViewer: () => viewer.value,
   getTemplate: () => template.value,

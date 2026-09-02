@@ -60,6 +60,7 @@ export function usePdfPrint() {
 
     const printPdf = async (options = {}) => {
         const { forceRemount = false, waitForReady = false, timeout = 30000, ...printOptions } = options
+        const hasMountedViewer = !forceRemount && Boolean(pdfViewerRef.value)
 
         if (printOptions.queryParams?.barcode) {
             const orgId = ssoStore.ssoData?.data?.orgId
@@ -107,6 +108,13 @@ export function usePdfPrint() {
             ...printOptions,
             show: true
         })
+
+        // PdfViewer 不再监听 props，复用已挂载实例时必须显式触发完整重载。
+        // 强制重挂载和首次挂载由组件的初始化流程负责，避免重复加载模板。
+        if (hasMountedViewer) {
+            await nextTick()
+            await pdfViewerRef.value?.reload()
+        }
 
         ElMessage.info('正在准备打印...')
         return printJobPromise

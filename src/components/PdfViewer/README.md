@@ -74,8 +74,11 @@ import PdfViewer from '@zyxx/pdfme-viewer'
 | getPdfBase64 | - | 获取 Base64 |
 | printFile | serviceType | 打印当前PDF文件（传入服务类型） |
 | printUrl | serviceType, url | 打印网络PDF文件（传入服务类型和PDF网络地址） |
-| loadTemplateFromServer | - | 重新加载模板 |
-| queryData | params | 查询数据（实时模式） |
+| loadTemplateFromServer | - | 拉取并解析模板，不自动重建 Viewer |
+| reload | - | 重新加载模板、处理当前数据并重建 Viewer |
+| queryData | params | 查询数据并重建 Viewer（实时模式） |
+
+> 为避免无意的重复渲染，组件不会监听 props 的变化自动重建 Viewer。首次加载由 `autoLoad` 控制；模板、查询参数或输入数据变化后，请显式调用 `reload`、`queryData`、`updateTemplate` 或 `updateInputs`。
 
 ## 使用示例
 

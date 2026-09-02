@@ -157,9 +157,21 @@ export function useDataProcessor(props, templateLoader, emit) {
   }
 
   /**
+   * 还原因循环/分页展开过的模板
+   */
+  const restoreOriginalTemplate = () => {
+    if (originalTemplate.value) {
+      template.value = JSON.parse(JSON.stringify(originalTemplate.value))
+    }
+  }
+
+  /**
    * 处理普通数据（无循环字段，支持表格分页）
    */
   const handleNormalData = async (dataObj, reinitViewer) => {
+    // 上次查询可能展开过模板（循环/分页），先还原再按原始 schemas 处理
+    restoreOriginalTemplate()
+
     // 检查是否有表格需要分页
     let tableFieldsInfo = []
 
@@ -345,6 +357,7 @@ export function useDataProcessor(props, templateLoader, emit) {
     const newSchemas = []
     const inputsObj = {}
     const originalPageSchemas = originalTemplate.value.schemas[0]
+    const originalFieldByName = new Map(originalPageSchemas.map((f) => [f.name, f]))
 
     loopData.forEach((dataItem, pageIndex) => {
       const newPageSchemas = []
@@ -381,8 +394,9 @@ export function useDataProcessor(props, templateLoader, emit) {
 
       // 应用特殊输入参数到当前页面
       if (props.specialInputs) {
+        const pageSuffix = `_page${pageIndex}`
         newPageSchemas.forEach((field) => {
-          const originalField = originalPageSchemas.find(f => field.name.startsWith(f.name))
+          const originalField = originalFieldByName.get(field.name.slice(0, -pageSuffix.length))
           const fieldType = originalField?.type
           const fieldName = field.name
 
@@ -422,6 +436,7 @@ export function useDataProcessor(props, templateLoader, emit) {
 
     if (!templateMetadata.value.dataSetId) {
       console.warn('当前模板未配置数据集，使用默认值')
+      restoreOriginalTemplate()
       inputs.value = generateInputsFromTemplate(template.value)
       return
     }
@@ -431,6 +446,7 @@ export function useDataProcessor(props, templateLoader, emit) {
 
       if (datasetIds.length === 0) {
         console.warn('当前模板未配置数据集')
+        restoreOriginalTemplate()
         inputs.value = generateInputsFromTemplate(template.value)
         return
       }
@@ -475,11 +491,13 @@ export function useDataProcessor(props, templateLoader, emit) {
         emit('data-loaded', { data: dataObj, inputs: inputs.value })
       } else {
         console.warn('未查询到数据，使用默认值')
+        restoreOriginalTemplate()
         inputs.value = generateInputsFromTemplate(template.value)
       }
     } catch (error) {
       console.error('查询数据失败:', error)
       emit('error', error)
+      restoreOriginalTemplate()
       inputs.value = generateInputsFromTemplate(template.value)
     }
   }
