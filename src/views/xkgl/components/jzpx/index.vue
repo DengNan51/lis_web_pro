@@ -121,7 +121,9 @@ const loadSampleList = async () => {
 watch([dateRange, statusFilter], loadSampleList, { deep: true, immediate: true });
 
 // 当前选中样本驱动右侧头部详情展示。
-const currentSample = computed(() => sampleList.value.find((item) => item.id == selectedSampleId.value) || sampleList.value[0] || { patientInfo: {} });
+const currentSample = computed(
+  () => sampleList.value.find((item) => item.id == selectedSampleId.value) || sampleList.value[0] || { patientInfo: {} }
+);
 
 // 接口已完成日期、状态和关键字筛选，页面直接展示返回列表。
 const visibleSampleList = computed(() => sampleList.value);
@@ -199,9 +201,9 @@ const sampleTableData = computed(() =>
 
 // 列表视图直接复用左侧样本数据，统一映射为表格列。
 const sampleTableColumns = ref([
-  { prop: "serialNo", label: "序号", minWidth: 60, fixed: "left" },
-  { prop: "status", label: "状态", minWidth: 90, fixed: "left" },
-  { prop: "patientName", label: "姓名", minWidth: 160, fixed: "left" },
+  { prop: "serialNo", label: "序号", minWidth: 60 },
+  { prop: "status", label: "状态", minWidth: 90 },
+  { prop: "patientName", label: "姓名", minWidth: 160 },
   { prop: "gender", label: "性别", minWidth: 70 },
   { prop: "age", label: "年龄", minWidth: 90 },
   { prop: "applyType", label: "申请类型", minWidth: 100 },
@@ -309,7 +311,14 @@ const getSampleTableRowStyle = ({ row }) => {
         <el-select v-model="statusFilter" class="filter-select">
           <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-        <el-input v-model="keyword" class="search-input" placeholder="请输入姓名/住院号/申请单号" clearable @keyup.enter="loadSampleList" @clear="loadSampleList" />
+        <el-input
+          v-model="keyword"
+          class="search-input"
+          placeholder="请输入姓名/住院号/申请单号"
+          clearable
+          @keyup.enter="loadSampleList"
+          @clear="loadSampleList"
+        />
       </div>
 
       <div v-if="cardView == 'grid'" class="sample-list">
