@@ -294,15 +294,15 @@ const getSampleTableRowStyle = ({ row }) => {
           <div class="card-footer">
             <div class="footer-item">
               <span class="footer-label">条码号</span>
-              <span>{{ item.barCode }}</span>
+              <span>{{ item.barCode || '-' }}</span>
             </div>
             <div class="footer-item p-0 pl-3">
               <span class="footer-label">采样人</span>
-              <span>{{ item.sampleUser }}</span>
+              <span>{{ item.sampleUser|| '-' }}</span>
             </div>
             <div class="footer-item is-time">
               <span class="footer-label">采样时间</span>
-              <span>{{ item.sampleTime }}</span>
+              <span>{{ item.sampleTime|| '-' }}</span>
             </div>
           </div>
           </div>

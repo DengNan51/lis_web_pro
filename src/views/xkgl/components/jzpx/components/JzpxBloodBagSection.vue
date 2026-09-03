@@ -7,6 +7,7 @@ import JzpxStockDialog from "./JzpxStockDialog.vue";
 
 const stockKeyword = ref("");
 const isBagEditing = ref(false);
+const originalBloodBagRows = ref([]);
 const issueDialogVisible = ref(false);
 const helpPopupVisible = ref(false);
 const resultOptions = ref(["A型", "B型", "AB型", "O型", "阳性", "阴性", "无凝集无溶血", "匹配"]);
@@ -299,12 +300,20 @@ const issueFormConfig = computed(() => [
 
 // 血袋表默认只读，点击编辑后才进入编辑状态。
 const handleBagEdit = () => {
+  originalBloodBagRows.value = JSON.parse(JSON.stringify(bloodBagRows.value));
   isBagEditing.value = true;
+};
+
+// 取消血袋表编辑，恢复进入编辑状态前的数据。
+const handleBagCancel = () => {
+  bloodBagRows.value = JSON.parse(JSON.stringify(originalBloodBagRows.value));
+  isBagEditing.value = false;
 };
 
 // 血袋表保存后退出编辑状态。
 const handleBagSave = () => {
   isBagEditing.value = false;
+  originalBloodBagRows.value = [];
 };
 
 // 确认配血当前未接真实配置，先用 Element 确认框承接二次确认。
@@ -389,7 +398,8 @@ onBeforeUnmount(() => {
   <section class="bag-section">
     <div class="section-toolbar">
       <div class="toolbar-actions flex gap-2">
-        <el-button size="small" type="primary" @click="handleBagEdit">编辑</el-button>
+        <el-button v-if="!isBagEditing" size="small" type="primary" @click="handleBagEdit">编辑</el-button>
+        <el-button v-else size="small" type="primary" @click="handleBagCancel">取消</el-button>
         <el-button size="small" type="primary" :disabled="!isBagEditing" @click="handleBagSave">保存</el-button>
         <el-button size="small" class="danger-button">删除</el-button>
         <span class="toolbar-divider"></span>

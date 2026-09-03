@@ -15,10 +15,13 @@ const emits = defineEmits(["sample-updated"]);
 const receiveCode = ref("");
 const isReviewEditing = ref(false);
 const reviewRows = ref([]);
+const originalReviewRows = ref([]);
 const loading = ref(false);
 
 // 查询当前申请单的复检结果。
 const loadReviewRows = async () => {
+  isReviewEditing.value = false;
+  originalReviewRows.value = [];
   if (!props.applyDetail.id) {
     reviewRows.value = [];
     return;
@@ -37,7 +40,14 @@ watch(() => props.applyDetail.id, loadReviewRows, { immediate: true });
 
 // 复检结果默认只读，点击编辑后才进入编辑状态。
 const handleReviewEdit = () => {
+  originalReviewRows.value = JSON.parse(JSON.stringify(reviewRows.value));
   isReviewEditing.value = true;
+};
+
+// 取消复检结果编辑，恢复进入编辑状态前的数据。
+const handleReviewCancel = () => {
+  reviewRows.value = JSON.parse(JSON.stringify(originalReviewRows.value));
+  isReviewEditing.value = false;
 };
 
 // 保存后退出编辑状态。
@@ -53,6 +63,7 @@ const handleReviewSave = async () => {
     }))
   );
   isReviewEditing.value = false;
+  originalReviewRows.value = [];
   ElMessage.success("保存成功");
   await loadReviewRows();
 };
@@ -77,7 +88,8 @@ const handleRefuseSample = async () => {
     <section v-loading="loading" class="review-section">
       <div class="section-toolbar">
         <div class="toolbar-actions flex gap-2">
-          <el-button size="small" type="primary" @click="handleReviewEdit">编辑</el-button>
+          <el-button v-if="!isReviewEditing" size="small" type="primary" @click="handleReviewEdit">编辑</el-button>
+          <el-button v-else size="small" type="primary" @click="handleReviewCancel">取消</el-button>
           <el-button size="small" type="primary" :disabled="!isReviewEditing" @click="handleReviewSave">保存</el-button>
         </div>
         <div class="toolbar-right">
