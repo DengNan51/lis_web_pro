@@ -14,7 +14,7 @@ const issueColumns = [
   { prop: "rhdBloodTypeName", label: "RhD", minWidth: 80, align: "center" },
   { prop: "bloodVolume", label: "血量", minWidth: 80 },
   { prop: "unit", label: "单位", minWidth: 80 },
-  { prop: "crossMethod", label: "交叉方法", minWidth: 100 },
+  { prop: "crossMethod", label: "交叉方法", minWidth: 200 },
   { prop: "majorSideResult", label: "主侧结果", minWidth: 100 },
   { prop: "minorSideResult", label: "次侧结果", minWidth: 100 },
   { prop: "crossResult", label: "配血结果", minWidth: 100 },

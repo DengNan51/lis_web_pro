@@ -8,33 +8,45 @@
 
         <div class="filter-item">
           <span class="filter-label">血液品种</span>
-          <el-select v-model="bloodProduct" class="product-select" placeholder="请选择" clearable>
-            <el-option v-for="item in bloodProductOptions" :key="item" :label="item" :value="item" />
-          </el-select>
+          <searchSelectVal
+            v-model="bloodProductId"
+            class="product-select"
+            placeholder="请选择"
+            clearable
+            :httpFn="getBloodProductPage"
+            :sendData="{ status: 1 }"
+            label="bloodProduct"
+            value="id"
+            listName="records"
+            pageSizeKey="pageSize"
+            pageKey="pageNum"
+            :includeKeyword="true"
+            @change="handleSearch"
+          />
         </div>
 
         <div class="filter-item">
           <span class="filter-label">ABO血型</span>
-          <el-select v-model="aboBloodTypeName" class="blood-type-select" placeholder="请选择" clearable>
-            <el-option v-for="item in aboBloodTypeOptions" :key="item" :label="item" :value="item" />
+          <el-select v-model="aboBloodType" class="blood-type-select" placeholder="请选择" clearable @change="handleSearch">
+            <el-option v-for="item in dicts.blood_abo_type" :key="item.value" :label="item.name" :value="item.value" />
           </el-select>
         </div>
 
         <div class="filter-item">
           <span class="filter-label">RhD血型</span>
-          <el-select v-model="rhdBloodTypeName" class="blood-type-select" placeholder="请选择" clearable>
-            <el-option v-for="item in rhdBloodTypeOptions" :key="item" :label="item" :value="item" />
+          <el-select v-model="rhdBloodType" class="blood-type-select" placeholder="请选择" clearable @change="handleSearch">
+            <el-option v-for="item in dicts.blood_rhd_type" :key="item.value" :label="item.name" :value="item.value" />
           </el-select>
         </div>
 
         <div class="filter-item">
           <span class="filter-label">Rh表型</span>
-          <el-select v-model="rhPhenotype" class="phenotype-select" placeholder="请选择" clearable>
-            <el-option v-for="item in rhPhenotypeOptions" :key="item" :label="item" :value="item" />
+          <el-select v-model="rhPhenotype" class="phenotype-select" placeholder="请选择" clearable @change="handleSearch">
+            <el-option v-for="item in dicts.blood_rh_phenotype" :key="item.value" :label="item.name" :value="item.value" />
           </el-select>
         </div>
 
-        <el-input v-model="keyword" class="!w-[240px]" placeholder="请输入或扫描血袋号/产品码" clearable>
+        <el-input v-model="keyword" class="!w-[240px]" placeholder="请输入或扫描血袋号/产品码" clearable @keyup.enter="handleSearch" @clear="handleSearch">
           <template #suffix>
             <el-icon><Search /></el-icon>
           </template>
@@ -43,8 +55,9 @@
 
       <div class="stock-table-wrapper">
         <ShowTable
+          ref="tableRef"
           :columns="stockColumns"
-          :data="visibleStockRows"
+          :get-list-api="getListApi"
           :pagination-is-show="false"
           :index-type="true"
           :is-show-selection="true"
@@ -56,145 +69,24 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { nextTick, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import { useDicts } from "@/hooks/useDicts";
+import { getCrossMatchingInventoryList } from "@/api/server/xkgl/bloodCrossMatching";
+import { getBloodProductPage } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 
 const visible = ref(false);
 const keyword = ref("");
-const bloodProduct = ref("");
-const aboBloodTypeName = ref("");
-const rhdBloodTypeName = ref("");
+const bloodProductId = ref("");
+const aboBloodType = ref("");
+const rhdBloodType = ref("");
 const rhPhenotype = ref("");
 const selectedRows = ref([]);
-
-const bloodProductOptions = ["去白细胞悬浮红细胞", "病毒灭活冰冻血浆", "单采血小板"];
-const aboBloodTypeOptions = ["A型", "B型", "AB型", "O型"];
-const rhdBloodTypeOptions = ["阳性", "阴性"];
-const rhPhenotypeOptions = ["CCDee", "CcDee", "ccDEE"];
-
-const stockRows = ref([
-  {
-    id: 1,
-    bagCode: "0291126012606",
-    componentCode: "P0065V00",
-    bloodName: "去白细胞悬浮红细胞 100ML",
-    rhPhenotype: "",
-    aboBloodTypeName: "A型",
-    rhdBloodTypeName: "阳性",
-    price: "460",
-    bloodVolume: "2",
-    bloodUnitName: "U",
-    expiryTime: "2026-04-03 13:01",
-    preparationTime: "2026-04-03 13:01",
-    bagTemperature: "",
-    bloodSourceName: "",
-    aboRecheck: ""
-  },
-  {
-    id: 2,
-    bagCode: "0291126012607",
-    componentCode: "P0065V00",
-    bloodName: "去白细胞悬浮红细胞 100ML",
-    rhPhenotype: "",
-    aboBloodTypeName: "A型",
-    rhdBloodTypeName: "阳性",
-    price: "460",
-    bloodVolume: "2",
-    bloodUnitName: "U",
-    expiryTime: "2026-04-03 13:01",
-    preparationTime: "2026-04-03 13:01",
-    bagTemperature: "",
-    bloodSourceName: "",
-    aboRecheck: ""
-  },
-  {
-    id: 3,
-    bagCode: "0291126012608",
-    componentCode: "P0065V00",
-    bloodName: "去白细胞悬浮红细胞 100ML",
-    rhPhenotype: "",
-    aboBloodTypeName: "A型",
-    rhdBloodTypeName: "阳性",
-    price: "460",
-    bloodVolume: "2",
-    bloodUnitName: "U",
-    expiryTime: "2026-04-03 13:01",
-    preparationTime: "2026-04-03 13:01",
-    bagTemperature: "",
-    bloodSourceName: "",
-    aboRecheck: ""
-  },
-  {
-    id: 4,
-    bagCode: "0291126012609",
-    componentCode: "P0065V00",
-    bloodName: "去白细胞悬浮红细胞 100ML",
-    rhPhenotype: "",
-    aboBloodTypeName: "A型",
-    rhdBloodTypeName: "阳性",
-    price: "460",
-    bloodVolume: "2",
-    bloodUnitName: "U",
-    expiryTime: "2026-04-03 13:01",
-    preparationTime: "2026-04-03 13:01",
-    bagTemperature: "",
-    bloodSourceName: "",
-    aboRecheck: ""
-  },
-  {
-    id: 5,
-    bagCode: "0291126012610",
-    componentCode: "P0065V00",
-    bloodName: "去白细胞悬浮红细胞 100ML",
-    rhPhenotype: "",
-    aboBloodTypeName: "A型",
-    rhdBloodTypeName: "阳性",
-    price: "460",
-    bloodVolume: "2",
-    bloodUnitName: "U",
-    expiryTime: "2026-04-03 13:01",
-    preparationTime: "2026-04-03 13:01",
-    bagTemperature: "",
-    bloodSourceName: "",
-    aboRecheck: ""
-  },
-  {
-    id: 6,
-    bagCode: "0291126012611",
-    componentCode: "P0065V00",
-    bloodName: "去白细胞悬浮红细胞 100ML",
-    rhPhenotype: "",
-    aboBloodTypeName: "A型",
-    rhdBloodTypeName: "阳性",
-    price: "460",
-    bloodVolume: "2",
-    bloodUnitName: "U",
-    expiryTime: "2026-04-03 13:01",
-    preparationTime: "2026-04-03 13:01",
-    bagTemperature: "",
-    bloodSourceName: "",
-    aboRecheck: ""
-  },
-  {
-    id: 7,
-    bagCode: "0291126012612",
-    componentCode: "P0065V00",
-    bloodName: "去白细胞悬浮红细胞 100ML",
-    rhPhenotype: "",
-    aboBloodTypeName: "A型",
-    rhdBloodTypeName: "阳性",
-    price: "460",
-    bloodVolume: "2",
-    bloodUnitName: "U",
-    expiryTime: "2026-04-03 13:01",
-    preparationTime: "2026-04-03 13:01",
-    bagTemperature: "",
-    bloodSourceName: "",
-    aboRecheck: ""
-  }
-]);
+const tableRef = ref();
+const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_rh_phenotype"]);
 
 const stockColumns = [
   { prop: "bagCode", label: "血袋号", minWidth: 150 },
@@ -213,25 +105,35 @@ const stockColumns = [
   { prop: "aboRecheck", label: "ABO血型复检", minWidth: 130 }
 ];
 
-// 根据筛选项和血袋号/产品码过滤静态库存数据。
-const visibleStockRows = computed(() => {
-  const searchKeyword = keyword.value.trim();
-  return stockRows.value.filter((row) => {
-    if (bloodProduct.value && row.bloodName.indexOf(bloodProduct.value) == -1) return false;
-    if (aboBloodTypeName.value && row.aboBloodTypeName != aboBloodTypeName.value) return false;
-    if (rhdBloodTypeName.value && row.rhdBloodTypeName != rhdBloodTypeName.value) return false;
-    if (rhPhenotype.value && row.rhPhenotype != rhPhenotype.value) return false;
-    if (searchKeyword && row.bagCode.indexOf(searchKeyword) == -1 && row.componentCode.indexOf(searchKeyword) == -1) return false;
-    return true;
+// 按接口字段查询库存，血袋号和产品码仅对接口返回结果做本地检索。
+const getListApi = async () => {
+  const res = await getCrossMatchingInventoryList({
+    aboBloodType: aboBloodType.value,
+    rhdBloodType: rhdBloodType.value,
+    rhPhenotype: rhPhenotype.value,
+    bloodProductId: bloodProductId.value
   });
-});
+  const searchKeyword = keyword.value.trim();
+  if (!searchKeyword) return res;
+  return {
+    ...res,
+    data: res.data.filter((row) => row.bagCode.indexOf(searchKeyword) != -1 || row.componentCode.indexOf(searchKeyword) != -1)
+  };
+};
+
+// 重新查询库存并清空已选血袋。
+const handleSearch = () => {
+  selectedRows.value = [];
+  tableRef.value?.elTableRef?.clearSelection?.();
+  tableRef.value?.getList?.();
+};
 
 // 记录库存表格当前勾选的数据。
 const handleSelectionChange = (rows) => {
   selectedRows.value = rows;
 };
 
-// 静态页面先完成选择反馈，后续接入库存引入接口时沿用当前选中数据。
+// 库存引入接口接入前，先保留当前选中血袋的反馈。
 const handleImport = () => {
   if (!selectedRows.value.length) return ElMessage.warning("请选择要引入的血袋");
   ElMessage.success(`已选择 ${selectedRows.value.length} 袋血液`);
@@ -241,12 +143,13 @@ const handleImport = () => {
 // 打开库存弹窗并恢复默认筛选条件。
 const open = () => {
   keyword.value = "";
-  bloodProduct.value = "";
-  aboBloodTypeName.value = "";
-  rhdBloodTypeName.value = "";
+  bloodProductId.value = "";
+  aboBloodType.value = "";
+  rhdBloodType.value = "";
   rhPhenotype.value = "";
   selectedRows.value = [];
   visible.value = true;
+  nextTick(() => tableRef.value?.getList?.());
 };
 
 defineExpose({ open });
@@ -288,7 +191,7 @@ defineExpose({ open });
   display: flex;
   min-width: 0;
   min-height: 0;
-  height: 70vh;
+  height: calc(100vh - 20vh);
   flex: 1;
   flex-direction: column;
   font-family: "PingFang SC", sans-serif;

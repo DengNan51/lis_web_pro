@@ -30,6 +30,11 @@ export const refuseCrossMatchingSample = (data) => {
   return http.request("post", "/blood/crossMatching/refuseSample", { data });
 };
 
+// 查询交叉配血可引入的库存列表。
+export const getCrossMatchingInventoryList = (data) => {
+  return http.request("post", "/blood/crossMatching/inventory/list", { data });
+};
+
 // 查询检验结果。
 export const getCrossMatchingInspectionResultList = (data) => {
   return http.request("post", "/blood/crossMatching/inspectionResult/list", { data });
