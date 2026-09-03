@@ -74,6 +74,7 @@ import PdfViewer from '@zyxx/pdfme-viewer'
 | getPdfBase64 | - | 获取 Base64 |
 | printFile | serviceType | 打印当前PDF文件（传入服务类型） |
 | printUrl | serviceType, url | 打印网络PDF文件（传入服务类型和PDF网络地址） |
+| printTemplate | serviceType | 模板直渲打印（使用当前模板和已处理数据） |
 | loadTemplateFromServer | - | 拉取并解析模板，不自动重建 Viewer |
 | reload | - | 重新加载模板、处理当前数据并重建 Viewer |
 | queryData | params | 查询数据并重建 Viewer（实时模式） |
@@ -235,7 +236,7 @@ const specialInputs = ref({
 
 ## 打印功能
 
-组件提供两个打印方法，用于将 PDF 发送到本地打印服务进行打印。
+组件提供三种打印方法，用于将 PDF 或 pdfme 模板发送到本地打印服务进行打印。
 
 ### printFile(serviceType)
 
@@ -305,6 +306,35 @@ const handlePrintUrl = async () => {
     console.log('打印成功:', result)
   } catch (e) {
     console.error('打印失败:', e.message)
+  }
+}
+</script>
+```
+
+### printTemplate(serviceType)
+
+将当前 pdfme 模板和已处理的数据直接发送给本地打印代理，由打印代理完成绘制和打印，使用请求类型 `type: 'template'`。该方式跳过浏览器生成 PDF 和 PDF 光栅化，适合标签等小版面高速打印。
+
+**处理规则：**
+
+- 组件按 `inputs[0]` 的字段名匹配模板 schema，并将字段值写入对应的 `content`
+- 发送前移除模板中的 `sampledata`，避免把示例数据交给打印代理
+- 仅支持 `basePdf` 为 `{ width, height }` 数值对象的空白页面模板，不支持背景 PDF
+- 打印代理需支持 `type: 'template'`，旧版本可能返回“type 参数无效”
+- 打印代理当前仅支持 `text` 和 `code128` 等约定的直渲元素类型
+
+```vue
+<script setup>
+import { ref } from 'vue'
+
+const viewerRef = ref(null)
+
+const handlePrintTemplate = async () => {
+  try {
+    const result = await viewerRef.value?.printTemplate('lis-barcode')
+    console.log('模板打印成功:', result)
+  } catch (e) {
+    console.error('模板打印失败:', e.message)
   }
 }
 </script>

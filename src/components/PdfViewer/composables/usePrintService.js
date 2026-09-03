@@ -162,6 +162,61 @@ export function usePrintService(getPdfBase64Fn) {
   }
 
   /**
+   * 组装已绑定数据的 pdfme 模板：
+   * 用 inputs（示例数据，按 schema name 匹配）替换各元素的 content，
+   * 与 C# 打印代理约定：收到的 content 即最终值
+   * @param template pdfme 设计器模板对象
+   * @param inputs 数据对象数组（取 inputs[0]）
+   * @returns 已绑定数据的模板 JSON 字符串
+   */
+  const assembleBoundTemplate = (template, inputs) => {
+    const basePdf = template?.basePdf
+    if (!basePdf || typeof basePdf.width !== 'number' || typeof basePdf.height !== 'number') {
+      throw new Error('模板直渲打印仅支持空白页面（无背景PDF）的模板')
+    }
+
+    const sample = (inputs && inputs[0]) || {}
+    const bound = JSON.parse(JSON.stringify(template))
+    delete bound.sampledata
+    if (Array.isArray(bound.schemas)) {
+      bound.schemas.forEach((page) => {
+        if (!Array.isArray(page)) return
+        page.forEach((field) => {
+          if (field && field.name && Object.prototype.hasOwnProperty.call(sample, field.name)) {
+            field.content = String(sample[field.name] ?? '')
+          }
+        })
+      })
+    }
+    return JSON.stringify(bound)
+  }
+
+  /**
+   * 打印 pdfme 模板（C# 打印代理直渲，type=template）
+   * @param serviceType 服务类型
+   * @param template pdfme 设计器模板对象
+   * @param inputs 数据对象数组（可选，默认使用模板中的字段值）
+   */
+  const printTemplate = async (serviceType, template, inputs) => {
+    const templateJson = assembleBoundTemplate(template, inputs)
+
+    const serviceUrl = await ensurePrintServiceAvailable()
+
+    const printerResult = await getAvailablePrinters(serviceUrl, serviceType)
+    if (!printerResult || !printerResult.available) {
+      throw new Error(printerResult?.message || `没有找到支持服务类型 "${serviceType}" 的打印机`)
+    }
+
+    const printData = {
+      service: serviceType,
+      type: 'template',
+      data: templateJson
+    }
+
+    return await executePrint(serviceUrl, printData)
+  }
+
+  /**
    * 打印URL
    */
   const printUrl = async (serviceType, url) => {
@@ -221,6 +276,8 @@ export function usePrintService(getPdfBase64Fn) {
     getAvailablePrinters,
     printFile,
     printUrl,
+    printTemplate,
+    assembleBoundTemplate,
     updatePrintServiceUrlAndPrint,
     updatePrintServiceUrlAndPrintUrl
   }
