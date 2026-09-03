@@ -3,9 +3,11 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { ElMessageBox } from "element-plus";
 import { ArrowDown, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
+import JzpxStockDialog from "./JzpxStockDialog.vue";
 
 const stockKeyword = ref("");
 const isBagEditing = ref(false);
+const originalBloodBagRows = ref([]);
 const issueDialogVisible = ref(false);
 const helpPopupVisible = ref(false);
 const resultOptions = ref(["A型", "B型", "AB型", "O型", "阳性", "阴性", "无凝集无溶血", "匹配"]);
@@ -13,6 +15,7 @@ const crossMethodOptions = ref(["盐水法+特殊介质", "盐水介质法"]);
 const moreActionList = ref(["取消审核", "撤销出库及发血", "撤销出库", "撤销发血"]);
 const toolbarHelpRef = ref();
 const helpPopupRef = ref();
+const stockDialogRef = ref();
 const receiveUserOptions = ref([
   { id: "1", name: "张亮" },
   { id: "2", name: "李领血" },
@@ -297,12 +300,20 @@ const issueFormConfig = computed(() => [
 
 // 血袋表默认只读，点击编辑后才进入编辑状态。
 const handleBagEdit = () => {
+  originalBloodBagRows.value = JSON.parse(JSON.stringify(bloodBagRows.value));
   isBagEditing.value = true;
+};
+
+// 取消血袋表编辑，恢复进入编辑状态前的数据。
+const handleBagCancel = () => {
+  bloodBagRows.value = JSON.parse(JSON.stringify(originalBloodBagRows.value));
+  isBagEditing.value = false;
 };
 
 // 血袋表保存后退出编辑状态。
 const handleBagSave = () => {
   isBagEditing.value = false;
+  originalBloodBagRows.value = [];
 };
 
 // 确认配血当前未接真实配置，先用 Element 确认框承接二次确认。
@@ -325,6 +336,11 @@ const handleOpenIssueDialog = () => {
     receiveTime: getCurrentDateTime()
   };
   issueDialogVisible.value = true;
+};
+
+// 打开库存列表弹窗。
+const handleOpenStockDialog = () => {
+  stockDialogRef.value?.open?.();
 };
 
 // 出库并发血弹窗关闭时仅收起界面，提交逻辑后续再接。
@@ -382,7 +398,8 @@ onBeforeUnmount(() => {
   <section class="bag-section">
     <div class="section-toolbar">
       <div class="toolbar-actions flex gap-2">
-        <el-button size="small" type="primary" @click="handleBagEdit">编辑</el-button>
+        <el-button v-if="!isBagEditing" size="small" type="primary" @click="handleBagEdit">编辑</el-button>
+        <el-button v-else size="small" type="primary" @click="handleBagCancel">取消</el-button>
         <el-button size="small" type="primary" :disabled="!isBagEditing" @click="handleBagSave">保存</el-button>
         <el-button size="small" class="danger-button">删除</el-button>
         <span class="toolbar-divider"></span>
@@ -415,7 +432,7 @@ onBeforeUnmount(() => {
             <el-icon><Search /></el-icon>
           </template>
         </el-input>
-        <el-button size="small" type="primary">库存</el-button>
+        <el-button size="small" type="primary" @click="handleOpenStockDialog">库存</el-button>
       </div>
     </div>
 
@@ -515,6 +532,8 @@ onBeforeUnmount(() => {
         <el-button type="primary" @click="handleIssueDialogConfirm">确定</el-button>
       </template>
     </el-dialog>
+
+    <JzpxStockDialog ref="stockDialogRef" />
   </section>
 </template>
 

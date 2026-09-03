@@ -1,27 +1,50 @@
 <script setup>
-import { computed, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { Search } from "@element-plus/icons-vue";
+import ShowTable from "@/components/showTable/index.vue";
+import { getCrossMatchingInspectionResultList } from "@/api/server/xkgl/bloodCrossMatching";
 
-const checkKeyword = ref("");
-
-const checkRows = ref([
-  { id: 1, groupName: "", itemName: "白细胞", shortName: "ABO", reportValue: "", status: "", referenceRange: "", reportTime: "" },
-  { id: 2, groupName: "", itemName: "红细胞", shortName: "RhD", reportValue: "", status: "", referenceRange: "", reportTime: "" },
-  { id: 3, groupName: "", itemName: "血红蛋白", shortName: "", reportValue: "", status: "", referenceRange: "", reportTime: "" },
-  { id: 4, groupName: "", itemName: "红细胞压积", shortName: "", reportValue: "", status: "", referenceRange: "", reportTime: "" }
-]);
-
-// 根据关键字过滤检验结果，保持搜索行为直白可读。
-const visibleCheckRows = computed(() => {
-  if (!checkKeyword.value.trim()) return checkRows.value;
-  return checkRows.value.filter((item) => item.itemName.includes(checkKeyword.value.trim()) || item.shortName.includes(checkKeyword.value.trim()));
+const props = defineProps({
+  applyDetail: { type: Object, default: () => ({}) }
 });
+const checkKeyword = ref("");
+const tableRef = ref();
+const checkColumns = [
+  { prop: "groupItemName", label: "组合项目", minWidth: 130 },
+  { prop: "itemName", label: "检测项目", minWidth: 200 },
+  { prop: "itemShortName", label: "简称", minWidth: 90 },
+  { prop: "resultValue", label: "报告值", minWidth: 180 },
+  { prop: "resultStatus", label: "状态", minWidth: 110 },
+  { prop: "referenceRange", label: "参考范围", minWidth: 160 },
+  { prop: "resultTime", label: "报告时间", minWidth: 170 }
+];
+
+// 提供给 ShowTable 的检验结果查询接口。
+const getListApi = () => {
+  return getCrossMatchingInspectionResultList({ bloodApplyId: props.applyDetail.id, keyword: checkKeyword.value.trim() });
+};
+
+// 当前申请单变化后刷新检验结果表格。
+const refreshTable = () => {
+  if (!props.applyDetail.id) return;
+  tableRef.value?.getList?.();
+};
+
+watch(
+  () => props.applyDetail.id,
+  () => {
+    checkKeyword.value = "";
+    refreshTable();
+  }
+);
+
+onMounted(refreshTable);
 </script>
 
 <template>
   <section class="tab-section">
     <div class="section-toolbar">
-      <el-input v-model="checkKeyword" class="toolbar-input" placeholder="请输入项目名称/简称/简码" clearable>
+      <el-input v-model="checkKeyword" class="toolbar-input" placeholder="请输入项目名称/简称/简码" clearable @keyup.enter="refreshTable" @clear="refreshTable">
         <template #suffix>
           <el-icon><Search /></el-icon>
         </template>
@@ -29,16 +52,7 @@ const visibleCheckRows = computed(() => {
     </div>
 
     <div class="table-wrapper">
-      <el-table :data="visibleCheckRows" size="small" border height="100%">
-        <el-table-column type="index" label="序号" width="64" align="center" />
-        <el-table-column prop="groupName" label="组合项目" min-width="130" />
-        <el-table-column prop="itemName" label="检测项目" min-width="200" />
-        <el-table-column prop="shortName" label="简称" min-width="90" />
-        <el-table-column prop="reportValue" label="报告值" min-width="180" />
-        <el-table-column prop="status" label="状态" min-width="110" />
-        <el-table-column prop="referenceRange" label="参考范围" min-width="160" />
-        <el-table-column prop="reportTime" label="报告时间" min-width="170" />
-      </el-table>
+      <ShowTable ref="tableRef" :columns="checkColumns" :get-list-api="getListApi" :pagination-is-show="false" :index-type="true" :border="true" />
     </div>
   </section>
 </template>

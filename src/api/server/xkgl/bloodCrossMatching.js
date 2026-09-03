@@ -1,0 +1,51 @@
+import { http } from "@/api/index";
+
+// 查询交叉配血申请单样本列表。
+export const getCrossMatchingSampleList = (data) => {
+  return http.request("post", "/blood/crossMatching/sampleList", { data });
+};
+
+// 查询交叉配血申请单详情。
+export const getCrossMatchingApplyDetail = (data) => {
+  return http.request("post", "/blood/crossMatching/applyDetail", { data });
+};
+
+// 查询复检结果。
+export const getCrossMatchingRechckResultList = (data) => {
+  return http.request("post", "/blood/crossMatching/rechckResult/list", { data });
+};
+
+// 保存复检结果。
+export const saveCrossMatchingRechckResult = (data) => {
+  return http.request("post", "/blood/crossMatching/rechckResult/saveOrUpdate", { data });
+};
+
+// 接受样本。
+export const relCrossMatchingSample = (data) => {
+  return http.request("post", "/blood/crossMatching/relSample", { data });
+};
+
+// 拒收样本。
+export const refuseCrossMatchingSample = (data) => {
+  return http.request("post", "/blood/crossMatching/refuseSample", { data });
+};
+
+// 查询交叉配血可引入的库存列表。
+export const getCrossMatchingInventoryList = (data) => {
+  return http.request("post", "/blood/crossMatching/inventory/list", { data });
+};
+
+// 查询检验结果。
+export const getCrossMatchingInspectionResultList = (data) => {
+  return http.request("post", "/blood/crossMatching/inspectionResult/list", { data });
+};
+
+// 查询发血记录。
+export const getCrossMatchingIssueRecordList = (data) => {
+  return http.request("post", "/blood/crossMatching/issueRecord/list", { data });
+};
+
+// 查询计费明细。
+export const getCrossMatchingChargeDetailList = (data) => {
+  return http.request("post", "/blood/crossMatching/chargeDetail/list", { data });
+};

@@ -37,6 +37,11 @@ const { mergePDFs } = usePrintRecordUploader();
 // 原生 PDF 工具栏固定关闭，只保留组件自定义的打印按钮。
 const pdfIframeSrc = computed(() => buildPdfPreviewIframeSrc(pdfUrl.value, { showPrintBtn: false }));
 
+/**
+ * 预览，可打印
+ * @param options
+ * @returns {Promise<void>}
+ */
 const open = async (options = {}) => {
   handleClose();
 
@@ -92,8 +97,50 @@ const handlePrint = async () => {
   }
 };
 
+/**
+ * 直接打印 PDF，不打开预览弹窗
+ * @param {string[]} pdfUrls - PDF 文件 URL 数组
+ * @param {Object} options - 打印配置
+ * @param {Array} options.reportIds - 打印成功后需要更新状态的报告 ID
+ */
+const printPdfByService = async (pdfUrls, options = {}) => {
+  if (isPrinting.value) {
+    return;
+  }
+
+  if (!pdfUrls?.length) {
+    ElMessage.warning("没有可打印的 PDF");
+    return;
+  }
+
+  isPrinting.value = true;
+  visible.value = false;
+  handleClose();
+
+  try {
+    pdfUrl.value = pdfUrls.length == 1 ? pdfUrls[0] : await mergePDFs(pdfUrls);
+    isMergedPdf.value = pdfUrls.length > 1;
+
+    const result = await printFileByService(PRINT_SERVICE_TYPE);
+    const printReportIds = Array.isArray(options.reportIds) ? options.reportIds.filter((id) => id) : [];
+    if (printReportIds.length) {
+      await recordPrint(printReportIds);
+    }
+    emit("printSuccess", printReportIds);
+    ElMessage.success("打印成功");
+    return result;
+  } catch (error) {
+    console.error("PDF 打印失败:", error);
+    ElMessage.error(error?.message || "PDF 打印失败");
+  } finally {
+    handleClose();
+    isPrinting.value = false;
+  }
+};
+
 defineExpose({
-  open
+  open,
+  printPdfByService
 });
 </script>
 

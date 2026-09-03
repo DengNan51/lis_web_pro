@@ -1,7 +1,9 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { UserFilled } from "@element-plus/icons-vue";
+import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
+import { getCrossMatchingApplyDetail, getCrossMatchingSampleList } from "@/api/server/xkgl/bloodCrossMatching";
 import JzpxChargeTab from "./components/JzpxChargeTab.vue";
 import JzpxBloodBagSection from "./components/JzpxBloodBagSection.vue";
 import JzpxCheckTab from "./components/JzpxCheckTab.vue";
@@ -13,9 +15,37 @@ import listIcon from "./icons/list.svg";
 const activeTab = ref("abo");
 const cardView = ref("grid");
 const weekFilter = ref("近一周");
-const statusFilter = ref("全部");
+const statusFilter = ref("");
 const keyword = ref("");
-const dateRange = ref(["2025-09-09", "2025-09-16"]);
+const dateRange = ref([dayjs().subtract(1, "week").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")]);
+const loading = ref(false);
+const applyDetailLoading = ref(false);
+
+const statusOptions = [
+  { label: "全部", value: "" },
+  { label: "待配血", value: "1", type: "warning" },
+  { label: "已配血", value: "2", type: "success" },
+  { label: "已审核", value: "3", type: "success" },
+  { label: "已出库", value: "4", type: "success" },
+  { label: "已发血", value: "5", type: "success" },
+  { label: "取消审核", value: "6", type: "danger" },
+  { label: "撤销出库", value: "7", type: "danger" },
+  { label: "撤销发血", value: "8", type: "danger" }
+];
+
+// 根据快捷时间筛选项计算日期范围，自定义时保留手动选择的日期。
+const handleWeekFilterChange = () => {
+  if (weekFilter.value == "自定义") return;
+
+  const endDate = dayjs();
+  const startDate = {
+    近一周: endDate.subtract(1, "week"),
+    近一月: endDate.subtract(1, "month"),
+    近半年: endDate.subtract(6, "month")
+  }[weekFilter.value];
+
+  dateRange.value = [startDate.format("YYYY-MM-DD"), endDate.format("YYYY-MM-DD")];
+};
 
 const tabList = [
   { label: "复检结果(ABO)", value: "abo", component: JzpxReviewAboTab },
@@ -24,299 +54,106 @@ const tabList = [
   { label: "计费明细", value: "charge", component: JzpxChargeTab }
 ];
 
-const sampleList = ref([
-  {
-    id: 1,
-    applyNo: "1111111111111",
-    urgent: true,
-    bloodType: "O型/阳性",
-    patientName: "迪丽热巴·迪力木拉提",
-    gender: "女",
-    age: "30岁",
-    productName: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-    codeNo: "1111111111111",
-    collectUser: "张亮",
-    collectTime: "2026.12.12 12:00:00",
-    status: "待配血",
-    statusType: "warning",
-    patientInfo: {
-      title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-      applyTime: "2026-12-12 12:00:00",
-      applyType: "备血",
-      applyDoctor: "张医生",
-      transfusionPurpose: "术前备血",
-      diagnosis: "消化道出血",
-      applyCreatedTime: "2026-12-12 10:30:00",
-      patientName: "迪丽热巴·迪力木拉提",
-      gender: "女",
-      age: "30岁",
-      bloodType: "O型/阳性",
-      antibody: "阴",
-      department: "重症医学科",
-      ward: "肠胃外科一病区",
-      hospitalNo: "IH20250722000001",
-      applyNo: "IH20250722000001",
-      codeNo: "1111111111",
-      bedNo: "12",
-      collectUser: "张萌",
-      collectTime: "2026.12.12 12:00:00"
-    }
-  },
-  {
-    id: 2,
-    applyNo: "1111111111111",
-    urgent: false,
-    bloodType: "O型/阴性",
-    patientName: "迪丽热巴·迪力木拉提",
-    gender: "女",
-    age: "30岁",
-    productName: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-    codeNo: "1111111111111",
-    collectUser: "张亮",
-    collectTime: "2026.12.12 12:00:00",
-    status: "已审核",
-    statusType: "success",
-    patientInfo: {
-      title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-      applyTime: "2026-12-12 13:30:00",
-      applyType: "备血",
-      applyDoctor: "张医生",
-      transfusionPurpose: "术前备血",
-      diagnosis: "消化道出血",
-      applyCreatedTime: "2026-12-12 11:00:00",
-      patientName: "迪丽热巴·迪力木拉提",
-      gender: "女",
-      age: "30岁",
-      bloodType: "O型/阴性",
-      antibody: "阴",
-      department: "重症医学科",
-      ward: "肠胃外科一病区",
-      hospitalNo: "IH20250722000002",
-      applyNo: "IH20250722000002",
-      codeNo: "1111111112",
-      bedNo: "12",
-      collectUser: "张萌",
-      collectTime: "2026.12.12 13:30:00"
-    }
-  },
-  {
-    id: 3,
-    applyNo: "1111111111111",
-    urgent: false,
-    bloodType: "O型/阴性",
-    patientName: "迪丽热巴·迪力木拉提",
-    gender: "女",
-    age: "30岁",
-    productName: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-    codeNo: "1111111111111",
-    collectUser: "张亮",
-    collectTime: "2026.12.12 12:00:00",
-    status: "已配血",
-    statusType: "success",
-    patientInfo: {
-      title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-      applyTime: "2026-12-12 09:20:00",
-      applyType: "备血",
-      applyDoctor: "张医生",
-      transfusionPurpose: "术前备血",
-      diagnosis: "消化道出血",
-      applyCreatedTime: "2026-12-12 08:40:00",
-      patientName: "迪丽热巴·迪力木拉提",
-      gender: "女",
-      age: "30岁",
-      bloodType: "O型/阴性",
-      antibody: "阴",
-      department: "重症医学科",
-      ward: "肠胃外科一病区",
-      hospitalNo: "IH20250722000003",
-      applyNo: "IH20250722000003",
-      codeNo: "1111111113",
-      bedNo: "12",
-      collectUser: "张萌",
-      collectTime: "2026.12.12 09:20:00"
-    }
-  },
-  {
-    id: 4,
-    applyNo: "1111111111111",
-    urgent: false,
-    bloodType: "O型/阴性",
-    patientName: "迪丽热巴·迪力木拉提",
-    gender: "女",
-    age: "30岁",
-    productName: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-    codeNo: "1111111111111",
-    collectUser: "张亮",
-    collectTime: "2026.12.12 12:00:00",
-    status: "已出库",
-    statusType: "success",
-    patientInfo: {
-      title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-      applyTime: "2026-12-12 08:10:00",
-      applyType: "备血",
-      applyDoctor: "张医生",
-      transfusionPurpose: "术前备血",
-      diagnosis: "消化道出血",
-      applyCreatedTime: "2026-12-12 07:40:00",
-      patientName: "迪丽热巴·迪力木拉提",
-      gender: "女",
-      age: "30岁",
-      bloodType: "O型/阴性",
-      antibody: "阴",
-      department: "重症医学科",
-      ward: "肠胃外科一病区",
-      hospitalNo: "IH20250722000004",
-      applyNo: "IH20250722000004",
-      codeNo: "1111111114",
-      bedNo: "12",
-      collectUser: "张萌",
-      collectTime: "2026.12.12 08:10:00"
-    }
-  },
-  {
-    id: 5,
-    applyNo: "1111111111111",
-    urgent: false,
-    bloodType: "O型/阴性",
-    patientName: "迪丽热巴·迪力木拉提",
-    gender: "女",
-    age: "30岁",
-    productName: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-    codeNo: "1111111111111",
-    collectUser: "张亮",
-    collectTime: "2026.12.12 12:00:00",
-    status: "撤销发血",
-    statusType: "danger",
-    patientInfo: {
-      title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-      applyTime: "2026-12-12 12:00:00",
-      applyType: "备血",
-      applyDoctor: "张医生",
-      transfusionPurpose: "术前备血",
-      diagnosis: "消化道出血",
-      applyCreatedTime: "2026-12-12 08:40:00",
-      patientName: "迪丽热巴·迪力木拉提",
-      gender: "女",
-      age: "30岁",
-      bloodType: "O型/阴性",
-      antibody: "阴",
-      department: "重症医学科",
-      ward: "肠胃外科一病区",
-      hospitalNo: "IH20250722000005",
-      applyNo: "IH20250722000005",
-      codeNo: "1111111111111",
-      bedNo: "12",
-      collectUser: "张萌",
-      collectTime: "2026.12.12 12:00:00"
-    }
+const sampleList = ref([]);
+const selectedSampleId = ref("");
+const applyDetail = ref({});
+
+// 根据申请单 id 查询右侧患者信息卡详情。
+const loadApplyDetail = async (id) => {
+  applyDetailLoading.value = true;
+  try {
+    const res = await getCrossMatchingApplyDetail({ id });
+    applyDetail.value = res.data;
+  } finally {
+    applyDetailLoading.value = false;
   }
-]);
-
-const selectedSampleId = ref(sampleList.value[0]?.id || "");
-
-// 当前选中样本驱动右侧头部详情展示。
-const currentSample = computed(() => sampleList.value.find((item) => item.id == selectedSampleId.value) || sampleList.value[0]);
-
-// 按筛选条件本地过滤左侧样本卡片。
-const visibleSampleList = computed(() => {
-  const searchValue = keyword.value.trim();
-  return sampleList.value.filter((item) => {
-    if (statusFilter.value != "全部" && item.status != statusFilter.value) return false;
-    if (!searchValue) return true;
-    return item.patientName.includes(searchValue) || item.applyNo.includes(searchValue) || item.patientInfo.hospitalNo.includes(searchValue);
-  });
-});
-
-// 拆分血型字段，生成 ABO 和 RhD 两列展示值。
-const getBloodTypeParts = (bloodType) => {
-  const [abo = "", rhd = ""] = (bloodType || "").split("/");
-  return { abo, rhd };
 };
+
+// 按当前日期、状态和关键字查询交叉配血样本列表。
+const loadSampleList = async () => {
+  loading.value = true;
+  try {
+    const res = await getCrossMatchingSampleList({
+      pageNum: 1,
+      pageSize: 9999,
+      keyword: keyword.value.trim(),
+      startTime: `${dateRange.value[0]} 00:00:00`,
+      endTime: `${dateRange.value[1]} 23:59:59`,
+      status: statusFilter.value
+    });
+    sampleList.value = res.data;
+    selectedSampleId.value = sampleList.value[0]?.id || "";
+    applyDetail.value = {};
+    if (selectedSampleId.value) await loadApplyDetail(selectedSampleId.value);
+  } finally {
+    loading.value = false;
+  }
+};
+
+// 日期或状态变化后重新加载样本列表，关键字通过回车主动查询。
+watch([dateRange, statusFilter], loadSampleList, { deep: true, immediate: true });
+
+// 接口已完成日期、状态和关键字筛选，页面直接展示返回列表。
+const visibleSampleList = computed(() => sampleList.value);
+
+// 根据接口原始血型字段生成页面展示值。
+const getBloodTypeParts = (aboType, rhType) => {
+  return {
+    abo: aboType ? `${aboType}型` : "",
+    rhd: rhType == "+" ? "阳性" : rhType == "-" ? "阴性" : ""
+  };
+};
+
+// 将接口年龄格式化为页面展示文案。
+const getAgeText = (age) => (age ? `${age}岁` : "");
 
 // 头部患者卡分组字段，按设计稿的六列信息组织展示。
 const patientInfoGroupList = computed(() => {
-  const patientInfo = currentSample.value?.patientInfo || {};
   return [
     [
-      { label: "血型", value: patientInfo.bloodType },
-      { label: "抗筛", value: patientInfo.antibody }
+      { label: "血型", value: applyDetail.value.bloodType },
+      { label: "抗筛", value: "" }
     ],
     [
-      { label: "科室", value: patientInfo.department },
-      { label: "病区", value: patientInfo.ward }
+      { label: "科室", value: applyDetail.value.applyDeptName },
+      { label: "病区", value: applyDetail.value.wardName }
     ],
     [
-      { label: "住院号", value: patientInfo.hospitalNo },
-      { label: "申请单号", value: patientInfo.applyNo }
+      { label: "住院号", value: applyDetail.value.inpatientNo },
+      { label: "申请单号", value: applyDetail.value.applyNo }
     ],
     [
-      { label: "条码号", value: patientInfo.codeNo },
-      { label: "床号", value: patientInfo.bedNo }
+      { label: "条码号", value: applyDetail.value.barCode },
+      { label: "床号", value: applyDetail.value.bedNo }
     ],
     [
-      { label: "采样人", value: patientInfo.collectUser },
-      { label: "采样时间", value: patientInfo.collectTime }
+      { label: "采样人", value: applyDetail.value.sampleUser },
+      { label: "采样时间", value: applyDetail.value.sampleTime }
     ]
   ];
 });
 
-// 右侧患者头卡血型拆分展示，阴性使用红色强调。
-const currentPatientBloodType = computed(() => getBloodTypeParts(currentSample.value?.patientInfo?.bloodType));
+// 列表视图直接使用接口返回数据，仅格式化原始血型和年龄。
+const sampleTableData = computed(() => visibleSampleList.value);
 
-// 列表视图表格数据单独映射，避免影响左侧卡片展示结构。
-const sampleTableData = computed(() =>
-  visibleSampleList.value.map((item, index) => {
-    const patientInfo = item.patientInfo || {};
-    const bloodTypeInfo = getBloodTypeParts(patientInfo.bloodType || item.bloodType);
-
-    return {
-      ...item,
-      serialNo: index + 1,
-      status: item.status,
-      patientName: item.patientName,
-      gender: item.gender,
-      age: item.age,
-      applyType: patientInfo.applyType,
-      productName: item.productName,
-      abo: bloodTypeInfo.abo,
-      rhd: bloodTypeInfo.rhd,
-      antibody: patientInfo.antibody,
-      applyTime: patientInfo.applyTime,
-      applyDoctor: patientInfo.applyDoctor,
-      applyDepartment: patientInfo.department,
-      codeNo: patientInfo.codeNo || item.codeNo,
-      collectUser: patientInfo.collectUser || item.collectUser,
-      collectTime: patientInfo.collectTime || item.collectTime,
-      hospitalNo: patientInfo.hospitalNo,
-      ward: patientInfo.ward,
-      bedNo: patientInfo.bedNo,
-      applyNo: patientInfo.applyNo || item.applyNo,
-      transfusionPurpose: patientInfo.transfusionPurpose,
-      diagnosis: patientInfo.diagnosis,
-      applyCreatedTime: patientInfo.applyCreatedTime
-    };
-  })
-);
-
-// 列表视图直接复用左侧样本数据，统一映射为表格列。
+// 列表视图直接使用接口字段，仅对原始字段做展示格式化。
 const sampleTableColumns = ref([
-  { prop: "serialNo", label: "序号", minWidth: 60, fixed: "left" },
-  { prop: "status", label: "状态", minWidth: 90, fixed: "left" },
-  { prop: "patientName", label: "姓名", minWidth: 160, fixed: "left" },
-  { prop: "gender", label: "性别", minWidth: 70 },
-  { prop: "age", label: "年龄", minWidth: 90 },
+  { prop: "statusName", label: "状态", minWidth: 90 },
+  { prop: "patientName", label: "姓名", minWidth: 160 },
+  { prop: "genderName", label: "性别", minWidth: 70 },
+  { prop: "age", label: "年龄", minWidth: 90, format: (row) => getAgeText(row.age) },
   { prop: "applyType", label: "申请类型", minWidth: 100 },
-  { prop: "productName", label: "血液品种", minWidth: 260 },
-  { prop: "abo", label: "ABO", minWidth: 80 },
-  { prop: "rhd", label: "RhD", minWidth: 80 },
+  { prop: "bloodName", label: "血液品种", minWidth: 260 },
+  { prop: "aboType", label: "ABO", minWidth: 80, format: (row) => getBloodTypeParts(row.aboType, row.rhType).abo },
+  { prop: "rhType", label: "RhD", minWidth: 80, format: (row) => getBloodTypeParts(row.aboType, row.rhType).rhd },
   { prop: "antibody", label: "抗筛", minWidth: 80 },
   { prop: "applyTime", label: "拟用血时间", minWidth: 170 },
   { prop: "applyDoctor", label: "申请医生", minWidth: 100 },
   { prop: "applyDepartment", label: "申请科室", minWidth: 140 },
-  { prop: "codeNo", label: "条码号", minWidth: 120 },
-  { prop: "collectUser", label: "采样人", minWidth: 90 },
-  { prop: "collectTime", label: "采样时间", minWidth: 170 },
-  { prop: "hospitalNo", label: "住院号", minWidth: 150 },
+  { prop: "barCode", label: "条码号", minWidth: 120 },
+  { prop: "sampleUser", label: "采样人", minWidth: 90 },
+  { prop: "sampleTime", label: "采样时间", minWidth: 170 },
+  { prop: "inpatientNo", label: "住院号", minWidth: 150 },
   { prop: "ward", label: "病区", minWidth: 150 },
   { prop: "bedNo", label: "床号", minWidth: 80 },
   { prop: "applyNo", label: "申请单号", minWidth: 180 },
@@ -328,9 +165,11 @@ const sampleTableColumns = ref([
 // 当前页签统一通过 component 动态组件渲染。
 const currentTabComponent = computed(() => tabList.find((item) => item.value == activeTab.value)?.component || JzpxReviewAboTab);
 
-// 切换左侧卡片，右侧头卡同步切换 mock 数据。
-const handleSelectSample = (id) => {
+// 切换左侧卡片，右侧头卡同步切换接口数据。
+const handleSelectSample = async (id) => {
   selectedSampleId.value = id;
+  applyDetail.value = {};
+  await loadApplyDetail(id);
 };
 
 // 表格视图点击行时，沿用当前样本切换逻辑驱动右侧详情。
@@ -343,11 +182,10 @@ const handleTabChange = (name) => {
   activeTab.value = name;
 };
 
-// 按状态文案统一返回标签颜色，保证卡片状态和设计稿一致。
-const getStatusClass = (status) => {
-  if (["待配血", "配好暂出库", "配好强制发血"].includes(status)) return "warning";
-  if (["取消审核", "撤销配血", "撤销出库", "撤销发血"].includes(status)) return "danger";
-  return "success";
+// 按接口状态编码匹配筛选项颜色，部分取消或撤销状态使用橙色。
+const getStatusClass = (status, statusName) => {
+  if (statusName && statusName.indexOf("部分") == 0) return "warning";
+  return statusOptions.find((item) => item.value == status).type;
 };
 
 // 表格视图按当前选中样本高亮行，保持和卡片选中态一致。
@@ -366,7 +204,7 @@ const getSampleTableRowStyle = ({ row }) => {
 
 <template>
   <div class="jzpx-page">
-    <aside class="sample-panel">
+    <aside v-loading="loading" class="sample-panel">
       <div class="sample-header">
         <div class="sample-title-row">
           <div class="sample-title">配血样本列表</div>
@@ -383,7 +221,7 @@ const getSampleTableRowStyle = ({ row }) => {
       </div>
 
       <div class="sample-filter-bar">
-        <el-select v-model="weekFilter" class="filter-select" popper-class="jzpx-week-filter-popper">
+        <el-select v-model="weekFilter" class="filter-select" popper-class="jzpx-week-filter-popper" @change="handleWeekFilterChange">
           <el-option label="近一周" value="近一周" />
           <el-option label="近一月" value="近一月" />
           <el-option label="近半年" value="近半年" />
@@ -398,58 +236,77 @@ const getSampleTableRowStyle = ({ row }) => {
           end-placeholder="结束日期"
           format="YYYY-MM-DD"
           value-format="YYYY-MM-DD"
+          @change="
+            () => {
+              weekFilter = '自定义';
+            }
+          "
         />
       </div>
 
       <div class="sample-search-bar">
         <el-select v-model="statusFilter" class="filter-select">
-          <el-option label="全部" value="全部" />
-          <el-option label="待配血" value="待配血" />
-          <el-option label="已审核" value="已审核" />
-          <el-option label="已出库" value="已出库" />
-          <el-option label="已发血" value="已发血" />
+          <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-        <el-input v-model="keyword" class="search-input" placeholder="请输入姓名/住院号/申请单号" clearable />
+        <el-input
+          v-model="keyword"
+          class="search-input"
+          placeholder="请输入姓名/住院号/申请单号"
+          clearable
+          @keyup.enter="loadSampleList"
+          @clear="loadSampleList"
+        />
       </div>
 
       <div v-if="cardView == 'grid'" class="sample-list">
-        <div v-for="item in visibleSampleList" :key="item.id" class="sample-card" :class="{ 'is-active': item.id == selectedSampleId }" @click="handleSelectSample(item.id)">
+        <el-empty v-if="visibleSampleList.length == 0" description="暂无数据" />
+        <template v-else>
+          <div
+            v-for="item in visibleSampleList"
+            :key="item.id"
+            class="sample-card"
+            :class="{ 'is-active': item.id == selectedSampleId }"
+            @click="handleSelectSample(item.id)"
+          >
           <div class="card-top">
             <div class="apply-no">申请单号:{{ item.applyNo }}</div>
             <div class="card-tag-group">
-              <span v-if="item.urgent" class="status-pill danger">紧急</span>
-              <span class="status-pill" :class="getStatusClass(item.status)">{{ item.status }}</span>
+              <span v-if="item.isUrgent == 1" class="status-pill danger">紧急</span>
+              <span class="status-pill" :class="getStatusClass(item.status, item.statusName)">{{ item.statusName }}</span>
             </div>
           </div>
 
           <div class="card-patient-row">
             <div class="patient-left">
               <div class="patient-name">{{ item.patientName }}</div>
-              <div class="patient-meta">{{ item.gender }} | {{ item.age }}</div>
+              <div class="patient-meta">{{ item.genderName }} | {{ getAgeText(item.age) }}</div>
             </div>
             <div class="blood-type">
-              <span>{{ getBloodTypeParts(item.bloodType).abo }}/</span>
-              <span :class="{ 'blood-rhd-danger': getBloodTypeParts(item.bloodType).rhd == '阴性' }">{{ getBloodTypeParts(item.bloodType).rhd }}</span>
+              <span>{{ getBloodTypeParts(item.aboType, item.rhType).abo }}/</span>
+              <span :class="{ 'blood-rhd-danger': getBloodTypeParts(item.aboType, item.rhType).rhd == '阴性' }">
+                {{ getBloodTypeParts(item.aboType, item.rhType).rhd }}
+              </span>
             </div>
           </div>
 
-          <div class="card-product">{{ item.productName }}</div>
+          <div class="card-product">{{ item.bloodName }}</div>
 
           <div class="card-footer">
             <div class="footer-item">
               <span class="footer-label">条码号</span>
-              <span>{{ item.codeNo }}</span>
+              <span>{{ item.barCode || '-' }}</span>
             </div>
             <div class="footer-item p-0 pl-3">
               <span class="footer-label">采样人</span>
-              <span>{{ item.collectUser }}</span>
+              <span>{{ item.sampleUser|| '-' }}</span>
             </div>
             <div class="footer-item is-time">
               <span class="footer-label">采样时间</span>
-              <span>{{ item.collectTime }}</span>
+              <span>{{ item.sampleTime|| '-' }}</span>
             </div>
           </div>
-        </div>
+          </div>
+        </template>
       </div>
 
       <div v-else class="sample-list sample-table-wrap">
@@ -458,7 +315,7 @@ const getSampleTableRowStyle = ({ row }) => {
           :columns="sampleTableColumns"
           :data="sampleTableData"
           :pagination-is-show="false"
-          :index-type="false"
+          :index-type="true"
           :border="false"
           row-key="id"
           :row-style="getSampleTableRowStyle"
@@ -468,11 +325,11 @@ const getSampleTableRowStyle = ({ row }) => {
     </aside>
 
     <section class="detail-panel">
-      <div class="patient-card">
+      <div v-loading="applyDetailLoading" class="patient-card">
         <div class="patient-card-head">
-          <div class="patient-title">{{ currentSample.patientInfo.title }}</div>
+          <div class="patient-title">{{ applyDetail.bloodName }}</div>
           <div class="patient-head-right">
-            <div class="apply-time">拟用血时间:{{ currentSample.patientInfo.applyTime }}</div>
+            <div class="apply-time">拟用血时间:{{ applyDetail.applyTime }}</div>
           </div>
           <el-button type="primary" class="apply-view-button">查看申请</el-button>
         </div>
@@ -483,11 +340,11 @@ const getSampleTableRowStyle = ({ row }) => {
           <div class="patient-base">
             <el-avatar :size="56" class="patient-avatar" :icon="UserFilled" />
             <div class="patient-main-info">
-              <div class="patient-name-line">{{ currentSample.patientInfo.patientName }}</div>
+              <div class="patient-name-line">{{ applyDetail.patientName }}</div>
               <div class="patient-demography">
-                <span>{{ currentSample.patientInfo.gender }}</span>
+                <span>{{ applyDetail.genderName }}</span>
                 <span class="demography-divider"></span>
-                <span>{{ currentSample.patientInfo.age }}</span>
+                <span>{{ getAgeText(applyDetail.age) }}</span>
               </div>
             </div>
           </div>
@@ -496,13 +353,7 @@ const getSampleTableRowStyle = ({ row }) => {
             <div v-for="(group, groupIndex) in patientInfoGroupList" :key="groupIndex" class="info-group">
               <div v-for="item in group" :key="item.label" class="info-item">
                 <span class="info-label">{{ item.label }}：</span>
-                <template v-if="item.label == '血型'">
-                  <span>{{ currentPatientBloodType.abo }}/</span>
-                  <span>{{ currentPatientBloodType.rhd }}</span>
-                </template>
-                <template v-else>
-                  <span class="info-value">{{ item.value }}</span>
-                </template>
+                <span class="info-value">{{ item.value }}</span>
               </div>
             </div>
           </div>
@@ -513,7 +364,7 @@ const getSampleTableRowStyle = ({ row }) => {
         <el-tab-pane v-for="tab in tabList" :key="tab.value" :label="tab.label" :name="tab.value" />
       </el-tabs>
 
-      <component :is="currentTabComponent" class="tab-component" />
+      <component :is="currentTabComponent" class="tab-component" :apply-detail="applyDetail" @sample-updated="loadSampleList" />
 
       <JzpxBloodBagSection class="flex-1" />
     </section>

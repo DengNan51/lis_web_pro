@@ -1,41 +1,42 @@
 <template>
-   <div class="wscn-http404-container" >
-    
-   </div>
+  <div class="wscn-http404-container"></div>
 </template>
 
 <script setup>
-  import {ElMessage} from "element-plus"
-  import { onBeforeMount } from 'vue';
-  import { setToken,setRouter } from "@/utils/auth";
-  import router from '@/router'
-  import { useRoute } from 'vue-router'
-  const route=useRoute();
-  onBeforeMount(()=>{
-    setRouter().then(()=>{
-      const allrouter=router.getRoutes()
-      if(allrouter.findIndex(item=>{
-        return  item.path==route.path
-      })>=0){
-        console.log('111')
-        router.push({path:route.path,query:route.query})
-      }else{
-         console.log('222')
-        ElMessage({
-          message: route.path+'没有路由权限请检查',
-          type: 'success',
-        })
-        router.push({path:'/'})
-      }
-     // console.log(allrouter,route.path,454545)
-     // router.push({path:'/'})
-    })
-  })
+import { ElMessage } from "element-plus";
+import { onBeforeMount } from "vue";
+import { setToken, setRouter } from "@/utils/auth";
+import router from "@/router";
+import { useRoute } from "vue-router";
+const route = useRoute();
+onBeforeMount(() => {
+  setRouter().then(() => {
+    const allrouter = router.getRoutes();
+    if (
+      allrouter.findIndex((item) => {
+        return item.path == route.path;
+      }) >= 0
+    ) {
+      console.log("111");
+      router.push({ path: route.path, query: route.query });
+    } else {
+      console.log("222");
+      ElMessage({
+        // message: route.path+'没有路由权限请检查',
+        message: "当前用户无权限，请联系 LIS 系统获取权限",
+        type: "success"
+      });
+      router.push({ path: "/" });
+    }
+    // console.log(allrouter,route.path,454545)
+    // router.push({path:'/'})
+  });
+});
 </script>
 
 <style lang="scss" scoped>
-.wscn-http404-container{
-  transform: translate(-50%,-50%);
+.wscn-http404-container {
+  transform: translate(-50%, -50%);
   position: absolute;
   top: 40%;
   left: 50%;
