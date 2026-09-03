@@ -389,10 +389,14 @@ const loadApplicationList = async () => {
     if (props.groupType == 2) {
       requestData.isNoPositive = ''
       // 微生物批量审核查询
-      res = await ybjy_left_batchMicroCheckQuery(requestData);
+      res = await ybjy_left_batchMicroCheckQuery(requestData).catch((error) => {
+        console.error("批量审核查询失败:", error);
+      });
     } else {
       // 常规批量初审查询
-      res = await ybjy_left_batchFirstCheckQuery(requestData);
+      res = await ybjy_left_batchFirstCheckQuery(requestData).catch((error) => {
+        console.error("批量初审查询失败:", error);
+      });
     }
 
     if (res?.code === 0 || res?.code === 200) {
