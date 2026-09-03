@@ -4,17 +4,25 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { getCrossMatchingList, saveCrossMatching } from "@/api/server/xkgl/bloodCrossMatching";
+import {
+  confirmCrossMatching,
+  confirmForceCrossMatching,
+  getCrossMatchingList,
+  saveCrossMatching
+} from "@/api/server/xkgl/bloodCrossMatching";
 import { useDicts } from "@/hooks/useDicts";
 import JzpxStockDialog from "./JzpxStockDialog.vue";
 
 const props = defineProps({
   applyDetail: { type: Object, default: () => ({}) }
 });
+const emits = defineEmits(["sample-updated"]);
 const stockKeyword = ref("");
 const isBagEditing = ref(false);
 const originalBloodBagRows = ref([]);
 const bloodBagRows = ref([]);
+const selectedBloodBagRows = ref([]);
+const bloodBagTableRef = ref();
 const loading = ref(false);
 const issueDialogVisible = ref(false);
 const helpPopupVisible = ref(false);
@@ -82,6 +90,8 @@ const bloodBagColumns = [
 const loadBloodBagRows = async () => {
   if (!props.applyDetail.id) {
     bloodBagRows.value = [];
+    selectedBloodBagRows.value = [];
+    bloodBagTableRef.value?.elTableRef?.clearSelection?.();
     return;
   }
 
@@ -89,6 +99,8 @@ const loadBloodBagRows = async () => {
   try {
     const res = await getCrossMatchingList({ bloodApplyId: props.applyDetail.id });
     bloodBagRows.value = res.data;
+    selectedBloodBagRows.value = [];
+    bloodBagTableRef.value?.elTableRef?.clearSelection?.();
   } finally {
     loading.value = false;
   }
@@ -247,18 +259,39 @@ const handleBagSave = async () => {
   ElMessage.success("保存成功");
 };
 
-// 确认配血当前未接真实配置，先用 Element 确认框承接二次确认。
+// 记录当前选中的血袋，供确认配血提交主键数组。
+const handleBloodBagSelectionChange = (rows) => {
+  selectedBloodBagRows.value = rows;
+};
+
+// 确认配血，根据接口返回结果决定是否需要强制确认。
 const handleConfirmMatch = async () => {
-  await ElMessageBox.confirm(
-    "当前患者血型为A型(阳性),血袋血型为O型(阳性),符合相容性原则,请确认是否确认配血?<br/><br/>当前患者血型复检结果未填写,请确认是否确认配血?",
+  if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要确认配血的血袋");
+
+  const ids = selectedBloodBagRows.value.map((row) => row.id);
+  const res = await confirmCrossMatching({ ids });
+  if (res.data.needConfirm == false) {
+    await loadBloodBagRows();
+    isBagEditing.value = false;
+    originalBloodBagRows.value = [];
+    emits("sample-updated");
+    return ElMessage.success("确认配血成功");
+  }
+
+  const confirmList = res.data.confirmList.join("、");
+  const confirmed = await ElMessageBox.confirm(
+    `以下血袋仅符合相容性原则：${confirmList}，是否强制确认配血？`,
     "确认配血",
-    {
-      confirmButtonText: "确认",
-      cancelButtonText: "取消",
-      dangerouslyUseHTMLString: true,
-      type: "warning"
-    }
+    { confirmButtonText: "确认", cancelButtonText: "取消", type: "warning" }
   ).catch(() => false);
+  if (confirmed == false) return;
+
+  await confirmForceCrossMatching({ ids });
+  await loadBloodBagRows();
+  isBagEditing.value = false;
+  originalBloodBagRows.value = [];
+  emits("sample-updated");
+  ElMessage.success("确认配血成功");
 };
 
 // 打开出库并发血弹窗时，默认回填当前登录用户和当前时间。
@@ -387,7 +420,16 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="table-wrapper">
-      <ShowTable :data="bloodBagRows" :columns="bloodBagColumns" :pagination-is-show="false" :is-show-selection="true" :selection-width="40" :is-loading="false">
+      <ShowTable
+        ref="bloodBagTableRef"
+        :data="bloodBagRows"
+        :columns="bloodBagColumns"
+        :pagination-is-show="false"
+        :is-show-selection="true"
+        :selection-width="40"
+        :is-loading="false"
+        @handle-selection-change="handleBloodBagSelectionChange"
+      >
         <template #auditStatusName="{ row }">
           <span class="table-status-tag" :class="getStatusTagClass(row.auditStatusName)">{{ row.auditStatusName }}</span>
         </template>

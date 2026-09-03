@@ -366,7 +366,7 @@ const getSampleTableRowStyle = ({ row }) => {
 
       <component :is="currentTabComponent" class="tab-component" :apply-detail="applyDetail" @sample-updated="loadSampleList" />
 
-      <JzpxBloodBagSection class="flex-1" :apply-detail="applyDetail" />
+      <JzpxBloodBagSection class="flex-1" :apply-detail="applyDetail" @sample-updated="loadSampleList" />
     </section>
   </div>
 </template>
