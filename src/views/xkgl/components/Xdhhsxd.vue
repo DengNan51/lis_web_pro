@@ -5,6 +5,7 @@ import { Search } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { destroyBloodBags, getBloodRecyclePage, recycleBloodBags } from "@/api/server/xkgl/bloodRecycle";
 import ShowTable from "@/components/showTable/index.vue";
+import { useDicts } from "@/hooks/useDicts";
 
 const status = ref(0);
 const dateRange = ref([]);
@@ -15,6 +16,14 @@ const tableData = ref([]);
 const total = ref(0);
 const selectedRows = ref([]);
 const tableRef = ref();
+const { dicts } = useDicts(["blood_product_unit", "blood_abo_type", "blood_rhd_type"]);
+
+// 根据字典编码获取表格展示名称。
+const getDictName = (dict, value) => dict.find((item) => item.value == value)?.name;
+// 将单位、ABO 和 RhD 编码转换为表格展示名称。
+const getBloodUnitName = (row) => getDictName(dicts.value.blood_product_unit, row.bloodUnit);
+const getAboBloodTypeName = (row) => getDictName(dicts.value.blood_abo_type, row.aboBloodType);
+const getRhdBloodTypeName = (row) => getDictName(dicts.value.blood_rhd_type, row.rhdBloodType);
 
 const columns = [
   { prop: "bagStatusName", label: "状态", minWidth: 150 },
@@ -23,9 +32,9 @@ const columns = [
   { prop: "bloodName", label: "血液名称", minWidth: 180 },
   { prop: "bloodCategory", label: "血液品种", minWidth: 180 },
   { prop: "bloodVolume", label: "血量", minWidth: 80 },
-  { prop: "bloodUnit", label: "单位", minWidth: 80 },
-  { prop: "aboBloodType", label: "ABO", minWidth: 90 },
-  { prop: "rhdBloodType", label: "RhD", minWidth: 90 },
+  { prop: "bloodUnit", label: "单位", minWidth: 80, format: getBloodUnitName },
+  { prop: "aboBloodType", label: "ABO", minWidth: 90, format: getAboBloodTypeName },
+  { prop: "rhdBloodType", label: "RhD", minWidth: 90, format: getRhdBloodTypeName },
   { prop: "patientName", label: "患者姓名", minWidth: 140 },
   { prop: "patientDept", label: "科室", minWidth: 140 },
   { prop: "patientWard", label: "病区", minWidth: 140 },

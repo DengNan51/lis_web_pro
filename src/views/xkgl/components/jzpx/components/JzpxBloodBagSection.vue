@@ -1,13 +1,19 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { ElMessageBox } from "element-plus";
 import { ArrowDown, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
+import { getCrossMatchingList } from "@/api/server/xkgl/bloodCrossMatching";
 import JzpxStockDialog from "./JzpxStockDialog.vue";
 
+const props = defineProps({
+  applyDetail: { type: Object, default: () => ({}) }
+});
 const stockKeyword = ref("");
 const isBagEditing = ref(false);
 const originalBloodBagRows = ref([]);
+const bloodBagRows = ref([]);
+const loading = ref(false);
 const issueDialogVisible = ref(false);
 const helpPopupVisible = ref(false);
 const resultOptions = ref(["A型", "B型", "AB型", "O型", "阳性", "阴性", "无凝集无溶血", "匹配"]);
@@ -39,152 +45,23 @@ const helpPopupRows = ref([
   { bloodType: "AB+", crossSame: "AB+", crossCompatible: "全部8种", nonCrossSame: "AB", nonCrossCompatible: "仅AB" }
 ]);
 
-const bloodBagRows = ref([
-  {
-    id: 1,
-    status: "已审核",
-    outboundStatus: "待配血",
-    bloodBagNo: "0291126012606",
-    abo: "AB型",
-    rhd: "阳性",
-    productName: "去白细胞悬浮红细胞",
-    volume: "2U",
-    price: "180.00",
-    crossMethod: "盐水法+特殊介质",
-    majorResult: "无凝集无溶血",
-    minorResult: "无凝集无溶血",
-    crossResult: "匹配",
-    remark: "",
-    matchUser: "李配血",
-    matchTime: "2026-12-12 12:05:00",
-    auditUser: "王审核",
-    auditTime: "2026-12-12 12:10:00",
-    outboundUser: "赵出库",
-    outboundTime: "2026-12-12 12:20:00",
-    issueUser: "孙发血",
-    issueTime: "2026-12-12 12:30:00"
-  },
-  {
-    id: 2,
-    status: "取消审核",
-    outboundStatus: "已出库、已发血",
-    bloodBagNo: "0291126012606",
-    abo: "AB型",
-    rhd: "阳性",
-    productName: "去白细胞悬浮红细胞",
-    volume: "2U",
-    price: "180.00",
-    crossMethod: "盐水法+特殊介质",
-    majorResult: "无凝集无溶血",
-    minorResult: "无凝集无溶血",
-    crossResult: "匹配",
-    remark: "",
-    matchUser: "李配血",
-    matchTime: "2026-12-12 13:10:00",
-    auditUser: "王审核",
-    auditTime: "2026-12-12 13:20:00",
-    outboundUser: "赵出库",
-    outboundTime: "2026-12-12 13:30:00",
-    issueUser: "孙发血",
-    issueTime: "2026-12-12 13:40:00"
-  },
-  {
-    id: 3,
-    status: "已审核",
-    outboundStatus: "已出库",
-    bloodBagNo: "0291126012606",
-    abo: "AB型",
-    rhd: "阳性",
-    productName: "去白细胞悬浮红细胞",
-    volume: "2U",
-    price: "180.00",
-    crossMethod: "盐水法+特殊介质",
-    majorResult: "无凝集无溶血",
-    minorResult: "无凝集无溶血",
-    crossResult: "匹配",
-    remark: "",
-    matchUser: "李配血",
-    matchTime: "2026-12-12 13:10:00",
-    auditUser: "王审核",
-    auditTime: "2026-12-12 13:20:00",
-    outboundUser: "赵出库",
-    outboundTime: "2026-12-12 13:30:00",
-    issueUser: "",
-    issueTime: ""
-  },
-  {
-    id: 4,
-    status: "取消审核",
-    outboundStatus: "已出库、已配血",
-    bloodBagNo: "0291126012606",
-    abo: "AB型",
-    rhd: "阳性",
-    productName: "去白细胞悬浮红细胞",
-    volume: "2U",
-    price: "180.00",
-    crossMethod: "盐水法+特殊介质",
-    majorResult: "无凝集无溶血",
-    minorResult: "无凝集无溶血",
-    crossResult: "匹配",
-    remark: "",
-    matchUser: "李配血",
-    matchTime: "2026-12-12 13:10:00",
-    auditUser: "王审核",
-    auditTime: "2026-12-12 13:20:00",
-    outboundUser: "赵出库",
-    outboundTime: "2026-12-12 13:30:00",
-    issueUser: "孙发血",
-    issueTime: "2026-12-12 13:40:00"
-  },
-  {
-    id: 5,
-    status: "撤销出库",
-    outboundStatus: "已出库、已发血",
-    bloodBagNo: "0291126012606",
-    abo: "AB型",
-    rhd: "阳性",
-    productName: "去白细胞悬浮红细胞",
-    volume: "2U",
-    price: "180.00",
-    crossMethod: "盐水法+特殊介质",
-    majorResult: "无凝集无溶血",
-    minorResult: "无凝集无溶血",
-    crossResult: "匹配",
-    remark: "",
-    matchUser: "李配血",
-    matchTime: "2026-12-12 13:10:00",
-    auditUser: "王审核",
-    auditTime: "2026-12-12 13:20:00",
-    outboundUser: "赵出库",
-    outboundTime: "2026-12-12 13:30:00",
-    issueUser: "孙发血",
-    issueTime: "2026-12-12 13:40:00"
-  },
-  {
-    id: 6,
-    status: "撤销发血",
-    outboundStatus: "已出库、已发血",
-    bloodBagNo: "0291126012606",
-    abo: "AB型",
-    rhd: "阳性",
-    productName: "病毒灭活冰冻血浆",
-    volume: "2U",
-    price: "180.00",
-    crossMethod: "盐水法+特殊介质",
-    majorResult: "无凝集无溶血",
-    minorResult: "无凝集无溶血",
-    crossResult: "匹配",
-    remark: "",
-    matchUser: "李配血",
-    matchTime: "2026-12-12 13:10:00",
-    auditUser: "王审核",
-    auditTime: "2026-12-12 13:20:00",
-    outboundUser: "赵出库",
-    outboundTime: "2026-12-12 13:30:00",
-    issueUser: "孙发血",
-    issueTime: "2026-12-12 13:40:00"
+// 按当前申请单查询交叉配血记录。
+const loadBloodBagRows = async () => {
+  if (!props.applyDetail.id) {
+    bloodBagRows.value = [];
+    return;
   }
-]);
+
+  loading.value = true;
+  try {
+    const res = await getCrossMatchingList({ bloodApplyId: props.applyDetail.id });
+    bloodBagRows.value = res.data;
+  } finally {
+    loading.value = false;
+  }
+};
+
+watch(() => props.applyDetail.id, loadBloodBagRows, { immediate: true });
 
 // 表格状态标签按设计稿拆分颜色展示。
 const getStatusTagClass = (status) => {
@@ -318,12 +195,16 @@ const handleBagSave = () => {
 
 // 确认配血当前未接真实配置，先用 Element 确认框承接二次确认。
 const handleConfirmMatch = async () => {
-  await ElMessageBox.confirm("当前患者血型为A型(阳性),血袋血型为O型(阳性),符合相容性原则,请确认是否确认配血?<br/><br/>当前患者血型复检结果未填写,请确认是否确认配血?", "确认配血", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    dangerouslyUseHTMLString: true,
-    type: "warning"
-  }).catch(() => false);
+  await ElMessageBox.confirm(
+    "当前患者血型为A型(阳性),血袋血型为O型(阳性),符合相容性原则,请确认是否确认配血?<br/><br/>当前患者血型复检结果未填写,请确认是否确认配血?",
+    "确认配血",
+    {
+      confirmButtonText: "确认",
+      cancelButtonText: "取消",
+      dangerouslyUseHTMLString: true,
+      type: "warning"
+    }
+  ).catch(() => false);
 };
 
 // 打开出库并发血弹窗时，默认回填当前登录用户和当前时间。
@@ -395,7 +276,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="bag-section">
+  <section v-loading="loading" class="bag-section">
     <div class="section-toolbar">
       <div class="toolbar-actions flex gap-2">
         <el-button v-if="!isBagEditing" size="small" type="primary" @click="handleBagEdit">编辑</el-button>
@@ -415,7 +296,7 @@ onBeforeUnmount(() => {
           <template #dropdown>
             <el-dropdown-menu class="more-dropdown-menu">
               <el-dropdown-item v-for="item in moreActionList" :key="item" :command="item" class="">
-              <!--<el-dropdown-item v-for="item in moreActionList" :key="item" :command="item" class="more-dropdown-item">-->
+                <!--<el-dropdown-item v-for="item in moreActionList" :key="item" :command="item" class="more-dropdown-item">-->
                 {{ item }}
               </el-dropdown-item>
             </el-dropdown-menu>
@@ -452,35 +333,35 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="table-wrapper">
-        <el-table :data="bloodBagRows" size="small" border height="100%">
+      <el-table :data="bloodBagRows" size="small" border height="100%">
         <el-table-column type="selection" width="40" align="center" fixed="left" />
         <el-table-column type="index" label="序号" width="50" align="center" fixed="left" />
         <el-table-column label="审核状态" min-width="110" fixed="left">
           <template #default="{ row }">
-            <span class="table-status-tag" :class="getStatusTagClass(row.status)">{{ row.status }}</span>
+            <span class="table-status-tag" :class="getStatusTagClass(row.auditStatusName)">{{ row.auditStatusName }}</span>
           </template>
         </el-table-column>
         <el-table-column label="出库状态" min-width="170" fixed="left">
           <template #default="{ row }">
             <div class="table-status-group">
-              <span v-for="item in getOutboundStatusList(row.outboundStatus)" :key="item" class="table-status-tag" :class="getStatusTagClass(item)">
+              <span v-for="item in getOutboundStatusList(row.outStatusName)" :key="item" class="table-status-tag" :class="getStatusTagClass(item)">
                 {{ item }}
               </span>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="bloodBagNo" label="血袋号" min-width="160" />
-        <el-table-column prop="abo" label="ABO" min-width="92" align="center" />
-        <el-table-column prop="rhd" label="RhD" min-width="92" align="center" />
-        <el-table-column prop="productName" label="血液品种" min-width="180" />
-        <el-table-column prop="volume" label="血量" min-width="92" align="center" />
+        <el-table-column prop="bagCode" label="血袋号" min-width="160" />
+        <el-table-column prop="aboBloodTypeName" label="ABO" min-width="92" align="center" />
+        <el-table-column prop="rhdBloodTypeName" label="RhD" min-width="92" align="center" />
+        <el-table-column prop="bloodProductName" label="血液品种" min-width="180" />
+        <el-table-column prop="bloodVolume" label="血量" min-width="92" align="center" />
         <el-table-column prop="price" label="价格" min-width="96" align="center" />
         <el-table-column label="交叉方法" min-width="180">
           <template #default="{ row }">
             <el-select v-if="isBagEditing" v-model="row.crossMethod" size="small" placeholder="请选择">
               <el-option v-for="item in crossMethodOptions" :key="item" :label="item" :value="item" />
             </el-select>
-            <span v-else>{{ row.crossMethod }}</span>
+            <span v-else>{{ row.crossMethodName }}</span>
           </template>
         </el-table-column>
         <el-table-column label="主侧结果" min-width="170">
@@ -488,7 +369,7 @@ onBeforeUnmount(() => {
             <el-select v-if="isBagEditing" v-model="row.majorResult" size="small" placeholder="请选择">
               <el-option v-for="item in resultOptions" :key="item" :label="item" :value="item" />
             </el-select>
-            <span v-else>{{ row.majorResult }}</span>
+            <span v-else>{{ row.majorSideResult }}</span>
           </template>
         </el-table-column>
         <el-table-column label="次侧结果" min-width="170">
@@ -496,7 +377,7 @@ onBeforeUnmount(() => {
             <el-select v-if="isBagEditing" v-model="row.minorResult" size="small" placeholder="请选择">
               <el-option v-for="item in resultOptions" :key="item" :label="item" :value="item" />
             </el-select>
-            <span v-else>{{ row.minorResult }}</span>
+            <span v-else>{{ row.minorSideResult }}</span>
           </template>
         </el-table-column>
         <el-table-column label="配血结果" min-width="150">
@@ -504,7 +385,7 @@ onBeforeUnmount(() => {
             <el-select v-if="isBagEditing" v-model="row.crossResult" size="small" placeholder="请选择">
               <el-option v-for="item in resultOptions" :key="item" :label="item" :value="item" />
             </el-select>
-            <span v-else>{{ row.crossResult }}</span>
+            <span v-else>{{ row.crossResultName }}</span>
           </template>
         </el-table-column>
         <el-table-column label="备注" min-width="160">
@@ -513,19 +394,27 @@ onBeforeUnmount(() => {
             <span v-else>{{ row.remark }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="matchUser" label="配血人" min-width="100" />
-        <el-table-column prop="matchTime" label="配血时间" min-width="170" />
-        <el-table-column prop="auditUser" label="审核人" min-width="100" />
+        <el-table-column prop="crossMatchOperatorName" label="配血人" min-width="100" />
+        <el-table-column prop="crossMatchTime" label="配血时间" min-width="170" />
+        <el-table-column prop="auditOperatorName" label="审核人" min-width="100" />
         <el-table-column prop="auditTime" label="审核时间" min-width="170" />
-        <el-table-column prop="outboundUser" label="出库人" min-width="100" />
-        <el-table-column prop="outboundTime" label="出库时间" min-width="170" />
-        <el-table-column prop="issueUser" label="发血人" min-width="100" />
+        <el-table-column prop="outOperatorName" label="出库人" min-width="100" />
+        <el-table-column prop="outTime" label="出库时间" min-width="170" />
+        <el-table-column prop="issueOperatorName" label="发血人" min-width="100" />
         <el-table-column prop="issueTime" label="发血时间" min-width="170" />
       </el-table>
     </div>
 
     <el-dialog v-model="issueDialogVisible" title="发血" width="720px" append-to-body destroy-on-close>
-      <CustomForm ref="issueFormRef" class="issue-form" :form-data="issueForm" :form-config="issueFormConfig" :form-rules="issueFormRules" label-position="top" :gutter="18" />
+      <CustomForm
+        ref="issueFormRef"
+        class="issue-form"
+        :form-data="issueForm"
+        :form-config="issueFormConfig"
+        :form-rules="issueFormRules"
+        label-position="top"
+        :gutter="18"
+      />
 
       <template #footer>
         <el-button @click="handleIssueDialogClose">取消</el-button>
