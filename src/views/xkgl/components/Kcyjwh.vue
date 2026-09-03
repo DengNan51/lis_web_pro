@@ -19,12 +19,12 @@
       <el-table ref="tableRef" :data="filteredTableList" height="100%" border @selection-change="handleSelectionChange">
         <el-table-column type="selection" width="42" align="center" />
         <el-table-column type="index" label="序号" width="56" align="center" />
-        <el-table-column prop="bloodProduct" label="血液品种" min-width="210" show-overflow-tooltip />
-        <el-table-column prop="aboType" label="ABO血型" min-width="100" />
-        <el-table-column prop="rhdType" label="RhD血型" min-width="100" />
+        <el-table-column prop="bloodProductName" label="血液品种" min-width="210" show-overflow-tooltip />
+        <el-table-column prop="aboType" label="ABO血型" min-width="100" :formatter="getAboTypeName" />
+        <el-table-column prop="rhdType" label="RhD血型" min-width="100" :formatter="getRhdTypeName" />
         <el-table-column prop="warningValue" label="预警值" min-width="110" />
         <el-table-column prop="remindValue" label="提醒值" min-width="110" />
-        <el-table-column prop="unit" label="单位" min-width="80" />
+        <el-table-column prop="unit" label="单位" min-width="80" :formatter="getUnitName" />
         <el-table-column label="状态" min-width="90" align="center">
           <template #default="{ row }">
             <el-tag :type="row.enabled ? 'success' : 'danger'" effect="light" size="small">{{ row.enabled ? "启用" : "停用" }}</el-tag>
@@ -51,9 +51,19 @@
         <el-row :gutter="28">
           <el-col :span="12">
             <el-form-item label="血液品种" required>
-              <el-select v-model="dialog.form.bloodProductId" placeholder="请选择">
-                <el-option v-for="item in dicts.blood_product" :key="item.value" :label="item.name" :value="item.value" />
-              </el-select>
+              <searchSelectVal
+                v-model="dialog.form.bloodProductId"
+                placeholder="请选择"
+                clearable
+                :httpFn="getBloodProductPage"
+                label="bloodProduct"
+                value="id"
+                listName="records"
+                pageSizeKey="pageSize"
+                pageKey="pageNum"
+                :sendData="{ status: 1 }"
+                :defaults="dialog.bloodProductDefaults"
+              />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -99,11 +109,13 @@
 <script setup>
 import { onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { useDicts } from "@/hooks/useDicts";
 import {
   deleteInventoryAlert,
   disableInventoryAlerts,
   enableInventoryAlerts,
+  getBloodProductPage,
   getInventoryAlertPage,
   saveOrUpdateInventoryAlert
 } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
@@ -111,19 +123,23 @@ import {
 const tableRef = ref();
 const selectedRows = ref([]);
 const query = reactive({ bloodCategory: "", keyword: "" });
-const { dicts } = useDicts(["blood_category", "blood_product", "blood_abo_type", "blood_rhd_type", "blood_product_unit"]);
+const { dicts } = useDicts(["blood_category", "blood_abo_type", "blood_rhd_type", "blood_product_unit"]);
 const EMPTY_FORM = () => ({ bloodProductId: "", unit: "", aboType: "", rhdType: "", warningValue: "", remindValue: "", enabled: true });
-const dialog = reactive({ visible: false, title: "新增", editId: "", form: EMPTY_FORM() });
+const dialog = reactive({ visible: false, title: "新增", editId: "", form: EMPTY_FORM(), bloodProductDefaults: [] });
 const tableList = ref([]);
 const total = ref(0);
 const filteredTableList = tableList;
 const normalizeRow = (row) => ({
   ...row,
-  bloodProduct: row.bloodProduct || row.bloodProductName || row.productName || "",
   warningValue: row.alertValue,
   remindValue: row.reminderValue,
   enabled: Number(row.status) === 1
 });
+// 将库存预警列表中的字典编码转换为展示名称。
+const getDictName = (dict, value) => dict?.find((item) => item.value == value)?.name;
+const getAboTypeName = (row) => getDictName(dicts.value.blood_abo_type, row.aboType);
+const getRhdTypeName = (row) => getDictName(dicts.value.blood_rhd_type, row.rhdType);
+const getUnitName = (row) => getDictName(dicts.value.blood_product_unit, row.unit);
 const loadTable = async () => {
   const res = await getInventoryAlertPage({ pageNum: 1, pageSize: 20, ...query });
   tableList.value = (res.data?.records || []).map(normalizeRow);
@@ -141,12 +157,14 @@ const handleSelectionChange = (rows) => (selectedRows.value = rows);
 const openAdd = () => {
   dialog.title = "新增";
   dialog.editId = "";
+  dialog.bloodProductDefaults = [];
   Object.assign(dialog.form, EMPTY_FORM());
   dialog.visible = true;
 };
 const openEdit = (row) => {
   dialog.title = "编辑";
   dialog.editId = row.id;
+  dialog.bloodProductDefaults = [{ id: row.bloodProductId, bloodProduct: row.bloodProductName }];
   Object.assign(dialog.form, EMPTY_FORM(), {
     bloodProductId: row.bloodProductId,
     unit: row.unit,
@@ -188,7 +206,7 @@ const changeStatus = async (enabled) => {
   await loadTable();
 };
 const removeRow = (row) =>
-  ElMessageBox.confirm(`确认删除“${row.bloodProduct}”吗？`, "提示", { type: "warning", confirmButtonText: "确认", cancelButtonText: "取消" })
+  ElMessageBox.confirm(`确认删除“${row.bloodProductName}”吗？`, "提示", { type: "warning", confirmButtonText: "确认", cancelButtonText: "取消" })
     .then(async () => {
       await deleteInventoryAlert(row.id);
       ElMessage.success("删除成功");

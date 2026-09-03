@@ -4,7 +4,9 @@
       <div class="tracking-summary">
         <div v-for="item in summaryItems" :key="item.label" class="summary-item">
           <span class="summary-label">{{ item.label }}</span>
-          <span class="summary-value">{{ item.value }}</span>
+          <el-tooltip :content="item.value" placement="top">
+            <span class="summary-value">{{ item.value }}</span>
+          </el-tooltip>
         </div>
       </div>
 
@@ -188,8 +190,11 @@ defineExpose({ open });
 }
 
 .summary-value {
+  display: block;
+  max-width: 300px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tracking-scroll {

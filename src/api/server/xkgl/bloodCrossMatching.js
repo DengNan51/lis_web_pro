@@ -35,6 +35,36 @@ export const getCrossMatchingInventoryList = (data) => {
   return http.request("post", "/blood/crossMatching/inventory/list", { data });
 };
 
+// 查询交叉配血记录列表。
+export const getCrossMatchingList = (data) => {
+  return http.request("post", "/blood/crossMatching/list", { data });
+};
+
+// 保存交叉配血。
+export const saveCrossMatching = (data) => {
+  return http.request("post", "/blood/crossMatching/saveOrUpdate", { data });
+};
+
+// 确认配血。
+export const confirmCrossMatching = (data) => {
+  return http.request("post", "/blood/crossMatching/confirm", { data });
+};
+
+// 强制确认配血。
+export const confirmForceCrossMatching = (data) => {
+  return http.request("post", "/blood/crossMatching/confirmForce", { data });
+};
+
+// 审核交叉配血。
+export const auditCrossMatching = (data) => {
+  return http.request("post", "/blood/crossMatching/audit", { data });
+};
+
+// 交叉配血出库。
+export const outCrossMatching = (data) => {
+  return http.request("post", "/blood/crossMatching/out", { data });
+};
+
 // 查询检验结果。
 export const getCrossMatchingInspectionResultList = (data) => {
   return http.request("post", "/blood/crossMatching/inspectionResult/list", { data });

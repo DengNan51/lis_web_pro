@@ -124,9 +124,9 @@ const returnFormConfig = computed(() => [
   { type: "date", label: "上报时间", prop: "reportTime", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, type: "datetime", placeholder: "请选择" } }
 ]);
 
-const auditFormConfig = [
+const auditFormConfig = computed(() => [
   { type: "input", label: "审核意见", prop: "auditOpinion", span: 24, labelPosition: "right", attrs: { placeholder: "请输入审核意见", clearable: true, maxlength: 100 } }
-];
+]);
 
 const rules = {
   auditOpinion: [{ required: true, message: "请输入审核意见", trigger: "blur" }]
