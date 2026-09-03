@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { ElMessageBox } from "element-plus";
 import { ArrowDown, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
+import ShowTable from "@/components/showTable/index.vue";
 import { getCrossMatchingList } from "@/api/server/xkgl/bloodCrossMatching";
 import JzpxStockDialog from "./JzpxStockDialog.vue";
 
@@ -44,6 +45,31 @@ const helpPopupRows = ref([
   { bloodType: "AB−", crossSame: "AB−", crossCompatible: "AB−, A−, B−,O−", nonCrossSame: "AB", nonCrossCompatible: "仅AB" },
   { bloodType: "AB+", crossSame: "AB+", crossCompatible: "全部8种", nonCrossSame: "AB", nonCrossCompatible: "仅AB" }
 ]);
+
+// 血袋列表列配置，编辑态通过列 prop 对应插槽渲染控件。
+const bloodBagColumns = [
+  { prop: "auditStatusName", label: "审核状态", minWidth: 110, fixed: "left" },
+  { prop: "outStatusName", label: "出库状态", minWidth: 170, fixed: "left" },
+  { prop: "bagCode", label: "血袋号", minWidth: 160 },
+  { prop: "aboBloodTypeName", label: "ABO", minWidth: 92, align: "center" },
+  { prop: "rhdBloodTypeName", label: "RhD", minWidth: 92, align: "center" },
+  { prop: "bloodProductName", label: "血液品种", minWidth: 180 },
+  { prop: "bloodVolume", label: "血量", minWidth: 92, align: "center" },
+  { prop: "price", label: "价格", minWidth: 96, align: "center" },
+  { prop: "crossMethod", label: "交叉方法", minWidth: 180 },
+  { prop: "majorSideResult", label: "主侧结果", minWidth: 170 },
+  { prop: "minorSideResult", label: "次侧结果", minWidth: 170 },
+  { prop: "crossResult", label: "配血结果", minWidth: 150 },
+  { prop: "remark", label: "备注", minWidth: 160 },
+  { prop: "crossMatchOperatorName", label: "配血人", minWidth: 100 },
+  { prop: "crossMatchTime", label: "配血时间", minWidth: 170 },
+  { prop: "auditOperatorName", label: "审核人", minWidth: 100 },
+  { prop: "auditTime", label: "审核时间", minWidth: 170 },
+  { prop: "outOperatorName", label: "出库人", minWidth: 100 },
+  { prop: "outTime", label: "出库时间", minWidth: 170 },
+  { prop: "issueOperatorName", label: "发血人", minWidth: 100 },
+  { prop: "issueTime", label: "发血时间", minWidth: 170 }
+];
 
 // 按当前申请单查询交叉配血记录。
 const loadBloodBagRows = async () => {
@@ -333,76 +359,46 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="table-wrapper">
-      <el-table :data="bloodBagRows" size="small" border height="100%">
-        <el-table-column type="selection" width="40" align="center" fixed="left" />
-        <el-table-column type="index" label="序号" width="50" align="center" fixed="left" />
-        <el-table-column label="审核状态" min-width="110" fixed="left">
-          <template #default="{ row }">
-            <span class="table-status-tag" :class="getStatusTagClass(row.auditStatusName)">{{ row.auditStatusName }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="出库状态" min-width="170" fixed="left">
-          <template #default="{ row }">
-            <div class="table-status-group">
-              <span v-for="item in getOutboundStatusList(row.outStatusName)" :key="item" class="table-status-tag" :class="getStatusTagClass(item)">
-                {{ item }}
-              </span>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column prop="bagCode" label="血袋号" min-width="160" />
-        <el-table-column prop="aboBloodTypeName" label="ABO" min-width="92" align="center" />
-        <el-table-column prop="rhdBloodTypeName" label="RhD" min-width="92" align="center" />
-        <el-table-column prop="bloodProductName" label="血液品种" min-width="180" />
-        <el-table-column prop="bloodVolume" label="血量" min-width="92" align="center" />
-        <el-table-column prop="price" label="价格" min-width="96" align="center" />
-        <el-table-column label="交叉方法" min-width="180">
-          <template #default="{ row }">
-            <el-select v-if="isBagEditing" v-model="row.crossMethod" size="small" placeholder="请选择">
-              <el-option v-for="item in crossMethodOptions" :key="item" :label="item" :value="item" />
-            </el-select>
-            <span v-else>{{ row.crossMethodName }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="主侧结果" min-width="170">
-          <template #default="{ row }">
-            <el-select v-if="isBagEditing" v-model="row.majorResult" size="small" placeholder="请选择">
-              <el-option v-for="item in resultOptions" :key="item" :label="item" :value="item" />
-            </el-select>
-            <span v-else>{{ row.majorSideResult }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="次侧结果" min-width="170">
-          <template #default="{ row }">
-            <el-select v-if="isBagEditing" v-model="row.minorResult" size="small" placeholder="请选择">
-              <el-option v-for="item in resultOptions" :key="item" :label="item" :value="item" />
-            </el-select>
-            <span v-else>{{ row.minorSideResult }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="配血结果" min-width="150">
-          <template #default="{ row }">
-            <el-select v-if="isBagEditing" v-model="row.crossResult" size="small" placeholder="请选择">
-              <el-option v-for="item in resultOptions" :key="item" :label="item" :value="item" />
-            </el-select>
-            <span v-else>{{ row.crossResultName }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="备注" min-width="160">
-          <template #default="{ row }">
-            <el-input v-if="isBagEditing" v-model="row.remark" size="small" placeholder="" />
-            <span v-else>{{ row.remark }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="crossMatchOperatorName" label="配血人" min-width="100" />
-        <el-table-column prop="crossMatchTime" label="配血时间" min-width="170" />
-        <el-table-column prop="auditOperatorName" label="审核人" min-width="100" />
-        <el-table-column prop="auditTime" label="审核时间" min-width="170" />
-        <el-table-column prop="outOperatorName" label="出库人" min-width="100" />
-        <el-table-column prop="outTime" label="出库时间" min-width="170" />
-        <el-table-column prop="issueOperatorName" label="发血人" min-width="100" />
-        <el-table-column prop="issueTime" label="发血时间" min-width="170" />
-      </el-table>
+      <ShowTable :data="bloodBagRows" :columns="bloodBagColumns" :pagination-is-show="false" :is-show-selection="true" :selection-width="40" :is-loading="false">
+        <template #auditStatusName="{ row }">
+          <span class="table-status-tag" :class="getStatusTagClass(row.auditStatusName)">{{ row.auditStatusName }}</span>
+        </template>
+        <template #outStatusName="{ row }">
+          <div class="table-status-group">
+            <span v-for="item in getOutboundStatusList(row.outStatusName)" :key="item" class="table-status-tag" :class="getStatusTagClass(item)">
+              {{ item }}
+            </span>
+          </div>
+        </template>
+        <template #crossMethod="{ row }">
+          <el-select v-if="isBagEditing" v-model="row.crossMethod" size="small" placeholder="请选择">
+            <el-option v-for="item in crossMethodOptions" :key="item" :label="item" :value="item" />
+          </el-select>
+          <span v-else>{{ row.crossMethodName }}</span>
+        </template>
+        <template #majorSideResult="{ row }">
+          <el-select v-if="isBagEditing" v-model="row.majorResult" size="small" placeholder="请选择">
+            <el-option v-for="item in resultOptions" :key="item" :label="item" :value="item" />
+          </el-select>
+          <span v-else>{{ row.majorSideResult }}</span>
+        </template>
+        <template #minorSideResult="{ row }">
+          <el-select v-if="isBagEditing" v-model="row.minorResult" size="small" placeholder="请选择">
+            <el-option v-for="item in resultOptions" :key="item" :label="item" :value="item" />
+          </el-select>
+          <span v-else>{{ row.minorSideResult }}</span>
+        </template>
+        <template #crossResult="{ row }">
+          <el-select v-if="isBagEditing" v-model="row.crossResult" size="small" placeholder="请选择">
+            <el-option v-for="item in resultOptions" :key="item" :label="item" :value="item" />
+          </el-select>
+          <span v-else>{{ row.crossResultName }}</span>
+        </template>
+        <template #remark="{ row }">
+          <el-input v-if="isBagEditing" v-model="row.remark" size="small" placeholder="" />
+          <span v-else>{{ row.remark }}</span>
+        </template>
+      </ShowTable>
     </div>
 
     <el-dialog v-model="issueDialogVisible" title="发血" width="720px" append-to-body destroy-on-close>
