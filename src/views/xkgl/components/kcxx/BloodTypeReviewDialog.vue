@@ -71,8 +71,8 @@
 import { computed, nextTick, ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
-import dayjs from "dayjs";
 import { getBloodRecheckPage, saveBloodRecheck } from "@/api/server/xkgl/bloodRecheck";
+import { ybsj_getServerTime } from "@/api/server/ybsj/ybsj.js";
 import { useDicts } from "@/hooks/useDicts";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -86,6 +86,7 @@ const reviewForm = ref({});
 const editing = ref(false);
 const query = ref({ bagStatus: 0, recheckStatus: 0, keyword: "" });
 const currentUser = ref({ name: "" });
+const serverTime = ref("");
 // 根据当前复检状态判断是否为首次复检录入。
 const isFirstReview = computed(() => query.value.recheckStatus == 0);
 const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_anti_rbc_antibody_result", "blood_rh_phenotype"]);
@@ -161,7 +162,7 @@ const createReviewForm = (row = {}) => ({
   antiRbcAntibody: row.antiRbcAntibody || getNegativeAntibodyValue(),
   rhPhenotype: row.rhPhenotype,
   recheckOperatorName: row.recheckOperatorName || currentUser.value.name,
-  recheckTime: row.recheckTime || dayjs().format("YYYY-MM-DD HH:mm:ss")
+  recheckTime: row.recheckTime || serverTime.value
 });
 
 const selectRow = (row) => {
@@ -241,6 +242,8 @@ const handleConfirm = async () => {
 // 打开弹窗并查询复检记录。
 const open = async () => {
   currentUser.value = getCurrentUser();
+  const response = await ybsj_getServerTime();
+  serverTime.value = response.data;
   query.value = { bagStatus: 0, recheckStatus: 0, keyword: "" };
   visible.value = true;
   await nextTick();
