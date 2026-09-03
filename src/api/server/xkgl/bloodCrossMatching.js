@@ -40,6 +40,11 @@ export const getCrossMatchingList = (data) => {
   return http.request("post", "/blood/crossMatching/list", { data });
 };
 
+// 保存交叉配血。
+export const saveCrossMatching = (data) => {
+  return http.request("post", "/blood/crossMatching/saveOrUpdate", { data });
+};
+
 // 查询检验结果。
 export const getCrossMatchingInspectionResultList = (data) => {
   return http.request("post", "/blood/crossMatching/inspectionResult/list", { data });

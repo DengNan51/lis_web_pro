@@ -1,10 +1,11 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { ElMessageBox } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { getCrossMatchingList } from "@/api/server/xkgl/bloodCrossMatching";
+import { getCrossMatchingList, saveCrossMatching } from "@/api/server/xkgl/bloodCrossMatching";
+import { useDicts } from "@/hooks/useDicts";
 import JzpxStockDialog from "./JzpxStockDialog.vue";
 
 const props = defineProps({
@@ -17,8 +18,11 @@ const bloodBagRows = ref([]);
 const loading = ref(false);
 const issueDialogVisible = ref(false);
 const helpPopupVisible = ref(false);
-const resultOptions = ref(["A型", "B型", "AB型", "O型", "阳性", "阴性", "无凝集无溶血", "匹配"]);
-const crossMethodOptions = ref(["盐水法+特殊介质", "盐水介质法"]);
+const { dicts } = useDicts(["blood_cross_match_method", "blood_cross_match_result"]);
+// 交叉配血结果下拉选项使用接口字典编码和值名称。
+const resultOptions = computed(() => dicts.value.blood_cross_match_result);
+// 交叉方法下拉选项使用接口字典编码和值名称。
+const crossMethodOptions = computed(() => dicts.value.blood_cross_match_method);
 const moreActionList = ref(["取消审核", "撤销出库及发血", "撤销出库", "撤销发血"]);
 const toolbarHelpRef = ref();
 const helpPopupRef = ref();
@@ -45,6 +49,9 @@ const helpPopupRows = ref([
   { bloodType: "AB−", crossSame: "AB−", crossCompatible: "AB−, A−, B−,O−", nonCrossSame: "AB", nonCrossCompatible: "仅AB" },
   { bloodType: "AB+", crossSame: "AB+", crossCompatible: "全部8种", nonCrossSame: "AB", nonCrossCompatible: "仅AB" }
 ]);
+
+// 根据结果编码获取中文名称。
+const getResultName = (value) => resultOptions.value.find((item) => item.value == value)?.name;
 
 // 血袋列表列配置，编辑态通过列 prop 对应插槽渲染控件。
 const bloodBagColumns = [
@@ -213,10 +220,31 @@ const handleBagCancel = () => {
   isBagEditing.value = false;
 };
 
-// 血袋表保存后退出编辑状态。
-const handleBagSave = () => {
+// 组装接口要求的交叉配血行数据并保存。
+const handleBagSave = async () => {
+  const data = bloodBagRows.value.map((row) => ({
+    id: row.id,
+    bloodApplyId: row.bloodApplyId,
+    inventoryId: row.inventoryId,
+    bagCode: row.bagCode,
+    bloodProductId: row.bloodProductId,
+    bloodCategory: row.bloodCategory,
+    aboBloodType: row.aboBloodType,
+    rhdBloodType: row.rhdBloodType,
+    bloodVolume: row.bloodVolume,
+    price: row.price,
+    crossType: row.crossType,
+    crossMethod: row.crossMethod,
+    majorSideResult: row.majorSideResult,
+    minorSideResult: row.minorSideResult,
+    crossResult: row.crossResult,
+    remark: row.remark
+  }));
+  await saveCrossMatching(data);
+  await loadBloodBagRows();
   isBagEditing.value = false;
   originalBloodBagRows.value = [];
+  ElMessage.success("保存成功");
 };
 
 // 确认配血当前未接真实配置，先用 Element 确认框承接二次确认。
@@ -371,26 +399,26 @@ onBeforeUnmount(() => {
           </div>
         </template>
         <template #crossMethod="{ row }">
-          <el-select v-if="isBagEditing" v-model="row.crossMethod" size="small" placeholder="请选择">
-            <el-option v-for="item in crossMethodOptions" :key="item" :label="item" :value="item" />
+          <el-select v-if="isBagEditing" v-model="row.crossMethod" size="small" placeholder="请选择" multiple collapse-tags>
+            <el-option v-for="item in crossMethodOptions" :key="item.value" :label="item.name" :value="item.value" />
           </el-select>
           <span v-else>{{ row.crossMethodName }}</span>
         </template>
         <template #majorSideResult="{ row }">
-          <el-select v-if="isBagEditing" v-model="row.majorResult" size="small" placeholder="请选择">
-            <el-option v-for="item in resultOptions" :key="item" :label="item" :value="item" />
+          <el-select v-if="isBagEditing" v-model="row.majorSideResult" size="small" placeholder="请选择">
+            <el-option v-for="item in resultOptions" :key="item.value" :label="item.name" :value="item.value" />
           </el-select>
-          <span v-else>{{ row.majorSideResult }}</span>
+          <span v-else>{{ getResultName(row.majorSideResult) }}</span>
         </template>
         <template #minorSideResult="{ row }">
-          <el-select v-if="isBagEditing" v-model="row.minorResult" size="small" placeholder="请选择">
-            <el-option v-for="item in resultOptions" :key="item" :label="item" :value="item" />
+          <el-select v-if="isBagEditing" v-model="row.minorSideResult" size="small" placeholder="请选择">
+            <el-option v-for="item in resultOptions" :key="item.value" :label="item.name" :value="item.value" />
           </el-select>
-          <span v-else>{{ row.minorSideResult }}</span>
+          <span v-else>{{ getResultName(row.minorSideResult) }}</span>
         </template>
         <template #crossResult="{ row }">
           <el-select v-if="isBagEditing" v-model="row.crossResult" size="small" placeholder="请选择">
-            <el-option v-for="item in resultOptions" :key="item" :label="item" :value="item" />
+            <el-option v-for="item in resultOptions" :key="item.value" :label="item.name" :value="item.value" />
           </el-select>
           <span v-else>{{ row.crossResultName }}</span>
         </template>
