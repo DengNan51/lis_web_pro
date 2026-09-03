@@ -802,7 +802,7 @@ const handleAuditPass = async () => {
     await ElMessageBox.confirm(
       `确定要通过选中的 ${multipleSelection.value.length} 条申请吗？`,
       '审核通过',
-      { type: 'warning' }
+      { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' }
     )
     for (const row of multipleSelection.value) {
       await auditBloodApply({ id: row.id })
@@ -822,7 +822,7 @@ const handleAuditReject = async () => {
     await ElMessageBox.confirm(
       `确定要驳回选中的 ${multipleSelection.value.length} 条申请吗？`,
       '申请驳回',
-      { type: 'error' }
+      { type: 'error', confirmButtonText: '确定', cancelButtonText: '取消' }
     )
     for (const row of multipleSelection.value) {
       await rejectBloodApply({ id: row.id, rejectReason: row.rejectReason || '' })
@@ -842,7 +842,7 @@ const handleCancelAudit = async () => {
     await ElMessageBox.confirm(
       `确定要取消选中的 ${multipleSelection.value.length} 条申请的审核吗？`,
       '取消审核',
-      { type: 'warning' }
+      { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' }
     )
     for (const row of multipleSelection.value) {
       await cancelBloodApply(row.id)
