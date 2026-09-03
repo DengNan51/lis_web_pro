@@ -33,6 +33,7 @@
               placeholder="全部"
               clearable
               style="width: 100px"
+              @change="handleSearch"
             >
               <el-option label="全部" value="" />
               <el-option label="待审核" value="0" />
@@ -53,6 +54,7 @@
               value-format="YYYY/MM/DD"
               style="width: 250px"
               :default-value="defaultDateRange"
+              @change="handleSearch"
             />
           </el-form-item>
 
