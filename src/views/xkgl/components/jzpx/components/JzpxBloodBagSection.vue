@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { ElMessageBox } from "element-plus";
 import { ArrowDown, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
+import JzpxStockDialog from "./JzpxStockDialog.vue";
 
 const stockKeyword = ref("");
 const isBagEditing = ref(false);
@@ -13,6 +14,7 @@ const crossMethodOptions = ref(["盐水法+特殊介质", "盐水介质法"]);
 const moreActionList = ref(["取消审核", "撤销出库及发血", "撤销出库", "撤销发血"]);
 const toolbarHelpRef = ref();
 const helpPopupRef = ref();
+const stockDialogRef = ref();
 const receiveUserOptions = ref([
   { id: "1", name: "张亮" },
   { id: "2", name: "李领血" },
@@ -327,6 +329,11 @@ const handleOpenIssueDialog = () => {
   issueDialogVisible.value = true;
 };
 
+// 打开库存列表弹窗。
+const handleOpenStockDialog = () => {
+  stockDialogRef.value?.open?.();
+};
+
 // 出库并发血弹窗关闭时仅收起界面，提交逻辑后续再接。
 const handleIssueDialogClose = () => {
   issueDialogVisible.value = false;
@@ -415,7 +422,7 @@ onBeforeUnmount(() => {
             <el-icon><Search /></el-icon>
           </template>
         </el-input>
-        <el-button size="small" type="primary">库存</el-button>
+        <el-button size="small" type="primary" @click="handleOpenStockDialog">库存</el-button>
       </div>
     </div>
 
@@ -515,6 +522,8 @@ onBeforeUnmount(() => {
         <el-button type="primary" @click="handleIssueDialogConfirm">确定</el-button>
       </template>
     </el-dialog>
+
+    <JzpxStockDialog ref="stockDialogRef" />
   </section>
 </template>
 
