@@ -111,6 +111,7 @@
           <el-button type="success" @click="getPdfBase64">获取Base64</el-button>
           <el-button type="warning" @click="handlePrintFile">打印文件</el-button>
           <el-button type="info" @click="handlePrintUrl">打印URL</el-button>
+          <el-button type="danger" @click="handlePrintTemplate">模板直渲打印</el-button>
         </div>
       </div>
       
@@ -366,6 +367,21 @@ const handlePrintFile = async () => {
   } catch (e) {
     console.error('打印文件失败:', e)
     ElMessage.error('打印文件失败: ' + e.message)
+  }
+}
+
+// 模板直渲打印（C# 打印代理 type=template，组件内完成数据组装）
+const handlePrintTemplate = async () => {
+  try {
+    const serviceType = 'lis-barcode'
+    const start = performance.now()
+    const result = await viewerRef.value?.printTemplate(serviceType)
+    const ms = Math.round(performance.now() - start)
+    ElMessage.success(`模板打印已发送（${ms}ms）`)
+    console.log('打印结果:', result)
+  } catch (e) {
+    console.error('模板直渲打印失败:', e)
+    ElMessage.error('模板直渲打印失败: ' + e.message)
   }
 }
 
