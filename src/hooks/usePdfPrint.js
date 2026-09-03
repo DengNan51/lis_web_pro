@@ -4,6 +4,9 @@ import { updatePrintStatus } from "@/api/server/print"
 import { useSso } from '@/stores/sso.js'
 import { createPrintBatchesByPrintNum, expandRowsByPrintNum } from './pdfPrintUtils'
 
+const PRINT_MODE_BASE64 = 'base64'
+const PRINT_MODE_TEMPLATE = 'template'
+
 /**
  * PDF 打印 Hook
  * @returns {Object} 包含打印配置、打印方法和事件处理
@@ -33,7 +36,8 @@ export function usePdfPrint() {
         mode: 'realtime',
         customInputs: null,
         specialInputs: null,
-        serviceType: 'lis-barcode'
+        serviceType: 'lis-barcode',
+        printMode: PRINT_MODE_BASE64
     })
 
     /**
@@ -47,6 +51,7 @@ export function usePdfPrint() {
      * @param {Object} options.specialInputs - 特殊输入
      * @param {String} options.serviceType - 打印服务类型
      * @param {Object} options.queryParams - 打印查询参数
+     * @param {String} options.printMode - 打印模式：base64 或 template，默认 base64
      * @param {Function} options.afterPrint - 打印成功后执行（比如刷新列表）
      */
     const settleCurrentPrintJob = (type, payload) => {
@@ -59,7 +64,18 @@ export function usePdfPrint() {
     }
 
     const printPdf = async (options = {}) => {
-        const { forceRemount = false, waitForReady = false, timeout = 30000, ...printOptions } = options
+        const {
+            forceRemount = false,
+            waitForReady = false,
+            timeout = 30000,
+            printMode = PRINT_MODE_BASE64,
+            ...printOptions
+        } = options
+
+        if (![PRINT_MODE_BASE64, PRINT_MODE_TEMPLATE].includes(printMode)) {
+            throw new Error(`不支持的打印模式: ${printMode}`)
+        }
+
         const hasMountedViewer = !forceRemount && Boolean(pdfViewerRef.value)
 
         if (printOptions.queryParams?.barcode) {
@@ -106,6 +122,7 @@ export function usePdfPrint() {
         Object.assign(pdfPrintConfig, {
             ...defaultBaseConfig,
             ...printOptions,
+            printMode,
             show: true
         })
 
@@ -149,7 +166,9 @@ export function usePdfPrint() {
 
             // 执行打印操作
             try {
-                const printResult = await pdfViewerRef.value.printFile(pdfPrintConfig.serviceType, currentBarCodes.value)
+                const printResult = pdfPrintConfig.printMode === PRINT_MODE_TEMPLATE
+                    ? await pdfViewerRef.value.printTemplate(pdfPrintConfig.serviceType)
+                    : await pdfViewerRef.value.printFile(pdfPrintConfig.serviceType, currentBarCodes.value)
 
                 // 检查打印结果
                 if (printResult === false || (printResult && printResult.success === false)) {
@@ -269,6 +288,7 @@ export function usePdfPrint() {
                         ...baseConfig,
                         templateId: group.printTemplate, // 使用该 visitType 对应的 printTemplate
                         mode: 'realtime',
+                        printMode: PRINT_MODE_TEMPLATE,
                         forceRemount: true,
                         waitForReady: true,
                         queryParams: {
