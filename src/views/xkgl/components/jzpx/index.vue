@@ -1,8 +1,9 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { UserFilled } from "@element-plus/icons-vue";
 import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
+import { getCrossMatchingSampleList } from "@/api/server/xkgl/bloodCrossMatching";
 import JzpxChargeTab from "./components/JzpxChargeTab.vue";
 import JzpxBloodBagSection from "./components/JzpxBloodBagSection.vue";
 import JzpxCheckTab from "./components/JzpxCheckTab.vue";
@@ -14,9 +15,22 @@ import listIcon from "./icons/list.svg";
 const activeTab = ref("abo");
 const cardView = ref("grid");
 const weekFilter = ref("近一周");
-const statusFilter = ref("全部");
+const statusFilter = ref("");
 const keyword = ref("");
-const dateRange = ref(["2025-09-09", "2025-09-16"]);
+const dateRange = ref([dayjs().subtract(1, "week").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")]);
+const loading = ref(false);
+
+const statusOptions = [
+  { label: "全部", value: "" },
+  { label: "待配血", value: "1" },
+  { label: "已配血", value: "2" },
+  { label: "已审核", value: "3" },
+  { label: "已出库", value: "4" },
+  { label: "已发血", value: "5" },
+  { label: "取消审核", value: "6" },
+  { label: "撤销出库", value: "7" },
+  { label: "撤销发血", value: "8" }
+];
 
 // 根据快捷时间筛选项计算日期范围，自定义时保留手动选择的日期。
 const handleWeekFilterChange = () => {
@@ -39,208 +53,78 @@ const tabList = [
   { label: "计费明细", value: "charge", component: JzpxChargeTab }
 ];
 
-const sampleList = ref([
-  {
-    id: 1,
-    applyNo: "1111111111111",
-    urgent: true,
-    bloodType: "O型/阳性",
-    patientName: "迪丽热巴·迪力木拉提",
-    gender: "女",
-    age: "30岁",
-    productName: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-    codeNo: "1111111111111",
-    collectUser: "张亮",
-    collectTime: "2026.12.12 12:00:00",
-    status: "待配血",
-    statusType: "warning",
-    patientInfo: {
-      title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-      applyTime: "2026-12-12 12:00:00",
-      applyType: "备血",
-      applyDoctor: "张医生",
-      transfusionPurpose: "术前备血",
-      diagnosis: "消化道出血",
-      applyCreatedTime: "2026-12-12 10:30:00",
-      patientName: "迪丽热巴·迪力木拉提",
-      gender: "女",
-      age: "30岁",
-      bloodType: "O型/阳性",
-      antibody: "阴",
-      department: "重症医学科",
-      ward: "肠胃外科一病区",
-      hospitalNo: "IH20250722000001",
-      applyNo: "IH20250722000001",
-      codeNo: "1111111111",
-      bedNo: "12",
-      collectUser: "张萌",
-      collectTime: "2026.12.12 12:00:00"
-    }
-  },
-  {
-    id: 2,
-    applyNo: "1111111111111",
-    urgent: false,
-    bloodType: "O型/阴性",
-    patientName: "迪丽热巴·迪力木拉提",
-    gender: "女",
-    age: "30岁",
-    productName: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-    codeNo: "1111111111111",
-    collectUser: "张亮",
-    collectTime: "2026.12.12 12:00:00",
-    status: "已审核",
-    statusType: "success",
-    patientInfo: {
-      title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-      applyTime: "2026-12-12 13:30:00",
-      applyType: "备血",
-      applyDoctor: "张医生",
-      transfusionPurpose: "术前备血",
-      diagnosis: "消化道出血",
-      applyCreatedTime: "2026-12-12 11:00:00",
-      patientName: "迪丽热巴·迪力木拉提",
-      gender: "女",
-      age: "30岁",
-      bloodType: "O型/阴性",
-      antibody: "阴",
-      department: "重症医学科",
-      ward: "肠胃外科一病区",
-      hospitalNo: "IH20250722000002",
-      applyNo: "IH20250722000002",
-      codeNo: "1111111112",
-      bedNo: "12",
-      collectUser: "张萌",
-      collectTime: "2026.12.12 13:30:00"
-    }
-  },
-  {
-    id: 3,
-    applyNo: "1111111111111",
-    urgent: false,
-    bloodType: "O型/阴性",
-    patientName: "迪丽热巴·迪力木拉提",
-    gender: "女",
-    age: "30岁",
-    productName: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-    codeNo: "1111111111111",
-    collectUser: "张亮",
-    collectTime: "2026.12.12 12:00:00",
-    status: "已配血",
-    statusType: "success",
-    patientInfo: {
-      title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-      applyTime: "2026-12-12 09:20:00",
-      applyType: "备血",
-      applyDoctor: "张医生",
-      transfusionPurpose: "术前备血",
-      diagnosis: "消化道出血",
-      applyCreatedTime: "2026-12-12 08:40:00",
-      patientName: "迪丽热巴·迪力木拉提",
-      gender: "女",
-      age: "30岁",
-      bloodType: "O型/阴性",
-      antibody: "阴",
-      department: "重症医学科",
-      ward: "肠胃外科一病区",
-      hospitalNo: "IH20250722000003",
-      applyNo: "IH20250722000003",
-      codeNo: "1111111113",
-      bedNo: "12",
-      collectUser: "张萌",
-      collectTime: "2026.12.12 09:20:00"
-    }
-  },
-  {
-    id: 4,
-    applyNo: "1111111111111",
-    urgent: false,
-    bloodType: "O型/阴性",
-    patientName: "迪丽热巴·迪力木拉提",
-    gender: "女",
-    age: "30岁",
-    productName: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-    codeNo: "1111111111111",
-    collectUser: "张亮",
-    collectTime: "2026.12.12 12:00:00",
-    status: "已出库",
-    statusType: "success",
-    patientInfo: {
-      title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-      applyTime: "2026-12-12 08:10:00",
-      applyType: "备血",
-      applyDoctor: "张医生",
-      transfusionPurpose: "术前备血",
-      diagnosis: "消化道出血",
-      applyCreatedTime: "2026-12-12 07:40:00",
-      patientName: "迪丽热巴·迪力木拉提",
-      gender: "女",
-      age: "30岁",
-      bloodType: "O型/阴性",
-      antibody: "阴",
-      department: "重症医学科",
-      ward: "肠胃外科一病区",
-      hospitalNo: "IH20250722000004",
-      applyNo: "IH20250722000004",
-      codeNo: "1111111114",
-      bedNo: "12",
-      collectUser: "张萌",
-      collectTime: "2026.12.12 08:10:00"
-    }
-  },
-  {
-    id: 5,
-    applyNo: "1111111111111",
-    urgent: false,
-    bloodType: "O型/阴性",
-    patientName: "迪丽热巴·迪力木拉提",
-    gender: "女",
-    age: "30岁",
-    productName: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-    codeNo: "1111111111111",
-    collectUser: "张亮",
-    collectTime: "2026.12.12 12:00:00",
-    status: "撤销发血",
-    statusType: "danger",
-    patientInfo: {
-      title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-      applyTime: "2026-12-12 12:00:00",
-      applyType: "备血",
-      applyDoctor: "张医生",
-      transfusionPurpose: "术前备血",
-      diagnosis: "消化道出血",
-      applyCreatedTime: "2026-12-12 08:40:00",
-      patientName: "迪丽热巴·迪力木拉提",
-      gender: "女",
-      age: "30岁",
-      bloodType: "O型/阴性",
-      antibody: "阴",
-      department: "重症医学科",
-      ward: "肠胃外科一病区",
-      hospitalNo: "IH20250722000005",
-      applyNo: "IH20250722000005",
-      codeNo: "1111111111111",
-      bedNo: "12",
-      collectUser: "张萌",
-      collectTime: "2026.12.12 12:00:00"
-    }
-  }
-]);
+const sampleList = ref([]);
+const selectedSampleId = ref("");
 
-const selectedSampleId = ref(sampleList.value[0]?.id || "");
+// 将接口样本字段转换为当前卡片和详情区域使用的数据结构。
+const normalizeSample = (item) => {
+  const bloodType = `${item.aboType}型/${item.rhType == "+" ? "阳性" : "阴性"}`;
+  return {
+    id: item.id,
+    applyNo: item.applyNo,
+    urgent: item.isUrgent == 1,
+    bloodType,
+    patientName: item.patientName,
+    gender: item.genderName,
+    age: `${item.age}岁`,
+    productName: item.bloodName,
+    codeNo: item.barCode,
+    collectUser: item.sampleUser,
+    collectTime: item.sampleTime,
+    status: item.statusName,
+    statusCode: item.status,
+    patientInfo: {
+      title: item.bloodName,
+      applyTime: item.applyTime,
+      applyType: "",
+      applyDoctor: "",
+      transfusionPurpose: "",
+      diagnosis: "",
+      applyCreatedTime: item.applyTime,
+      patientName: item.patientName,
+      gender: item.genderName,
+      age: `${item.age}岁`,
+      bloodType,
+      antibody: "",
+      department: "",
+      ward: "",
+      hospitalNo: item.inpatientNo,
+      applyNo: item.applyNo,
+      codeNo: item.barCode,
+      bedNo: "",
+      collectUser: item.sampleUser,
+      collectTime: item.sampleTime
+    }
+  };
+};
+
+// 按当前日期、状态和关键字查询交叉配血样本列表。
+const loadSampleList = async () => {
+  loading.value = true;
+  try {
+    const res = await getCrossMatchingSampleList({
+      pageNum: 1,
+      pageSize: 9999,
+      keyword: keyword.value.trim(),
+      startTime: `${dateRange.value[0]} 00:00:00`,
+      endTime: `${dateRange.value[1]} 23:59:59`,
+      status: statusFilter.value
+    });
+    sampleList.value = res.data.map(normalizeSample);
+    selectedSampleId.value = sampleList.value[0]?.id || "";
+  } finally {
+    loading.value = false;
+  }
+};
+
+// 日期或状态变化后重新加载样本列表，关键字通过回车主动查询。
+watch([dateRange, statusFilter], loadSampleList, { deep: true, immediate: true });
 
 // 当前选中样本驱动右侧头部详情展示。
-const currentSample = computed(() => sampleList.value.find((item) => item.id == selectedSampleId.value) || sampleList.value[0]);
+const currentSample = computed(() => sampleList.value.find((item) => item.id == selectedSampleId.value) || sampleList.value[0] || { patientInfo: {} });
 
-// 按筛选条件本地过滤左侧样本卡片。
-const visibleSampleList = computed(() => {
-  const searchValue = keyword.value.trim();
-  return sampleList.value.filter((item) => {
-    if (statusFilter.value != "全部" && item.status != statusFilter.value) return false;
-    if (!searchValue) return true;
-    return item.patientName.includes(searchValue) || item.applyNo.includes(searchValue) || item.patientInfo.hospitalNo.includes(searchValue);
-  });
-});
+// 接口已完成日期、状态和关键字筛选，页面直接展示返回列表。
+const visibleSampleList = computed(() => sampleList.value);
 
 // 拆分血型字段，生成 ABO 和 RhD 两列展示值。
 const getBloodTypeParts = (bloodType) => {
@@ -381,7 +265,7 @@ const getSampleTableRowStyle = ({ row }) => {
 
 <template>
   <div class="jzpx-page">
-    <aside class="sample-panel">
+    <aside v-loading="loading" class="sample-panel">
       <div class="sample-header">
         <div class="sample-title-row">
           <div class="sample-title">配血样本列表</div>
@@ -423,13 +307,9 @@ const getSampleTableRowStyle = ({ row }) => {
 
       <div class="sample-search-bar">
         <el-select v-model="statusFilter" class="filter-select">
-          <el-option label="全部" value="全部" />
-          <el-option label="待配血" value="待配血" />
-          <el-option label="已审核" value="已审核" />
-          <el-option label="已出库" value="已出库" />
-          <el-option label="已发血" value="已发血" />
+          <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-        <el-input v-model="keyword" class="search-input" placeholder="请输入姓名/住院号/申请单号" clearable />
+        <el-input v-model="keyword" class="search-input" placeholder="请输入姓名/住院号/申请单号" clearable @keyup.enter="loadSampleList" @clear="loadSampleList" />
       </div>
 
       <div v-if="cardView == 'grid'" class="sample-list">
