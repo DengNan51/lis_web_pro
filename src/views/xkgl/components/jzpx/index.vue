@@ -22,14 +22,14 @@ const loading = ref(false);
 
 const statusOptions = [
   { label: "全部", value: "" },
-  { label: "待配血", value: "1" },
-  { label: "已配血", value: "2" },
-  { label: "已审核", value: "3" },
-  { label: "已出库", value: "4" },
-  { label: "已发血", value: "5" },
-  { label: "取消审核", value: "6" },
-  { label: "撤销出库", value: "7" },
-  { label: "撤销发血", value: "8" }
+  { label: "待配血", value: "1", type: "warning" },
+  { label: "已配血", value: "2", type: "success" },
+  { label: "已审核", value: "3", type: "success" },
+  { label: "已出库", value: "4", type: "success" },
+  { label: "已发血", value: "5", type: "success" },
+  { label: "取消审核", value: "6", type: "danger" },
+  { label: "撤销出库", value: "7", type: "danger" },
+  { label: "撤销发血", value: "8", type: "danger" }
 ];
 
 // 根据快捷时间筛选项计算日期范围，自定义时保留手动选择的日期。
@@ -174,11 +174,10 @@ const handleTabChange = (name) => {
   activeTab.value = name;
 };
 
-// 按状态文案统一返回标签颜色，保证卡片状态和设计稿一致。
-const getStatusClass = (status) => {
-  if (["待配血", "配好暂出库", "配好强制发血"].includes(status)) return "warning";
-  if (["取消审核", "撤销配血", "撤销出库", "撤销发血"].includes(status)) return "danger";
-  return "success";
+// 按接口状态编码匹配筛选项颜色，部分取消或撤销状态使用橙色。
+const getStatusClass = (status, statusName) => {
+  if (statusName && statusName.indexOf("部分") == 0) return "warning";
+  return statusOptions.find((item) => item.value == status).type;
 };
 
 // 表格视图按当前选中样本高亮行，保持和卡片选中态一致。
@@ -265,7 +264,7 @@ const getSampleTableRowStyle = ({ row }) => {
             <div class="apply-no">申请单号:{{ item.applyNo }}</div>
             <div class="card-tag-group">
               <span v-if="item.isUrgent == 1" class="status-pill danger">紧急</span>
-              <span class="status-pill" :class="getStatusClass(item.statusName)">{{ item.statusName }}</span>
+              <span class="status-pill" :class="getStatusClass(item.status, item.statusName)">{{ item.statusName }}</span>
             </div>
           </div>
 
