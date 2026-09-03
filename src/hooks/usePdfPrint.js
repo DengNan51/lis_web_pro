@@ -37,7 +37,8 @@ export function usePdfPrint() {
         customInputs: null,
         specialInputs: null,
         serviceType: 'lis-barcode',
-        printMode: PRINT_MODE_BASE64
+        printMode: PRINT_MODE_BASE64,
+        headless: false
     })
 
     /**
@@ -161,8 +162,10 @@ export function usePdfPrint() {
                 throw new Error('条码数据为空')
             }
 
-            // 等待渲染完成
-            await new Promise(resolve => setTimeout(resolve, 500))
+            // 预览模式需要等待渲染完成，模板直渲模式只需等待数据准备完成
+            if (!pdfPrintConfig.headless) {
+                await new Promise(resolve => setTimeout(resolve, 500))
+            }
 
             // 执行打印操作
             try {
@@ -289,6 +292,7 @@ export function usePdfPrint() {
                         templateId: group.printTemplate, // 使用该 visitType 对应的 printTemplate
                         mode: 'realtime',
                         printMode: PRINT_MODE_TEMPLATE,
+                        headless: true,
                         forceRemount: true,
                         waitForReady: true,
                         queryParams: {
