@@ -364,7 +364,7 @@ const getSampleTableRowStyle = ({ row }) => {
         <el-tab-pane v-for="tab in tabList" :key="tab.value" :label="tab.label" :name="tab.value" />
       </el-tabs>
 
-      <component :is="currentTabComponent" class="tab-component" />
+      <component :is="currentTabComponent" class="tab-component" :apply-detail="applyDetail" @sample-updated="loadSampleList" />
 
       <JzpxBloodBagSection class="flex-1" />
     </section>

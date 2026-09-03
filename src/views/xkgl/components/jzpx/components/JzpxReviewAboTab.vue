@@ -1,14 +1,39 @@
 <script setup>
-import { ref } from "vue";
+import { ref, watch } from "vue";
+import { ElMessage } from "element-plus";
+import {
+  getCrossMatchingRechckResultList,
+  refuseCrossMatchingSample,
+  relCrossMatchingSample,
+  saveCrossMatchingRechckResult
+} from "@/api/server/xkgl/bloodCrossMatching";
+
+const props = defineProps({
+  applyDetail: { type: Object, default: () => ({}) }
+});
+const emits = defineEmits(["sample-updated"]);
 const receiveCode = ref("");
 const isReviewEditing = ref(false);
-const resultOptions = ref(["A型", "B型", "AB型", "O型", "阳性", "阴性", "无凝集无溶血", "匹配"]);
+const reviewRows = ref([]);
+const loading = ref(false);
 
-const reviewRows = ref([
-  { id: 1, itemName: "ABO血型鉴定", shortName: "ABO", result: "", resultTime: "", remark: "" },
-  { id: 2, itemName: "ABO血型鉴定", shortName: "ABO", result: "", resultTime: "", remark: "" },
-  { id: 3, itemName: "ABO血型鉴定", shortName: "ABO", result: "", resultTime: "", remark: "" }
-]);
+// 查询当前申请单的复检结果。
+const loadReviewRows = async () => {
+  if (!props.applyDetail.id) {
+    reviewRows.value = [];
+    return;
+  }
+
+  loading.value = true;
+  try {
+    const res = await getCrossMatchingRechckResultList({ pageNum: 1, pageSize: 9999, bloodApplyId: props.applyDetail.id });
+    reviewRows.value = res.data;
+  } finally {
+    loading.value = false;
+  }
+};
+
+watch(() => props.applyDetail.id, loadReviewRows, { immediate: true });
 
 // 复检结果默认只读，点击编辑后才进入编辑状态。
 const handleReviewEdit = () => {
@@ -16,14 +41,40 @@ const handleReviewEdit = () => {
 };
 
 // 保存后退出编辑状态。
-const handleReviewSave = () => {
+const handleReviewSave = async () => {
+  await saveCrossMatchingRechckResult(
+    reviewRows.value.map((item) => ({
+      id: item.id,
+      bloodApplyId: item.bloodApplyId,
+      itemId: item.itemId,
+      result: item.result,
+      resultTime: item.resultTime,
+      remark: item.remark
+    }))
+  );
   isReviewEditing.value = false;
+  ElMessage.success("保存成功");
+  await loadReviewRows();
+};
+
+// 接受当前申请单样本。
+const handleRelSample = async () => {
+  await relCrossMatchingSample({ bloodApplyId: props.applyDetail.id, barCode: receiveCode.value });
+  ElMessage.success("样本接收成功");
+  emits("sample-updated");
+};
+
+// 拒收当前申请单样本。
+const handleRefuseSample = async () => {
+  await refuseCrossMatchingSample({ bloodApplyId: props.applyDetail.id, barCode: receiveCode.value });
+  ElMessage.success("样本拒收成功");
+  emits("sample-updated");
 };
 </script>
 
 <template>
   <div class="detail-content">
-    <section class="review-section">
+    <section v-loading="loading" class="review-section">
       <div class="section-toolbar">
         <div class="toolbar-actions flex gap-2">
           <el-button size="small" type="primary" @click="handleReviewEdit">编辑</el-button>
@@ -31,8 +82,8 @@ const handleReviewSave = () => {
         </div>
         <div class="toolbar-right">
           <el-input v-model="receiveCode" size="small" class="toolbar-input" placeholder="请输入/扫描条码号" clearable />
-          <el-button size="small" type="primary">样本接收</el-button>
-          <el-button size="small" class="reject-button">拒收</el-button>
+          <el-button size="small" type="primary" :disabled="!props.applyDetail.id" @click="handleRelSample">样本接收</el-button>
+          <el-button size="small" class="reject-button" :disabled="!props.applyDetail.id" @click="handleRefuseSample">拒收</el-button>
         </div>
       </div>
 
@@ -40,11 +91,11 @@ const handleReviewSave = () => {
         <el-table :data="reviewRows" size="small" border height="100%">
           <el-table-column type="index" label="序号" width="84" align="center" />
           <el-table-column prop="itemName" label="项目名称" min-width="260" />
-          <el-table-column prop="shortName" label="简称" min-width="100" />
+          <el-table-column prop="nameShort" label="简称" min-width="100" />
           <el-table-column label="结果" min-width="220">
             <template #default="{ row }">
               <el-select v-if="isReviewEditing" v-model="row.result" size="small" placeholder="请选择">
-                <el-option v-for="item in resultOptions" :key="item" :label="item" :value="item" />
+                <el-option v-for="item in row.resultPhrase" :key="item.id" :label="item.name" :value="item.code" />
               </el-select>
               <span v-else>{{ row.result }}</span>
             </template>
