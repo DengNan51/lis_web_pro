@@ -87,6 +87,10 @@ const handleRelSample = async () => {
 
 // 拒收当前申请单样本。
 const handleRefuseSample = async () => {
+  if (!receiveCode.value) {
+    ElMessage.warning("请输入条码号");
+    return;
+  }
   await refuseCrossMatchingSample({ bloodApplyId: props.applyDetail.id, barCode: receiveCode.value });
   ElMessage.success("样本拒收成功");
   emits("sample-updated");
