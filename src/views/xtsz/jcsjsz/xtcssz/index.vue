@@ -15,6 +15,7 @@
 
 <script setup>
 import { ref } from "vue";
+import Qj from "./components/Qj.vue";
 import Qcl from "./components/Qcl.vue";
 import Cgjy from "./components/Cgjy.vue";
 import Wswjy from "./components/Wswjy.vue";
@@ -25,6 +26,7 @@ import Xkgl from "./components/Xkgl.vue";
 const rightComp = ref();
 
 const tabs = ref([
+  { label: "全局", name: "Qj" },
   { label: "前处理", name: "Qcl" },
   { label: "常规检验", name: "Cgjy" },
   { label: "微生物检验", name: "Wswjy" },
@@ -35,6 +37,7 @@ const tabs = ref([
 ]);
 
 const compMap = {
+  Qj,
   Qcl,
   Cgjy,
   Wswjy,
@@ -44,7 +47,7 @@ const compMap = {
   Tmgzsz
 };
 
-const activeTab = ref("Qcl");
+const activeTab = ref("Qj");
 </script>
 
 <style scoped lang="scss">

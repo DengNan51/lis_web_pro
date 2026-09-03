@@ -5,17 +5,11 @@
         <div class="toolbar">
           <div class="flex gap-2 items-center">
             <el-input class="w-[260px] mr-1" v-model="query.keyword" placeholder="请输入名称/拼音码" clearable @change="refreshTable(true)" />
-            <div class="flex items-center">
-              <span class="mr-2 text-[rgba(0,0,0,.6)] text-[14px]">类型</span>
-              <el-select class="w-[180px]" v-model="query.paramType" placeholder="全部类型" :teleported="false" @change="refreshTable(true)" clearable>
-                <el-option v-for="opt in typeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
-              </el-select>
-            </div>
             <el-button type="primary" @click="refreshTable(true)">查询</el-button>
             <el-button @click="handleReset" class="margin_l">重置</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
-            <el-button type="primary" :disabled="isEdit" @click="isEdit = true">编辑</el-button>
+            <el-button type="primary" :disabled="isEdit" @click="handleEdit">编辑</el-button>
             <zy-button type="primary" :disabled="!isEdit" @click="handleSave" class="margin_l">保存</zy-button>
           </div>
         </div>
@@ -33,6 +27,31 @@
                 {{ renderLabel(row) }}
               </template>
             </template>
+            <!-- 适用范围列：编辑态多选，选择全部时与其他类型互斥 -->
+            <template #visitType="{ row }">
+              <template v-if="isEdit">
+                <el-select
+                  v-model="row.visitType"
+                  class="w-full"
+                  multiple
+                  collapse-tags
+                  collapse-tags-tooltip
+                  :teleported="true"
+                  @change="(value) => handleVisitTypeChange(row, value)"
+                >
+                  <el-option
+                    v-for="option in fixedDicts.SysParamVisitTypeScopeEnum"
+                    :key="option.value"
+                    :label="option.name"
+                    :value="String(option.value)"
+                    :disabled="isVisitTypeDisabled(row, option.value)"
+                  />
+                </el-select>
+              </template>
+              <template v-else>
+                {{ renderVisitTypeLabel(row) }}
+              </template>
+            </template>
           </ShowTable>
         </div>
       </div>
@@ -44,26 +63,21 @@
 import { ref, reactive, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { ElMessage } from "element-plus";
+import { useFixedDicts } from "@/hooks/useDicts.js";
 import {
   getParamsPage, //分页查询参数列表
   getParamsValue //更新参数值
 } from "@/api/server/xtsz/jcsjsz/ywqxcs.js";
 
-// 固定的类型与业务权限名称
-const typeOptions = [
-  { label: "全部类型", value: "" },
-  { label: "前处理", value: "前处理" },
-  // { label: "常规检验", value: "常规检验" },
-  // { label: "微生物检验", value: "微生物检验" },
-  { label: "全局", value: "全局" },
-  { label: "质控", value: "质控" },
-];
 const aaa = (val) => {
   console.log(val, "vallll");
 };
-const query = reactive({ keyword: "", paramType: "" });
+const query = reactive({ keyword: "", paramType: "前处理" });
 const tableRef = ref();
 const isEdit = ref(false);
+
+// 适用范围固定枚举：0-全部，其他选项允许自由组合
+const { fixedDicts } = useFixedDicts(["SysParamVisitTypeScopeEnum"]);
 
 const columns = [
   { prop: "paramCode", label: "编码", width: 100 },
@@ -72,6 +86,63 @@ const columns = [
   { prop: "visitType", label: "适用范围", minWidth: 220, showOverflowTooltip: true },
   { prop: "authStatus", label: "授权情况", minWidth: 200, showOverflowTooltip: false }
 ];
+
+/**
+ * 将接口返回的适用范围转换为多选组件使用的数组
+ * @param {string|Array} visitType - 逗号分隔的适用范围编码
+ * @returns {Array} 适用范围编码数组
+ */
+const normalizeVisitType = (visitType) => {
+  if (Array.isArray(visitType)) return visitType.map((item) => String(item));
+  if (!visitType) return [];
+  return String(visitType).split(",").filter((item) => item);
+};
+
+/**
+ * 将适用范围多选数组转换为接口保存格式
+ * @param {Array|string} visitType - 适用范围编码数组
+ * @returns {string} 逗号分隔的适用范围编码
+ */
+const serializeVisitType = (visitType) => normalizeVisitType(visitType).join(",");
+
+/**
+ * 进入编辑状态时初始化适用范围多选值
+ */
+const handleEdit = () => {
+  tableRef.value?.tableData?.forEach((row) => {
+    const visitTypes = normalizeVisitType(row.visitType);
+    row.visitType = visitTypes.includes("0") ? ["0"] : visitTypes;
+  });
+  isEdit.value = true;
+};
+
+/**
+ * 处理适用范围选择：选择全部后只保留全部
+ * @param {Object} row - 当前行
+ * @param {Array} value - 当前选中的适用范围编码
+ */
+const handleVisitTypeChange = (row, value) => {
+  const visitTypes = normalizeVisitType(value);
+  row.visitType = visitTypes.includes("0") ? ["0"] : visitTypes;
+};
+
+/**
+ * 判断适用范围选项是否禁用
+ * @param {Object} row - 当前行
+ * @param {string} value - 选项编码
+ * @returns {boolean} 是否禁用
+ */
+const isVisitTypeDisabled = (row, value) => value != "0" && normalizeVisitType(row.visitType).includes("0");
+
+/**
+ * 渲染浏览态适用范围文本
+ * @param {Object} row - 当前行
+ * @returns {string} 适用范围名称
+ */
+const renderVisitTypeLabel = (row) => normalizeVisitType(row.visitType)
+  .map((value) => fixedDicts.value.SysParamVisitTypeScopeEnum.find((option) => String(option.value) == value)?.name)
+  .filter((label) => label)
+  .join("、");
 
 /**
  * 将 valueDescription 字符串转换为选项数组
@@ -122,7 +193,7 @@ const getListApi = async (params) => {
   try {
     const res = await getParamsPage({
       keyword: params?.keyword || query.keyword,
-      paramType: params?.paramType || query.paramType,
+      paramType: "前处理",
       pageNum: params?.currentPage || 1,
       pageSize: params?.pageSize || 20
     });
@@ -156,7 +227,7 @@ const refreshTable = (reset = false) => {
   tableRef.value?.getList(
     {
       keyword: query.keyword,
-      paramType: query.paramType
+      paramType: "前处理"
     },
     reset
   );
@@ -167,7 +238,6 @@ const refreshTable = (reset = false) => {
  */
 const handleReset = () => {
   query.keyword = "";
-  query.paramType = "";
   refreshTable(true);
 };
 
@@ -181,7 +251,8 @@ const handleSave = async () => {
     const params = tableRef.value?.tableData.map((item) => {
       return {
         id: item.id,
-        paramValue: item.paramValue
+        paramValue: item.paramValue,
+        visitType: serializeVisitType(item.visitType)
       };
     });
     // 调用保存接口
