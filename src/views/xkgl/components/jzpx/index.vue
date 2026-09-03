@@ -56,48 +56,6 @@ const tabList = [
 const sampleList = ref([]);
 const selectedSampleId = ref("");
 
-// 将接口样本字段转换为当前卡片和详情区域使用的数据结构。
-const normalizeSample = (item) => {
-  const bloodType = `${item.aboType}型/${item.rhType == "+" ? "阳性" : "阴性"}`;
-  return {
-    id: item.id,
-    applyNo: item.applyNo,
-    urgent: item.isUrgent == 1,
-    bloodType,
-    patientName: item.patientName,
-    gender: item.genderName,
-    age: `${item.age}岁`,
-    productName: item.bloodName,
-    codeNo: item.barCode,
-    collectUser: item.sampleUser,
-    collectTime: item.sampleTime,
-    status: item.statusName,
-    statusCode: item.status,
-    patientInfo: {
-      title: item.bloodName,
-      applyTime: item.applyTime,
-      applyType: "",
-      applyDoctor: "",
-      transfusionPurpose: "",
-      diagnosis: "",
-      applyCreatedTime: item.applyTime,
-      patientName: item.patientName,
-      gender: item.genderName,
-      age: `${item.age}岁`,
-      bloodType,
-      antibody: "",
-      department: "",
-      ward: "",
-      hospitalNo: item.inpatientNo,
-      applyNo: item.applyNo,
-      codeNo: item.barCode,
-      bedNo: "",
-      collectUser: item.sampleUser,
-      collectTime: item.sampleTime
-    }
-  };
-};
-
 // 按当前日期、状态和关键字查询交叉配血样本列表。
 const loadSampleList = async () => {
   loading.value = true;
@@ -110,7 +68,7 @@ const loadSampleList = async () => {
       endTime: `${dateRange.value[1]} 23:59:59`,
       status: statusFilter.value
     });
-    sampleList.value = res.data.map(normalizeSample);
+    sampleList.value = res.data;
     selectedSampleId.value = sampleList.value[0]?.id || "";
   } finally {
     loading.value = false;
@@ -122,102 +80,74 @@ watch([dateRange, statusFilter], loadSampleList, { deep: true, immediate: true }
 
 // 当前选中样本驱动右侧头部详情展示。
 const currentSample = computed(
-  () => sampleList.value.find((item) => item.id == selectedSampleId.value) || sampleList.value[0] || { patientInfo: {} }
+  () => sampleList.value.find((item) => item.id == selectedSampleId.value) || sampleList.value[0] || { aboType: "", rhType: "" }
 );
 
 // 接口已完成日期、状态和关键字筛选，页面直接展示返回列表。
 const visibleSampleList = computed(() => sampleList.value);
 
-// 拆分血型字段，生成 ABO 和 RhD 两列展示值。
-const getBloodTypeParts = (bloodType) => {
-  const [abo = "", rhd = ""] = (bloodType || "").split("/");
-  return { abo, rhd };
+// 根据接口原始血型字段生成页面展示值。
+const getBloodTypeParts = (aboType, rhType) => {
+  return {
+    abo: aboType ? `${aboType}型` : "",
+    rhd: rhType == "+" ? "阳性" : rhType == "-" ? "阴性" : ""
+  };
 };
+
+// 将接口年龄格式化为页面展示文案。
+const getAgeText = (age) => (age ? `${age}岁` : "");
 
 // 头部患者卡分组字段，按设计稿的六列信息组织展示。
 const patientInfoGroupList = computed(() => {
-  const patientInfo = currentSample.value?.patientInfo || {};
+  const bloodType = getBloodTypeParts(currentSample.value.aboType, currentSample.value.rhType);
   return [
     [
-      { label: "血型", value: patientInfo.bloodType },
-      { label: "抗筛", value: patientInfo.antibody }
+      { label: "血型", value: `${bloodType.abo}/${bloodType.rhd}` },
+      { label: "抗筛", value: "" }
     ],
     [
-      { label: "科室", value: patientInfo.department },
-      { label: "病区", value: patientInfo.ward }
+      { label: "科室", value: "" },
+      { label: "病区", value: "" }
     ],
     [
-      { label: "住院号", value: patientInfo.hospitalNo },
-      { label: "申请单号", value: patientInfo.applyNo }
+      { label: "住院号", value: currentSample.value.inpatientNo },
+      { label: "申请单号", value: currentSample.value.applyNo }
     ],
     [
-      { label: "条码号", value: patientInfo.codeNo },
-      { label: "床号", value: patientInfo.bedNo }
+      { label: "条码号", value: currentSample.value.barCode },
+      { label: "床号", value: "" }
     ],
     [
-      { label: "采样人", value: patientInfo.collectUser },
-      { label: "采样时间", value: patientInfo.collectTime }
+      { label: "采样人", value: currentSample.value.sampleUser },
+      { label: "采样时间", value: currentSample.value.sampleTime }
     ]
   ];
 });
 
 // 右侧患者头卡血型拆分展示，阴性使用红色强调。
-const currentPatientBloodType = computed(() => getBloodTypeParts(currentSample.value?.patientInfo?.bloodType));
+const currentPatientBloodType = computed(() => getBloodTypeParts(currentSample.value.aboType, currentSample.value.rhType));
 
-// 列表视图表格数据单独映射，避免影响左侧卡片展示结构。
-const sampleTableData = computed(() =>
-  visibleSampleList.value.map((item, index) => {
-    const patientInfo = item.patientInfo || {};
-    const bloodTypeInfo = getBloodTypeParts(patientInfo.bloodType || item.bloodType);
+// 列表视图直接使用接口返回数据，仅格式化原始血型和年龄。
+const sampleTableData = computed(() => visibleSampleList.value);
 
-    return {
-      ...item,
-      serialNo: index + 1,
-      status: item.status,
-      patientName: item.patientName,
-      gender: item.gender,
-      age: item.age,
-      applyType: patientInfo.applyType,
-      productName: item.productName,
-      abo: bloodTypeInfo.abo,
-      rhd: bloodTypeInfo.rhd,
-      antibody: patientInfo.antibody,
-      applyTime: patientInfo.applyTime,
-      applyDoctor: patientInfo.applyDoctor,
-      applyDepartment: patientInfo.department,
-      codeNo: patientInfo.codeNo || item.codeNo,
-      collectUser: patientInfo.collectUser || item.collectUser,
-      collectTime: patientInfo.collectTime || item.collectTime,
-      hospitalNo: patientInfo.hospitalNo,
-      ward: patientInfo.ward,
-      bedNo: patientInfo.bedNo,
-      applyNo: patientInfo.applyNo || item.applyNo,
-      transfusionPurpose: patientInfo.transfusionPurpose,
-      diagnosis: patientInfo.diagnosis,
-      applyCreatedTime: patientInfo.applyCreatedTime
-    };
-  })
-);
-
-// 列表视图直接复用左侧样本数据，统一映射为表格列。
+// 列表视图直接使用接口字段，仅对原始字段做展示格式化。
 const sampleTableColumns = ref([
-  { prop: "serialNo", label: "序号", minWidth: 60 },
-  { prop: "status", label: "状态", minWidth: 90 },
+  { prop: "statusName", label: "状态", minWidth: 90 },
   { prop: "patientName", label: "姓名", minWidth: 160 },
-  { prop: "gender", label: "性别", minWidth: 70 },
-  { prop: "age", label: "年龄", minWidth: 90 },
+  { prop: "genderName", label: "性别", minWidth: 70 },
+  { prop: "age", label: "年龄", minWidth: 90, format: (row) => getAgeText(row.age) },
   { prop: "applyType", label: "申请类型", minWidth: 100 },
-  { prop: "productName", label: "血液品种", minWidth: 260 },
-  { prop: "abo", label: "ABO", minWidth: 80 },
-  { prop: "rhd", label: "RhD", minWidth: 80 },
+  { prop: "bloodName", label: "血液品种", minWidth: 260 },
+  { prop: "aboType", label: "ABO", minWidth: 80, format: (row) => getBloodTypeParts(row.aboType, row.rhType).abo },
+  { prop: "rhType", label: "RhD", minWidth: 80, format: (row) => getBloodTypeParts(row.aboType, row.rhType).rhd },
   { prop: "antibody", label: "抗筛", minWidth: 80 },
   { prop: "applyTime", label: "拟用血时间", minWidth: 170 },
   { prop: "applyDoctor", label: "申请医生", minWidth: 100 },
   { prop: "applyDepartment", label: "申请科室", minWidth: 140 },
-  { prop: "codeNo", label: "条码号", minWidth: 120 },
-  { prop: "collectUser", label: "采样人", minWidth: 90 },
-  { prop: "collectTime", label: "采样时间", minWidth: 170 },
-  { prop: "hospitalNo", label: "住院号", minWidth: 150 },
+  { prop: "barCode", label: "条码号", minWidth: 120 },
+  { prop: "sampleUser", label: "采样人", minWidth: 90 },
+  { prop: "sampleTime", label: "采样时间", minWidth: 170 },
+  { prop: "inpatientNo", label: "住院号", minWidth: 150 },
   { prop: "ward", label: "病区", minWidth: 150 },
   { prop: "bedNo", label: "床号", minWidth: 80 },
   { prop: "applyNo", label: "申请单号", minWidth: 180 },
@@ -229,7 +159,7 @@ const sampleTableColumns = ref([
 // 当前页签统一通过 component 动态组件渲染。
 const currentTabComponent = computed(() => tabList.find((item) => item.value == activeTab.value)?.component || JzpxReviewAboTab);
 
-// 切换左侧卡片，右侧头卡同步切换 mock 数据。
+// 切换左侧卡片，右侧头卡同步切换接口数据。
 const handleSelectSample = (id) => {
   selectedSampleId.value = id;
 };
@@ -332,38 +262,38 @@ const getSampleTableRowStyle = ({ row }) => {
           <div class="card-top">
             <div class="apply-no">申请单号:{{ item.applyNo }}</div>
             <div class="card-tag-group">
-              <span v-if="item.urgent" class="status-pill danger">紧急</span>
-              <span class="status-pill" :class="getStatusClass(item.status)">{{ item.status }}</span>
+              <span v-if="item.isUrgent == 1" class="status-pill danger">紧急</span>
+              <span class="status-pill" :class="getStatusClass(item.statusName)">{{ item.statusName }}</span>
             </div>
           </div>
 
           <div class="card-patient-row">
             <div class="patient-left">
               <div class="patient-name">{{ item.patientName }}</div>
-              <div class="patient-meta">{{ item.gender }} | {{ item.age }}</div>
+              <div class="patient-meta">{{ item.genderName }} | {{ getAgeText(item.age) }}</div>
             </div>
             <div class="blood-type">
-              <span>{{ getBloodTypeParts(item.bloodType).abo }}/</span>
-              <span :class="{ 'blood-rhd-danger': getBloodTypeParts(item.bloodType).rhd == '阴性' }">
-                {{ getBloodTypeParts(item.bloodType).rhd }}
+              <span>{{ getBloodTypeParts(item.aboType, item.rhType).abo }}/</span>
+              <span :class="{ 'blood-rhd-danger': getBloodTypeParts(item.aboType, item.rhType).rhd == '阴性' }">
+                {{ getBloodTypeParts(item.aboType, item.rhType).rhd }}
               </span>
             </div>
           </div>
 
-          <div class="card-product">{{ item.productName }}</div>
+          <div class="card-product">{{ item.bloodName }}</div>
 
           <div class="card-footer">
             <div class="footer-item">
               <span class="footer-label">条码号</span>
-              <span>{{ item.codeNo }}</span>
+              <span>{{ item.barCode }}</span>
             </div>
             <div class="footer-item p-0 pl-3">
               <span class="footer-label">采样人</span>
-              <span>{{ item.collectUser }}</span>
+              <span>{{ item.sampleUser }}</span>
             </div>
             <div class="footer-item is-time">
               <span class="footer-label">采样时间</span>
-              <span>{{ item.collectTime }}</span>
+              <span>{{ item.sampleTime }}</span>
             </div>
           </div>
         </div>
@@ -375,7 +305,7 @@ const getSampleTableRowStyle = ({ row }) => {
           :columns="sampleTableColumns"
           :data="sampleTableData"
           :pagination-is-show="false"
-          :index-type="false"
+          :index-type="true"
           :border="false"
           row-key="id"
           :row-style="getSampleTableRowStyle"
@@ -387,9 +317,9 @@ const getSampleTableRowStyle = ({ row }) => {
     <section class="detail-panel">
       <div class="patient-card">
         <div class="patient-card-head">
-          <div class="patient-title">{{ currentSample.patientInfo.title }}</div>
+          <div class="patient-title">{{ currentSample.bloodName }}</div>
           <div class="patient-head-right">
-            <div class="apply-time">拟用血时间:{{ currentSample.patientInfo.applyTime }}</div>
+            <div class="apply-time">拟用血时间:{{ currentSample.applyTime }}</div>
           </div>
           <el-button type="primary" class="apply-view-button">查看申请</el-button>
         </div>
@@ -400,11 +330,11 @@ const getSampleTableRowStyle = ({ row }) => {
           <div class="patient-base">
             <el-avatar :size="56" class="patient-avatar" :icon="UserFilled" />
             <div class="patient-main-info">
-              <div class="patient-name-line">{{ currentSample.patientInfo.patientName }}</div>
+              <div class="patient-name-line">{{ currentSample.patientName }}</div>
               <div class="patient-demography">
-                <span>{{ currentSample.patientInfo.gender }}</span>
+                <span>{{ currentSample.genderName }}</span>
                 <span class="demography-divider"></span>
-                <span>{{ currentSample.patientInfo.age }}</span>
+                <span>{{ getAgeText(currentSample.age) }}</span>
               </div>
             </div>
           </div>
