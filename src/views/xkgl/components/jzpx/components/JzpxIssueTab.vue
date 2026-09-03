@@ -8,24 +8,24 @@ const props = defineProps({
 });
 const tableRef = ref();
 const issueColumns = [
-  { prop: "bagCode", label: "血袋号", minWidth: 120 },
-  { prop: "productCode", label: "产品码", minWidth: 100 },
-  { prop: "aboBloodTypeName", label: "ABO", minWidth: 80, align: "center" },
-  { prop: "rhdBloodTypeName", label: "RhD", minWidth: 80, align: "center" },
-  { prop: "bloodVolume", label: "血量", minWidth: 80 },
-  { prop: "unit", label: "单位", minWidth: 80 },
-  { prop: "crossMethod", label: "交叉方法", minWidth: 200 },
-  { prop: "majorSideResult", label: "主侧结果", minWidth: 100 },
-  { prop: "minorSideResult", label: "次侧结果", minWidth: 100 },
-  { prop: "crossResult", label: "配血结果", minWidth: 100 },
-  { prop: "crossMatchOperatorName", label: "配血人", minWidth: 90 },
-  { prop: "crossMatchTime", label: "配血时间", minWidth: 120 },
-  { prop: "auditOperatorName", label: "审核人", minWidth: 90 },
-  { prop: "auditTime", label: "审核时间", minWidth: 120 },
-  { prop: "outOperatorName", label: "出库人", minWidth: 90 },
-  { prop: "outTime", label: "出库时间", minWidth: 120 },
-  { prop: "issueOperatorName", label: "发血人", minWidth: 90 },
-  { prop: "issueTime", label: "发血时间", minWidth: 120 }
+  { prop: "bagCode", label: "血袋号", minWidth: 130 },
+  { prop: "productCode", label: "产品码", minWidth: 110 },
+  { prop: "aboBloodTypeName", label: "ABO", minWidth: 70, align: "center" },
+  { prop: "rhdBloodTypeName", label: "RhD", minWidth: 70, align: "center" },
+  { prop: "bloodVolume", label: "血量", minWidth: 70 },
+  { prop: "unit", label: "单位", minWidth: 60 },
+  { prop: "crossMethod", label: "交叉方法", minWidth: 230 },
+  { prop: "majorSideResult", label: "主侧结果", minWidth: 120 },
+  { prop: "minorSideResult", label: "次侧结果", minWidth: 120 },
+  { prop: "crossResult", label: "配血结果", minWidth: 90 },
+  { prop: "crossMatchOperatorName", label: "配血人", minWidth: 110 },
+  { prop: "crossMatchTime", label: "配血时间", minWidth: 160 },
+  { prop: "auditOperatorName", label: "审核人", minWidth: 110 },
+  { prop: "auditTime", label: "审核时间", minWidth: 160 },
+  { prop: "outOperatorName", label: "出库人", minWidth: 110 },
+  { prop: "outTime", label: "出库时间", minWidth: 160 },
+  { prop: "issueOperatorName", label: "发血人", minWidth: 110 },
+  { prop: "issueTime", label: "发血时间", minWidth: 160 }
 ];
 
 // 提供给 ShowTable 的发血记录查询接口。
