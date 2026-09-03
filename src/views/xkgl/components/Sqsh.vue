@@ -33,6 +33,7 @@
               placeholder="全部"
               clearable
               style="width: 100px"
+              @change="handleSearch"
             >
               <el-option label="全部" value="" />
               <el-option label="待审核" value="0" />
@@ -53,6 +54,7 @@
               value-format="YYYY/MM/DD"
               style="width: 250px"
               :default-value="defaultDateRange"
+              @change="handleSearch"
             />
           </el-form-item>
 
@@ -802,7 +804,7 @@ const handleAuditPass = async () => {
     await ElMessageBox.confirm(
       `确定要通过选中的 ${multipleSelection.value.length} 条申请吗？`,
       '审核通过',
-      { type: 'warning' }
+      { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' }
     )
     for (const row of multipleSelection.value) {
       await auditBloodApply({ id: row.id })
@@ -822,7 +824,7 @@ const handleAuditReject = async () => {
     await ElMessageBox.confirm(
       `确定要驳回选中的 ${multipleSelection.value.length} 条申请吗？`,
       '申请驳回',
-      { type: 'error' }
+      { type: 'error', confirmButtonText: '确定', cancelButtonText: '取消' }
     )
     for (const row of multipleSelection.value) {
       await rejectBloodApply({ id: row.id, rejectReason: row.rejectReason || '' })
@@ -842,7 +844,7 @@ const handleCancelAudit = async () => {
     await ElMessageBox.confirm(
       `确定要取消选中的 ${multipleSelection.value.length} 条申请的审核吗？`,
       '取消审核',
-      { type: 'warning' }
+      { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' }
     )
     for (const row of multipleSelection.value) {
       await cancelBloodApply(row.id)
