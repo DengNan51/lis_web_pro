@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import { UserFilled } from "@element-plus/icons-vue";
 import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
-import { getCrossMatchingSampleList } from "@/api/server/xkgl/bloodCrossMatching";
+import { getCrossMatchingApplyDetail, getCrossMatchingSampleList } from "@/api/server/xkgl/bloodCrossMatching";
 import JzpxChargeTab from "./components/JzpxChargeTab.vue";
 import JzpxBloodBagSection from "./components/JzpxBloodBagSection.vue";
 import JzpxCheckTab from "./components/JzpxCheckTab.vue";
@@ -19,6 +19,7 @@ const statusFilter = ref("");
 const keyword = ref("");
 const dateRange = ref([dayjs().subtract(1, "week").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")]);
 const loading = ref(false);
+const applyDetailLoading = ref(false);
 
 const statusOptions = [
   { label: "全部", value: "" },
@@ -55,6 +56,18 @@ const tabList = [
 
 const sampleList = ref([]);
 const selectedSampleId = ref("");
+const applyDetail = ref({});
+
+// 根据申请单 id 查询右侧患者信息卡详情。
+const loadApplyDetail = async (id) => {
+  applyDetailLoading.value = true;
+  try {
+    const res = await getCrossMatchingApplyDetail({ id });
+    applyDetail.value = res.data;
+  } finally {
+    applyDetailLoading.value = false;
+  }
+};
 
 // 按当前日期、状态和关键字查询交叉配血样本列表。
 const loadSampleList = async () => {
@@ -70,6 +83,8 @@ const loadSampleList = async () => {
     });
     sampleList.value = res.data;
     selectedSampleId.value = sampleList.value[0]?.id || "";
+    applyDetail.value = {};
+    if (selectedSampleId.value) await loadApplyDetail(selectedSampleId.value);
   } finally {
     loading.value = false;
   }
@@ -77,11 +92,6 @@ const loadSampleList = async () => {
 
 // 日期或状态变化后重新加载样本列表，关键字通过回车主动查询。
 watch([dateRange, statusFilter], loadSampleList, { deep: true, immediate: true });
-
-// 当前选中样本驱动右侧头部详情展示。
-const currentSample = computed(
-  () => sampleList.value.find((item) => item.id == selectedSampleId.value) || sampleList.value[0] || { aboType: "", rhType: "" }
-);
 
 // 接口已完成日期、状态和关键字筛选，页面直接展示返回列表。
 const visibleSampleList = computed(() => sampleList.value);
@@ -99,33 +109,29 @@ const getAgeText = (age) => (age ? `${age}岁` : "");
 
 // 头部患者卡分组字段，按设计稿的六列信息组织展示。
 const patientInfoGroupList = computed(() => {
-  const bloodType = getBloodTypeParts(currentSample.value.aboType, currentSample.value.rhType);
   return [
     [
-      { label: "血型", value: `${bloodType.abo}/${bloodType.rhd}` },
+      { label: "血型", value: applyDetail.value.bloodType },
       { label: "抗筛", value: "" }
     ],
     [
-      { label: "科室", value: "" },
-      { label: "病区", value: "" }
+      { label: "科室", value: applyDetail.value.applyDeptName },
+      { label: "病区", value: applyDetail.value.wardName }
     ],
     [
-      { label: "住院号", value: currentSample.value.inpatientNo },
-      { label: "申请单号", value: currentSample.value.applyNo }
+      { label: "住院号", value: applyDetail.value.inpatientNo },
+      { label: "申请单号", value: applyDetail.value.applyNo }
     ],
     [
-      { label: "条码号", value: currentSample.value.barCode },
-      { label: "床号", value: "" }
+      { label: "条码号", value: applyDetail.value.barCode },
+      { label: "床号", value: applyDetail.value.bedNo }
     ],
     [
-      { label: "采样人", value: currentSample.value.sampleUser },
-      { label: "采样时间", value: currentSample.value.sampleTime }
+      { label: "采样人", value: applyDetail.value.sampleUser },
+      { label: "采样时间", value: applyDetail.value.sampleTime }
     ]
   ];
 });
-
-// 右侧患者头卡血型拆分展示，阴性使用红色强调。
-const currentPatientBloodType = computed(() => getBloodTypeParts(currentSample.value.aboType, currentSample.value.rhType));
 
 // 列表视图直接使用接口返回数据，仅格式化原始血型和年龄。
 const sampleTableData = computed(() => visibleSampleList.value);
@@ -160,8 +166,10 @@ const sampleTableColumns = ref([
 const currentTabComponent = computed(() => tabList.find((item) => item.value == activeTab.value)?.component || JzpxReviewAboTab);
 
 // 切换左侧卡片，右侧头卡同步切换接口数据。
-const handleSelectSample = (id) => {
+const handleSelectSample = async (id) => {
   selectedSampleId.value = id;
+  applyDetail.value = {};
+  await loadApplyDetail(id);
 };
 
 // 表格视图点击行时，沿用当前样本切换逻辑驱动右侧详情。
@@ -317,11 +325,11 @@ const getSampleTableRowStyle = ({ row }) => {
     </aside>
 
     <section class="detail-panel">
-      <div class="patient-card">
+      <div v-loading="applyDetailLoading" class="patient-card">
         <div class="patient-card-head">
-          <div class="patient-title">{{ currentSample.bloodName }}</div>
+          <div class="patient-title">{{ applyDetail.bloodName }}</div>
           <div class="patient-head-right">
-            <div class="apply-time">拟用血时间:{{ currentSample.applyTime }}</div>
+            <div class="apply-time">拟用血时间:{{ applyDetail.applyTime }}</div>
           </div>
           <el-button type="primary" class="apply-view-button">查看申请</el-button>
         </div>
@@ -332,11 +340,11 @@ const getSampleTableRowStyle = ({ row }) => {
           <div class="patient-base">
             <el-avatar :size="56" class="patient-avatar" :icon="UserFilled" />
             <div class="patient-main-info">
-              <div class="patient-name-line">{{ currentSample.patientName }}</div>
+              <div class="patient-name-line">{{ applyDetail.patientName }}</div>
               <div class="patient-demography">
-                <span>{{ currentSample.genderName }}</span>
+                <span>{{ applyDetail.genderName }}</span>
                 <span class="demography-divider"></span>
-                <span>{{ getAgeText(currentSample.age) }}</span>
+                <span>{{ getAgeText(applyDetail.age) }}</span>
               </div>
             </div>
           </div>
@@ -345,13 +353,7 @@ const getSampleTableRowStyle = ({ row }) => {
             <div v-for="(group, groupIndex) in patientInfoGroupList" :key="groupIndex" class="info-group">
               <div v-for="item in group" :key="item.label" class="info-item">
                 <span class="info-label">{{ item.label }}：</span>
-                <template v-if="item.label == '血型'">
-                  <span>{{ currentPatientBloodType.abo }}/</span>
-                  <span>{{ currentPatientBloodType.rhd }}</span>
-                </template>
-                <template v-else>
-                  <span class="info-value">{{ item.value }}</span>
-                </template>
+                <span class="info-value">{{ item.value }}</span>
               </div>
             </div>
           </div>
