@@ -252,13 +252,15 @@ const getSampleTableRowStyle = ({ row }) => {
       </div>
 
       <div v-if="cardView == 'grid'" class="sample-list">
-        <div
-          v-for="item in visibleSampleList"
-          :key="item.id"
-          class="sample-card"
-          :class="{ 'is-active': item.id == selectedSampleId }"
-          @click="handleSelectSample(item.id)"
-        >
+        <el-empty v-if="visibleSampleList.length == 0" description="暂无数据" />
+        <template v-else>
+          <div
+            v-for="item in visibleSampleList"
+            :key="item.id"
+            class="sample-card"
+            :class="{ 'is-active': item.id == selectedSampleId }"
+            @click="handleSelectSample(item.id)"
+          >
           <div class="card-top">
             <div class="apply-no">申请单号:{{ item.applyNo }}</div>
             <div class="card-tag-group">
@@ -296,7 +298,8 @@ const getSampleTableRowStyle = ({ row }) => {
               <span>{{ item.sampleTime }}</span>
             </div>
           </div>
-        </div>
+          </div>
+        </template>
       </div>
 
       <div v-else class="sample-list sample-table-wrap">
