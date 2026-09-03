@@ -640,9 +640,9 @@ const handleCancelAcceptItem = async (itemIds) => {
       reportId: props.sampleData?.id,
       itemIds
     });
-    if (res.code == 0) {
+    if (res.code == 0 || res.code == 200) {
       ElMessage.success("选中项目取消核收成功");
-      tableRef.value?.getList({}, true);
+      await tableRef.value?.getList({}, true);
       emitter.emit("onRefreshLeftTable");
     }
   } catch (error) {
