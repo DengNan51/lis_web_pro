@@ -22,7 +22,8 @@
       }else{
          console.log('222')
         ElMessage({
-          message: route.path+'没有路由权限请检查',
+          // message: route.path+'没有路由权限请检查',
+          message: '用户无权限',
           type: 'success',
         })
         router.push({path:'/'})
