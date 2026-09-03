@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import { UserFilled } from "@element-plus/icons-vue";
+import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
 import JzpxChargeTab from "./components/JzpxChargeTab.vue";
 import JzpxBloodBagSection from "./components/JzpxBloodBagSection.vue";
@@ -16,6 +17,20 @@ const weekFilter = ref("近一周");
 const statusFilter = ref("全部");
 const keyword = ref("");
 const dateRange = ref(["2025-09-09", "2025-09-16"]);
+
+// 根据快捷时间筛选项计算日期范围，自定义时保留手动选择的日期。
+const handleWeekFilterChange = () => {
+  if (weekFilter.value == "自定义") return;
+
+  const endDate = dayjs();
+  const startDate = {
+    近一周: endDate.subtract(1, "week"),
+    近一月: endDate.subtract(1, "month"),
+    近半年: endDate.subtract(6, "month")
+  }[weekFilter.value];
+
+  dateRange.value = [startDate.format("YYYY-MM-DD"), endDate.format("YYYY-MM-DD")];
+};
 
 const tabList = [
   { label: "复检结果(ABO)", value: "abo", component: JzpxReviewAboTab },
@@ -383,7 +398,7 @@ const getSampleTableRowStyle = ({ row }) => {
       </div>
 
       <div class="sample-filter-bar">
-        <el-select v-model="weekFilter" class="filter-select" popper-class="jzpx-week-filter-popper">
+        <el-select v-model="weekFilter" class="filter-select" popper-class="jzpx-week-filter-popper" @change="handleWeekFilterChange">
           <el-option label="近一周" value="近一周" />
           <el-option label="近一月" value="近一月" />
           <el-option label="近半年" value="近半年" />
@@ -398,6 +413,11 @@ const getSampleTableRowStyle = ({ row }) => {
           end-placeholder="结束日期"
           format="YYYY-MM-DD"
           value-format="YYYY-MM-DD"
+          @change="
+            () => {
+              weekFilter = '自定义';
+            }
+          "
         />
       </div>
 
@@ -413,7 +433,13 @@ const getSampleTableRowStyle = ({ row }) => {
       </div>
 
       <div v-if="cardView == 'grid'" class="sample-list">
-        <div v-for="item in visibleSampleList" :key="item.id" class="sample-card" :class="{ 'is-active': item.id == selectedSampleId }" @click="handleSelectSample(item.id)">
+        <div
+          v-for="item in visibleSampleList"
+          :key="item.id"
+          class="sample-card"
+          :class="{ 'is-active': item.id == selectedSampleId }"
+          @click="handleSelectSample(item.id)"
+        >
           <div class="card-top">
             <div class="apply-no">申请单号:{{ item.applyNo }}</div>
             <div class="card-tag-group">
@@ -429,7 +455,9 @@ const getSampleTableRowStyle = ({ row }) => {
             </div>
             <div class="blood-type">
               <span>{{ getBloodTypeParts(item.bloodType).abo }}/</span>
-              <span :class="{ 'blood-rhd-danger': getBloodTypeParts(item.bloodType).rhd == '阴性' }">{{ getBloodTypeParts(item.bloodType).rhd }}</span>
+              <span :class="{ 'blood-rhd-danger': getBloodTypeParts(item.bloodType).rhd == '阴性' }">
+                {{ getBloodTypeParts(item.bloodType).rhd }}
+              </span>
             </div>
           </div>
 
