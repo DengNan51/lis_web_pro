@@ -60,7 +60,8 @@ const props = defineProps({
   autoLoad: { type: Boolean, default: true },
   showToolbar: { type: Boolean, default: true },
   enableDownload: { type: Boolean, default: true },
-  initialZoom: { type: Number, default: 1 }
+  initialZoom: { type: Number, default: 1 },
+  headless: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['ready', 'error', 'download', 'template-loaded', 'data-loaded'])
@@ -121,6 +122,13 @@ const initViewer = async (skipLoad = false, zoomLevel = 1) => {
     }
     
     if (!template.value) throw new Error('未加载模板')
+
+    // 模板直渲打印只需要完成模板和数据准备，不创建浏览器端 Viewer，
+    // 避免条码等插件在 Canvas 中生成图片 Data URL。
+    if (props.headless) {
+      emit('ready')
+      return
+    }
     
     const font = await getFontsData()
     const plugins = getPlugins()

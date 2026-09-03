@@ -11,6 +11,7 @@
       :custom-inputs="config.customInputs"
       :special-inputs="config.specialInputs"
       :query-params="config.queryParams"
+      :headless="config.headless"
       :auto-load="true"
       :show-toolbar="true"
       :enable-download="true"
