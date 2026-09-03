@@ -79,9 +79,6 @@
     <!-- 模板打印弹窗 -->
     <DialogTemplatePrint ref="templatePrintRef" />
 
-    <!-- 图片打印组件 -->
-    <ImagePrint ref="imagePrintRef" />
-
     <!-- PDF 预览弹窗 -->
     <PdfPreviewDialog ref="pdfPreviewRef" @print-success="handlePdfPrintSuccess" />
 
@@ -102,7 +99,6 @@ import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import { canAccessGeneratedReport, hasCanGenerateReportFlag, validateReportPrintRows } from "./utils/reportGeneration.js";
 import { pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
-import { resolvePrintableReportUrl } from "./utils/printPreviewReport.js";
 import { regenerateReports } from "./utils/regenerateReportFlow.js";
 import WebSocketClient from "@/utils/ws.js";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
@@ -112,7 +108,6 @@ import RightCopm from "./components/RightComp/RightCopm.vue";
 import AddRightComp from "./components/RightComp/AddRightComp.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
-import ImagePrint from "@/components/ImagePrint/index.vue";
 import PdfPreviewDialog from "@/components/PdfPreviewDialog/index.vue";
 import Dialog_zjsh_ljz from "./components/leftDialog/Dialog_zjsh_ljz.vue";
 import Dialog_zjsh_wsw from "./components/leftDialog/Dialog_zjsh_wsw.vue";
@@ -139,10 +134,8 @@ import {
   getGroupSystemCodesApi //获取参数
 } from "@/api/server/ybjy/ybjy_right_ljz";
 import {
-  generateLandscapePrint,
   getLabReportSimpleList,
   getPrintConfigApi,
-  recordPrint,
   regenerateReport,
   renderPdf,
   reportPassInHIS
@@ -239,7 +232,6 @@ let ws = null;
 const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 
 // 图片打印组件引用
-const imagePrintRef = ref(null);
 const pdfPreviewRef = ref(null); // PDF 预览弹窗引用
 
 // 动态弹框配置
@@ -1540,28 +1532,6 @@ const openReadonlyReportTemplatePreview = async (sampleData) => {
   });
 };
 
-const openReportPdfPreview = async (sampleData, reportUrl, showPrintBtn) => {
-  let previewUrl = reportUrl;
-
-  if (showPrintBtn) {
-    const printReport = await resolvePrintableReportUrl(sampleData, {
-      generateLandscapePrint
-    });
-    previewUrl = printReport.printReportUrl;
-
-    if (leftClickSampleData.value?.id == sampleData?.id) {
-      leftClickSampleData.value.printReportUrl = printReport.printReportUrl;
-      if (printReport.reportUrl) {
-        leftClickSampleData.value.reportUrl = printReport.reportUrl;
-      }
-    }
-  }
-
-  await imagePrintRef.value?.printPdf([previewUrl], "报告预览", {
-    showPrintBtn
-  });
-};
-
 const handlePrintPreview = async () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
@@ -1609,15 +1579,13 @@ const handleReportPrint = async () => {
   }
 
   try {
-    if (typeof imagePrintRef.value?.printPdfByService !== "function") {
+    if (typeof pdfPreviewRef.value?.printPdfByService !== "function") {
       throw new Error("打印组件未初始化");
     }
 
-    const printResult = await imagePrintRef.value.printPdfByService(printValidation.printReportUrls);
-    if (printResult) {
-      await recordPrint(selectedRows.map((row) => row.id));
-      await refreshLeftAndKeepCurrentRow();
-    }
+    await pdfPreviewRef.value.printPdfByService(printValidation.printReportUrls, {
+      reportIds: selectedRows.map((row) => row.id)
+    });
   } catch (error) {
     console.error("报告打印失败:", error);
     ElMessage.error(error?.message || "报告打印失败");

@@ -170,6 +170,7 @@ import {
   //项目处理
   ybjy_ty_xmcl_itemRecheck, //选中项目复查
   ybjy_ty_xmcl_itemRecheckUndo, //选中项目取消复查
+  ybjy_ty_xmcl_cancelAcceptItem, //选中项目取消核收
   ybjy_ty_xmcl_sampleRecheck, //整单复查
   ybjy_ty_xmcl_sampleRecheckUndo, //整单取消复查
   ybjy_ty_xmcl_bothRecheck, //整单双向重发
@@ -236,6 +237,7 @@ const projectHandleItems = computed(() => {
     { label: "危急值处理", onClick: () => handleWjzcl() },
     { label: "选中项目复查", onClick: () => handleAction("选中项目复查") },
     { label: "选中项目取消复查", onClick: () => handleAction("选中项目取消复查") },
+    { label: "选中项目取消核收", onClick: () => handleAction("选中项目取消核收") },
     { label: "整单复查", onClick: () => handleAction("整单复查") },
     { label: "整单取消复查", onClick: () => handleAction("整单取消复查") },
     { label: "整单双向重发", onClick: () => handleAction("整单双向重发") },
@@ -539,6 +541,13 @@ const handleAction = (action) => {
       }
       handleItemRecheckUndo(selectedRows.map((row) => row.id));
       break;
+    case "选中项目取消核收":
+      if (selectedRows.length == 0) {
+        ElMessage.warning("请先选择要取消核收的项目");
+        return;
+      }
+      handleCancelAcceptItem(selectedRows.map((row) => row.id));
+      break;
     case "整单复查":
       handleSampleRecheck(props.sampleData?.id);
       break;
@@ -614,6 +623,34 @@ const handleItemRecheckUndo = async (ids) => {
       return;
     }
     console.error("取消复查失败:", error);
+  }
+};
+
+// 选中项目取消核收
+const handleCancelAcceptItem = async (itemIds) => {
+  try {
+    // 二次确认
+    await ElMessageBox.confirm("是否将选择项目取消核收？取消后，项目将返回未核收状态", "选中项目取消核收", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
+
+    const res = await ybjy_ty_xmcl_cancelAcceptItem({
+      reportId: props.sampleData?.id,
+      itemIds
+    });
+    if (res.code == 0 || res.code == 200) {
+      ElMessage.success("选中项目取消核收成功");
+      await tableRef.value?.getList({}, true);
+      emitter.emit("onRefreshLeftTable");
+    }
+  } catch (error) {
+    if (error == "cancel") {
+      // 用户取消操作
+      return;
+    }
+    console.error("选中项目取消核收失败:", error);
   }
 };
 

@@ -69,6 +69,7 @@ const columns = [
   { prop: "paramCode", label: "编码", width: 100 },
   { prop: "paramType", label: "类型", minWidth: 100 },
   { prop: "paramName", label: "业务权限名称", minWidth: 220, showOverflowTooltip: true },
+  { prop: "visitType", label: "适用范围", minWidth: 220, showOverflowTooltip: true },
   { prop: "authStatus", label: "授权情况", minWidth: 200, showOverflowTooltip: false }
 ];
 
