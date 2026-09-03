@@ -77,11 +77,15 @@
         <el-table-column prop="componentCode" label="产品码" min-width="110" />
         <el-table-column prop="bloodProduct" label="血液名称" min-width="180" show-overflow-tooltip />
         <el-table-column prop="bloodVolume" label="血量" min-width="72" align="center" />
-        <el-table-column prop="bloodUnit" label="单位" min-width="72" align="center" />
-        <el-table-column prop="aboBloodType" label="ABO" min-width="80" align="center" />
+        <el-table-column prop="bloodUnit" label="单位" min-width="72" align="center">
+          <template #default="{ row }">{{ getBloodUnitName(row) }}</template>
+        </el-table-column>
+        <el-table-column prop="aboBloodType" label="ABO" min-width="80" align="center">
+          <template #default="{ row }">{{ getAboBloodTypeName(row) }}</template>
+        </el-table-column>
         <el-table-column prop="rhdBloodType" label="RhD" min-width="80" align="center">
           <template #default="{ row }">
-            <span :class="{ 'is-negative': row.rhdBloodType == '阴性' }">{{ row.rhdBloodType }}</span>
+            <span :class="{ 'is-negative': getRhdBloodTypeName(row) == '阴性' }">{{ getRhdBloodTypeName(row) }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="price" label="价格" min-width="90" align="right" />
@@ -119,6 +123,7 @@ import { Refresh, Search } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import dayjs from "dayjs";
 import { basic_baseOrg_getOptionByJobNo } from "@/api/api";
+import { useDicts } from "@/hooks/useDicts";
 import CustomForm from "@/components/CustomForm/index.vue";
 import {
   confirmBloodTransferOut,
@@ -149,6 +154,16 @@ const formRef = ref();
 const dialogVisible = ref(false);
 const editingOrderId = ref();
 const dialogForm = ref({});
+const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_product_unit"]);
+
+// 根据字典编码获取血袋明细展示名称。
+const getDictName = (dict, value) => dict?.find((item) => item.value == value)?.name;
+// 转换血量单位编码为列表展示名称。
+const getBloodUnitName = (row) => getDictName(dicts.value.blood_product_unit, row.bloodUnit);
+// 转换 ABO 血型编码为列表展示名称。
+const getAboBloodTypeName = (row) => getDictName(dicts.value.blood_abo_type, row.aboBloodType);
+// 转换 RhD 血型编码为列表展示名称。
+const getRhdBloodTypeName = (row) => getDictName(dicts.value.blood_rhd_type, row.rhdBloodType);
 
 // 将日期筛选转换为接口要求的完整时间范围。
 const getDateRangeParams = () => ({

@@ -5,9 +5,11 @@ import { ArrowDown, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
 import {
+  auditCrossMatching,
   confirmCrossMatching,
   confirmForceCrossMatching,
   getCrossMatchingList,
+  outCrossMatching,
   saveCrossMatching
 } from "@/api/server/xkgl/bloodCrossMatching";
 import { useDicts } from "@/hooks/useDicts";
@@ -294,6 +296,26 @@ const handleConfirmMatch = async () => {
   ElMessage.success("确认配血成功");
 };
 
+// 审核选中的交叉配血记录。
+const handleAuditMatch = async () => {
+  if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要审核的血袋");
+
+  await auditCrossMatching({ ids: selectedBloodBagRows.value.map((row) => row.id) });
+  await loadBloodBagRows();
+  emits("sample-updated");
+  ElMessage.success("审核成功");
+};
+
+// 将选中的交叉配血记录出库。
+const handleOutMatch = async () => {
+  if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要出库的血袋");
+
+  await outCrossMatching({ ids: selectedBloodBagRows.value.map((row) => row.id) });
+  await loadBloodBagRows();
+  emits("sample-updated");
+  ElMessage.success("出库成功");
+};
+
 // 打开出库并发血弹窗时，默认回填当前登录用户和当前时间。
 const handleOpenIssueDialog = () => {
   currentUser.value = getCurrentUser();
@@ -372,8 +394,8 @@ onBeforeUnmount(() => {
         <el-button size="small" class="danger-button">删除</el-button>
         <span class="toolbar-divider"></span>
         <el-button size="small" type="primary" @click="handleConfirmMatch">确认配血</el-button>
-        <el-button size="small" type="primary">审核</el-button>
-        <el-button size="small" type="primary">出库</el-button>
+        <el-button size="small" type="primary" @click="handleAuditMatch">审核</el-button>
+        <el-button size="small" type="primary" @click="handleOutMatch">出库</el-button>
         <el-button size="small" type="primary" @click="handleOpenIssueDialog">发血</el-button>
         <el-dropdown trigger="click" @command="handleMoreCommand">
           <el-button size="small" class="more-button">

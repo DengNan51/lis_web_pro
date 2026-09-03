@@ -186,7 +186,7 @@ const bagColumns = [
   { prop: "bloodVolume", label: "血量", minWidth: 72, align: "center" },
   { prop: "bloodUnit", label: "单位", minWidth: 72, align: "center", format: getBloodUnitName },
   { prop: "aboBloodType", label: "ABO", minWidth: 80, align: "center", format: getAboBloodTypeName },
-  { prop: "rhdBloodType", label: "RhD", minWidth: 80, align: "center" },
+  { prop: "rhdBloodType", label: "RhD", minWidth: 80, align: "center", format: getRhdBloodTypeName },
   { prop: "price", label: "价格", minWidth: 90, align: "right" },
   { prop: "expiryTime", label: "失效时间", minWidth: 160 },
   { prop: "preparationTime", label: "制备时间", minWidth: 160 },

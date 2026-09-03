@@ -19,7 +19,9 @@
         <template #bloodVolume>
           <div class="volume-control">
             <el-input v-model="form.bloodVolume" placeholder="请输入" disabled />
-            <el-input v-model="form.bloodUnit" class="volume-unit" aria-label="血量单位" disabled />
+            <el-select v-model="form.bloodUnit" class="volume-unit" aria-label="血量单位" disabled>
+              <el-option v-for="item in unitOptions" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
           </div>
         </template>
       </CustomForm>
@@ -58,10 +60,14 @@ const emit = defineEmits(["saved"]);
 const visible = ref(false);
 const returnFormRef = ref();
 const loading = ref(false);
-const { dicts } = useDicts(["blood_scrap_type"]);
+const { dicts } = useDicts(["blood_scrap_type", "blood_product_unit", "blood_abo_type", "blood_rhd_type", "blood_source"]);
 
 // 将接口字典转换为退回原因选项。
 const getDictOptions = (dict) => dict.map((item) => ({ label: item.name, value: item.value }));
+const unitOptions = computed(() => getDictOptions(dicts.value.blood_product_unit));
+const aboOptions = computed(() => getDictOptions(dicts.value.blood_abo_type));
+const rhOptions = computed(() => getDictOptions(dicts.value.blood_rhd_type));
+const bloodSourceOptions = computed(() => getDictOptions(dicts.value.blood_source));
 const returnReasonOptions = computed(() => getDictOptions(dicts.value.blood_scrap_type));
 
 // 生成修改弹窗表单，打开时复制当前行避免直接修改表格数据。
@@ -87,18 +93,18 @@ const createForm = (row = {}) => ({
 });
 
 const form = ref(createForm());
-const disabledAttrs = { disabled: true, clearable: false };
+const disabledAttrs = { disabled: false, clearable: false };
 
 const bloodFormConfig = [
   { type: "input", label: "血袋号", prop: "bagCode", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } },
   { type: "input", label: "产品码", prop: "componentCode", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } },
   { type: "input", label: "血液成分", prop: "bloodName", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } },
   { type: "slot", label: "血量", prop: "bloodVolume", span: 12, labelPosition: "right" },
-  { type: "input", label: "ABO血型", prop: "aboBloodType", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } },
-  { type: "input", label: "RhD血型", prop: "rhdBloodType", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } },
+  { type: "select", label: "ABO血型", prop: "aboBloodType", span: 12, labelPosition: "right", options: aboOptions.value, attrs: { ...disabledAttrs, placeholder: "请选择" } },
+  { type: "select", label: "RhD血型", prop: "rhdBloodType", span: 12, labelPosition: "right", options: rhOptions.value, attrs: { ...disabledAttrs, placeholder: "请选择" } },
   { type: "date", label: "失效时间", prop: "expiryTime", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, type: "datetime", placeholder: "请选择" } },
   { type: "date", label: "入库时间", prop: "inboundTime", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, type: "datetime", placeholder: "请选择" } },
-  { type: "input", label: "血液来源", prop: "bloodSource", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } }
+  { type: "select", label: "血液来源", prop: "bloodSource", span: 12, labelPosition: "right", options: bloodSourceOptions.value, attrs: { ...disabledAttrs, placeholder: "请选择" } }
 ];
 
 const returnFormConfig = computed(() => [

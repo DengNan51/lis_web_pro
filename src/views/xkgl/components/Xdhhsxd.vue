@@ -30,7 +30,7 @@ const columns = [
   { prop: "bagCode", label: "血袋号", minWidth: 160 },
   { prop: "componentCode", label: "产品码", minWidth: 160 },
   { prop: "bloodName", label: "血液名称", minWidth: 180 },
-  { prop: "bloodCategory", label: "血液品种", minWidth: 180 },
+  { prop: "bloodProductName", label: "血液品种", minWidth: 180 },
   { prop: "bloodVolume", label: "血量", minWidth: 80 },
   { prop: "bloodUnit", label: "单位", minWidth: 80, format: getBloodUnitName },
   { prop: "aboBloodType", label: "ABO", minWidth: 90, format: getAboBloodTypeName },

@@ -55,6 +55,16 @@ export const confirmForceCrossMatching = (data) => {
   return http.request("post", "/blood/crossMatching/confirmForce", { data });
 };
 
+// 审核交叉配血。
+export const auditCrossMatching = (data) => {
+  return http.request("post", "/blood/crossMatching/audit", { data });
+};
+
+// 交叉配血出库。
+export const outCrossMatching = (data) => {
+  return http.request("post", "/blood/crossMatching/out", { data });
+};
+
 // 查询检验结果。
 export const getCrossMatchingInspectionResultList = (data) => {
   return http.request("post", "/blood/crossMatching/inspectionResult/list", { data });
