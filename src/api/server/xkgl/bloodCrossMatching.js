@@ -29,3 +29,18 @@ export const relCrossMatchingSample = (data) => {
 export const refuseCrossMatchingSample = (data) => {
   return http.request("post", "/blood/crossMatching/refuseSample", { data });
 };
+
+// 查询检验结果。
+export const getCrossMatchingInspectionResultList = (data) => {
+  return http.request("post", "/blood/crossMatching/inspectionResult/list", { data });
+};
+
+// 查询发血记录。
+export const getCrossMatchingIssueRecordList = (data) => {
+  return http.request("post", "/blood/crossMatching/issueRecord/list", { data });
+};
+
+// 查询计费明细。
+export const getCrossMatchingChargeDetailList = (data) => {
+  return http.request("post", "/blood/crossMatching/chargeDetail/list", { data });
+};

@@ -1,25 +1,42 @@
 <script setup>
-import { ref } from "vue";
+import { onMounted, ref, watch } from "vue";
+import ShowTable from "@/components/showTable/index.vue";
+import { getCrossMatchingChargeDetailList } from "@/api/server/xkgl/bloodCrossMatching";
 
-const chargeRows = ref([
-  { id: 1, bloodName: "去白细胞悬浮红细胞 2U", bloodBagNo: "0291126003130", productCode: "", volume: "1.5", unit: "", price: "230.00", chargeTime: "2026-01-01 12:00:00" },
-  { id: 2, bloodName: "去白细胞悬浮红细胞 2U", bloodBagNo: "0291126003131", productCode: "", volume: "1", unit: "", price: "25.00", chargeTime: "2026-01-01 12:00:00" }
-]);
+const props = defineProps({
+  applyDetail: { type: Object, default: () => ({}) }
+});
+const tableRef = ref();
+const chargeColumns = [
+  { prop: "bloodName", label: "血液名称", minWidth: 260 },
+  { prop: "bagCode", label: "血袋号", minWidth: 140 },
+  { prop: "productCode", label: "产品码", minWidth: 120 },
+  { prop: "bloodVolume", label: "血量", minWidth: 80 },
+  { prop: "unit", label: "单位", minWidth: 80 },
+  { prop: "price", label: "价格", minWidth: 120 },
+  { prop: "chargeTime", label: "计费时间", minWidth: 180 }
+];
+
+// 提供给 ShowTable 的计费明细查询接口。
+const getListApi = () => {
+  return getCrossMatchingChargeDetailList({ bloodApplyId: props.applyDetail.id });
+};
+
+// 当前申请单变化后刷新计费明细表格。
+const refreshTable = () => {
+  if (!props.applyDetail.id) return;
+  tableRef.value?.getList?.();
+};
+
+watch(() => props.applyDetail.id, refreshTable);
+
+onMounted(refreshTable);
 </script>
 
 <template>
   <section class="tab-section">
     <div class="table-wrapper">
-      <el-table :data="chargeRows" size="small" border height="100%">
-        <el-table-column type="index" label="序号" width="64" align="center" />
-        <el-table-column prop="bloodName" label="血液名称" min-width="260" />
-        <el-table-column prop="bloodBagNo" label="血袋号" min-width="140" />
-        <el-table-column prop="productCode" label="产品码" min-width="120" />
-        <el-table-column prop="volume" label="血量" min-width="80" />
-        <el-table-column prop="unit" label="单位" min-width="80" />
-        <el-table-column prop="price" label="价格" min-width="120" />
-        <el-table-column prop="chargeTime" label="计费时间" min-width="180" />
-      </el-table>
+      <ShowTable ref="tableRef" :columns="chargeColumns" :get-list-api="getListApi" :pagination-is-show="false" :index-type="true" :border="true" />
     </div>
   </section>
 </template>

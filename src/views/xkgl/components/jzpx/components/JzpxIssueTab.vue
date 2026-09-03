@@ -1,55 +1,53 @@
 <script setup>
-import { ref } from "vue";
+import { onMounted, ref, watch } from "vue";
+import ShowTable from "@/components/showTable/index.vue";
+import { getCrossMatchingIssueRecordList } from "@/api/server/xkgl/bloodCrossMatching";
 
-const issueRows = ref([
-  {
-    id: 1,
-    bloodBagNo: "",
-    productCode: "",
-    abo: "",
-    rhd: "",
-    volume: "",
-    unit: "",
-    crossMethod: "",
-    majorResult: "",
-    minorResult: "",
-    crossResult: "",
-    matchUser: "",
-    matchTime: "",
-    auditUser: "",
-    auditTime: "",
-    outboundUser: "",
-    outboundTime: "",
-    issueUser: "",
-    issueTime: ""
-  }
-]);
+const props = defineProps({
+  applyDetail: { type: Object, default: () => ({}) }
+});
+const tableRef = ref();
+const issueColumns = [
+  { prop: "bagCode", label: "血袋号", minWidth: 120 },
+  { prop: "productCode", label: "产品码", minWidth: 100 },
+  { prop: "aboBloodTypeName", label: "ABO", minWidth: 80, align: "center" },
+  { prop: "rhdBloodTypeName", label: "RhD", minWidth: 80, align: "center" },
+  { prop: "bloodVolume", label: "血量", minWidth: 80 },
+  { prop: "unit", label: "单位", minWidth: 80 },
+  { prop: "crossMethod", label: "交叉方法", minWidth: 100 },
+  { prop: "majorSideResult", label: "主侧结果", minWidth: 100 },
+  { prop: "minorSideResult", label: "次侧结果", minWidth: 100 },
+  { prop: "crossResult", label: "配血结果", minWidth: 100 },
+  { prop: "crossMatchOperatorName", label: "配血人", minWidth: 90 },
+  { prop: "crossMatchTime", label: "配血时间", minWidth: 120 },
+  { prop: "auditOperatorName", label: "审核人", minWidth: 90 },
+  { prop: "auditTime", label: "审核时间", minWidth: 120 },
+  { prop: "outOperatorName", label: "出库人", minWidth: 90 },
+  { prop: "outTime", label: "出库时间", minWidth: 120 },
+  { prop: "issueOperatorName", label: "发血人", minWidth: 90 },
+  { prop: "issueTime", label: "发血时间", minWidth: 120 }
+];
+
+// 提供给 ShowTable 的发血记录查询接口。
+const getListApi = () => {
+  return getCrossMatchingIssueRecordList({ bloodApplyId: props.applyDetail.id });
+};
+
+// 当前申请单变化后刷新发血记录表格。
+const refreshTable = () => {
+  if (!props.applyDetail.id) return;
+  tableRef.value?.getList?.();
+};
+
+watch(() => props.applyDetail.id, refreshTable);
+
+onMounted(refreshTable);
 </script>
 
 <template>
   <section class="tab-section">
     <div class="table-wrapper">
-      <el-table :data="issueRows" size="small" border height="100%">
-        <el-table-column type="index" label="序号" width="64" align="center" />
-        <el-table-column prop="bloodBagNo" label="血袋号" min-width="120" />
-        <el-table-column prop="productCode" label="产品码" min-width="100" />
-        <el-table-column prop="abo" label="ABO" min-width="80" align="center" />
-        <el-table-column prop="rhd" label="RhD" min-width="80" align="center" />
-        <el-table-column prop="volume" label="血量" min-width="80" />
-        <el-table-column prop="unit" label="单位" min-width="80" />
-        <el-table-column prop="crossMethod" label="交叉方法" min-width="100" />
-        <el-table-column prop="majorResult" label="主侧结果" min-width="100" />
-        <el-table-column prop="minorResult" label="次侧结果" min-width="100" />
-        <el-table-column prop="crossResult" label="配血结果" min-width="100" />
-        <el-table-column prop="matchUser" label="配血人" min-width="90" />
-        <el-table-column prop="matchTime" label="配血时间" min-width="120" />
-        <el-table-column prop="auditUser" label="审核人" min-width="90" />
-        <el-table-column prop="auditTime" label="审核时间" min-width="120" />
-        <el-table-column prop="outboundUser" label="出库人" min-width="90" />
-        <el-table-column prop="outboundTime" label="出库时间" min-width="120" />
-        <el-table-column prop="issueUser" label="发血人" min-width="90" />
-        <el-table-column prop="issueTime" label="发血时间" min-width="120" />
-      </el-table>
+      <ShowTable ref="tableRef" :columns="issueColumns" :get-list-api="getListApi" :pagination-is-show="false" :index-type="true" :border="true" />
     </div>
   </section>
 </template>
