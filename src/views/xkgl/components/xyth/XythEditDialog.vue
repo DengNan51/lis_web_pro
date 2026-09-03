@@ -93,9 +93,9 @@ const createForm = (row = {}) => ({
 });
 
 const form = ref(createForm());
-const disabledAttrs = { disabled: false, clearable: false };
+const disabledAttrs = { disabled: true, clearable: false };
 
-const bloodFormConfig = [
+const bloodFormConfig = computed(() => [
   { type: "input", label: "血袋号", prop: "bagCode", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } },
   { type: "input", label: "产品码", prop: "componentCode", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } },
   { type: "input", label: "血液成分", prop: "bloodName", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } },
@@ -105,7 +105,7 @@ const bloodFormConfig = [
   { type: "date", label: "失效时间", prop: "expiryTime", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, type: "datetime", placeholder: "请选择" } },
   { type: "date", label: "入库时间", prop: "inboundTime", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, type: "datetime", placeholder: "请选择" } },
   { type: "select", label: "血液来源", prop: "bloodSource", span: 12, labelPosition: "right", options: bloodSourceOptions.value, attrs: { ...disabledAttrs, placeholder: "请选择" } }
-];
+]);
 
 const returnFormConfig = computed(() => [
   { type: "select", label: "退回原因", prop: "returnReason", span: 12, labelPosition: "right", options: returnReasonOptions.value, attrs: { placeholder: "请选择", clearable: true } },

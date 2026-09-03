@@ -196,7 +196,7 @@ const createDialogForm = () => ({
 });
 
 // 配置调拨出库新增/编辑弹窗的接口字段和必填校验。
-const formConfig = [
+const formConfig = computed(() => [
   { type: "input", label: "接收人", labelPosition: "left", prop: "receiverName", span: 12, rules: [{ required: true, message: "请输入接收人", trigger: "blur" }], attrs: { placeholder: "请输入", clearable: true } },
   {
     type: "search-select-val",
@@ -220,7 +220,7 @@ const formConfig = [
   { type: "input", label: "患者姓名", labelPosition: "left", prop: "patientName", span: 12, attrs: { placeholder: "请输入", clearable: true } },
   { type: "slot", label: "血袋温度", labelPosition: "left", prop: "bagTemperature", span: 12, rules: [{ required: true, message: "请输入血袋温度", trigger: "blur" }] },
   { type: "input", label: "备注", labelPosition: "left", prop: "remark", span: 24, attrs: { type: "textarea", rows: 4, placeholder: "请输入备注", maxlength: 200, showWordLimit: true } }
-];
+]);
 
 // 请求当前调拨出库单的血袋明细。
 const loadBagList = async (transferOutId) => {
