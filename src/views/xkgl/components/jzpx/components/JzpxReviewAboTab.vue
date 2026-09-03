@@ -50,6 +50,12 @@ const handleReviewCancel = () => {
   isReviewEditing.value = false;
 };
 
+// 根据结果编码匹配复检结果显示名称。
+const getResultLabel = (row) => {
+  const resultPhrase = Array.isArray(row.resultPhrase) ? row.resultPhrase : [];
+  return resultPhrase.find((item) => item.code == row.result)?.name;
+};
+
 // 保存后退出编辑状态。
 const handleReviewSave = async () => {
   await saveCrossMatchingRechckResult(
@@ -70,6 +76,10 @@ const handleReviewSave = async () => {
 
 // 接受当前申请单样本。
 const handleRelSample = async () => {
+  if (!receiveCode.value) {
+    ElMessage.warning("请输入条码号");
+    return;
+  }
   await relCrossMatchingSample({ bloodApplyId: props.applyDetail.id, barCode: receiveCode.value });
   ElMessage.success("样本接收成功");
   emits("sample-updated");
@@ -93,7 +103,8 @@ const handleRefuseSample = async () => {
           <el-button size="small" type="primary" :disabled="!isReviewEditing" @click="handleReviewSave">保存</el-button>
         </div>
         <div class="toolbar-right">
-          <el-input v-model="receiveCode" size="small" class="toolbar-input" placeholder="请输入/扫描条码号" clearable />
+          <span v-if="!props.applyDetail.barCode" class="sample-warning">当前患者输血申请单未关联样本,请先接收样本</span>
+          <el-input v-model="receiveCode" size="small" class="toolbar-input" placeholder="请输入/扫描条码号" clearable @keyup.enter="handleRelSample" />
           <el-button size="small" type="primary" :disabled="!props.applyDetail.id" @click="handleRelSample">样本接收</el-button>
           <el-button size="small" class="reject-button" :disabled="!props.applyDetail.id" @click="handleRefuseSample">拒收</el-button>
         </div>
@@ -109,7 +120,7 @@ const handleRefuseSample = async () => {
               <el-select v-if="isReviewEditing" v-model="row.result" size="small" placeholder="请选择">
                 <el-option v-for="item in row.resultPhrase" :key="item.id" :label="item.name" :value="item.code" />
               </el-select>
-              <span v-else>{{ row.result }}</span>
+              <span v-else>{{ getResultLabel(row) }}</span>
             </template>
           </el-table-column>
           <el-table-column prop="resultTime" label="结果时间" min-width="180" />
@@ -166,6 +177,12 @@ const handleRefuseSample = async () => {
 
 .toolbar-input {
   width: 254px;
+}
+
+.sample-warning {
+  color: #d54941;
+  font-size: 14px;
+  line-height: 22px;
 }
 
 .table-wrapper {
