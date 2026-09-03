@@ -6,8 +6,8 @@
         <el-tab-pane label="已入库" name="stored" />
       </el-tabs>
 
-      <XyrkUnstored v-if="activeTab == 'notStored'" :dicts="dicts" :blood-products="bloodProducts" />
-      <XyrkStored v-if="activeTab == 'stored'" :dicts="dicts" :blood-products="bloodProducts" />
+      <XyrkUnstored v-if="activeTab == 'notStored'" :dicts="dicts" />
+      <XyrkStored v-if="activeTab == 'stored'" :dicts="dicts" />
     </section>
 
     <aside class="product-spec" :class="{ 'product-spec-collapsed': isSpecCollapsed }">
@@ -57,13 +57,11 @@ import { ArrowLeft } from "@element-plus/icons-vue";
 import XyrkStored from "@/views/xkgl/components/xyrk/XyrkStored.vue";
 import XyrkUnstored from "@/views/xkgl/components/xyrk/XyrkUnstored.vue";
 import { getBloodProductSpecGroups } from "@/api/server/xkgl/xyrk/bloodInbound";
-import { getEnabledBloodProductList } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 import { useDicts } from "@/hooks/useDicts";
 
 const activeTab = ref("notStored");
 const isSpecCollapsed = ref(false);
 const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_product_unit", "blood_source"]);
-const bloodProducts = ref([]);
 
 // 收起右侧血液产品规格面板。
 const collapseSpec = () => {
@@ -102,22 +100,15 @@ const getDetailGroups = async () => {
   detailTotal.value = res.data.totalCount;
 };
 
-// 加载入库登记血液品种下拉选项，用于列表按编码显示名称。
-const getBloodProducts = async () => {
-  const res = await getEnabledBloodProductList();
-  bloodProducts.value = res.data;
-};
-
 // 规格表使用稳定主键，保证树节点展开状态稳定。
 const detailRowKey = (row) => row.id;
 
 // 成分码分组行单独添加高亮样式。
 const detailRowClassName = ({ row }) => (row.isGroup ? "spec-group-row" : "");
 
-// 初始化右侧规格数据和列表编码映射数据。
+// 初始化右侧规格数据。
 onMounted(() => {
   getDetailGroups();
-  getBloodProducts();
 });
 </script>
 

@@ -59,10 +59,6 @@ const props = defineProps({
   dicts: {
     type: Object,
     required: true
-  },
-  bloodProducts: {
-    type: Array,
-    required: true
   }
 });
 
@@ -76,8 +72,6 @@ const keyword = ref("");
 
 // 根据字典编码获取列表展示名称。
 const getDictName = (dict, value) => dict.find((item) => item.value == value)?.name;
-// 将血液品种编码转换为列表展示名称。
-const getBloodProductName = (row) => props.bloodProducts.find((item) => item.code == row.bloodProduct)?.bloodProduct;
 // 将血量单位编码转换为列表展示名称。
 const getBloodUnitName = (row) => getDictName(props.dicts.blood_product_unit, row.bloodUnit);
 // 将 ABO 血型编码转换为列表展示名称。
@@ -143,7 +137,7 @@ const columns = [
   { prop: "inboundNo", label: "入库单号", minWidth: 138 },
   { prop: "donationCode", label: "献血码", minWidth: 136 },
   { prop: "componentCode", label: "成分码", minWidth: 100 },
-  { prop: "bloodProduct", label: "血液成分", minWidth: 153, format: getBloodProductName },
+  { prop: "bloodProductName", label: "血液成分", minWidth: 153 },
   { prop: "bloodVolume", label: "血量", minWidth: 63 },
   { prop: "bloodUnit", label: "单位", minWidth: 69, format: getBloodUnitName },
   { prop: "aboBloodType", label: "ABO", minWidth: 100, format: getAboBloodTypeName },
