@@ -208,8 +208,19 @@ const getTabData = (group) => {
 const getCheckGroupList = async () => {
   try {
     const res = await getCurrentUserCheckGroup();
-    if (res.code === 200 && res.data && res.data.length > 0) {
+    if (res.code == 200 && Array.isArray(res.data)) {
       groupOptions.value = res.data;
+      if (!res.data.length) {
+        // 接口返回空列表时清理缓存的小组，避免页面继续显示旧分组操作按钮
+        tabs.value = [];
+        activeTab.value = "";
+        tempSelectedGroup.value = "";
+        const selectedData = getSelectedData();
+        selectedGroup.value = selectedData;
+        emit("change", selectedData);
+        return;
+      }
+
       // 初始化时优先使用外部已恢复的小组
       const firstGroup = res.data[0];
       const selectedGroupData = res.data.find((item) => item.id == selectedGroup.value?.groupId) || firstGroup;
