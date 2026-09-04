@@ -36,10 +36,11 @@
               @change="handleSearch"
             >
               <el-option label="全部" value="" />
-              <el-option label="待审核" value="0" />
               <el-option label="已审核" value="1" />
-              <el-option label="已退回" value="2" />
+              <el-option label="未审核" value="0" />
+              <el-option label="驳回" value="2" />
               <el-option label="取消审核" value="3" />
+              <el-option label="已作废" value="4" />
             </el-select>
           </el-form-item>
 
@@ -79,49 +80,31 @@
 
     <!-- ========== 主表格（新增列 + 水平滚动） ========== -->
     <div class="main-table-wrap flex-1 flex flex-col">
-      <!-- 添加一个外层滚动容器，确保水平滚动 -->
-      <div class="table-scroll-wrapper  flex-1 overflow-auto">
-        <el-table
+      <!-- 表格区域：统一使用 ShowTable 默认样式 -->
+      <div class="table-scroll-wrapper flex-1 overflow-hidden" v-loading="loading">
+        <ShowTable
+          ref="mainTableRef"
+          :columns="mainColumns"
           :data="tableData"
-          border
-          v-loading="loading"
-          @selection-change="handleSelectionChange"
-          @row-dblclick="handleCurrentChange"
-          style="width: 100%;"
-          height="100%"
-          size="default"
-          header-cell-class-name="figma-table-header"
-          row-class-name="figma-table-row"
-          highlight-current-row
+          :pagination-is-show="false"
+          :index-type="false"
+          :is-show-selection="true"
+          :selection-width="40"
+          :highlight-current-row="true"
+          :is-loading="false"
+          @handleSelectionChange="handleSelectionChange"
+          @handleRowDblClick="handleCurrentChange"
         >
-          <el-table-column type="selection" width="40" align="center" fixed="left" />
-          <el-table-column prop="seq" label="序号" min-width="50" align="center" fixed="left" />
-          <el-table-column prop="statusText" label="状态" min-width="86" align="center" fixed="left">
-            <template #default="{ row }">
-              <el-tag :type="row.statusTag" size="small" class="figma-status-tag" effect="light">{{ row.statusText }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="name" label="姓名" width="153" />
-          <el-table-column prop="sex" label="性别" width="72" align="center" />
-          <el-table-column prop="age" label="年龄" width="64" align="center" />
-          <el-table-column prop="applyType" label="申请类型" width="90" align="center" />
-          <el-table-column prop="bloodName" label="血液名称" min-width="357" show-overflow-tooltip />
-          <el-table-column prop="abo" label="ABO血型" width="69" align="center" />
-          <el-table-column prop="rhd" label="RhD血型" width="83" align="center" />
-          <el-table-column prop="antibody" label="抗筛" width="115" align="center" />
-          <el-table-column prop="largeAmount" label="是否大量用血" width="163" align="center" />
-          <el-table-column prop="useTime" label="拟用血时间" width="108" />
-          <el-table-column prop="applyUser" label="申请医生" width="132" />
-          <el-table-column prop="applyDept" label="申请科室" width="143" />
-          <el-table-column prop="inhospitalNo" label="住院号" width="175" />
-          <el-table-column prop="applyNo" label="申请单号" width="175" />
-          <el-table-column prop="transfusionPurpose" label="输血目的" width="175" show-overflow-tooltip />
-          <el-table-column prop="clinicalDiagnosis" label="临床诊断" width="175" show-overflow-tooltip />
-          <el-table-column prop="applyTime" label="申请时间" width="108" />
-          <el-table-column prop="auditTime" label="审核时间" width="108" />
-          <el-table-column prop="retrieveTime" label="驳回时间" width="108" />
-          <el-table-column prop="rejectReason" label="驳回原因" width="175"/>
-        </el-table>
+          <template #statusText="{ row }">
+            <el-tag :type="row.statusTag" size="small" class="figma-status-tag" effect="light">{{ row.statusText }}</el-tag>
+          </template>
+          <template #applyType="{ row }">
+            <span :style="{ color: row.applyType === '紧急' ? '#F56C6C' : '' }">{{ row.applyType }}</span>
+          </template>
+          <template #rhd="{ row }">
+            <span :style="{ color: row.rhd === '阴性' ? '#F56C6C' : '' }">{{ row.rhd }}</span>
+          </template>
+        </ShowTable>
       </div>
 
       <!-- 分页 -->
@@ -133,8 +116,8 @@
     :page-sizes="[10, 20, 50, 100]"
     :total="page.total"
     layout="sizes, prev, pager, next, jumper"
-    @size-change="handleSearch"
-    @current-change="handleSearch"
+    @size-change="handlePageSizeChange"
+    @current-change="handlePageChange"
   />
 </div>
     </div>
@@ -146,26 +129,17 @@
         <el-tab-pane label="历史申请明细" name="history" />
       </el-tabs>
 
-      <!-- Tab内表格 -->
-      <div class="tab-table-wrap">
-        <el-table
-          :data="tabTableData"
-          border
-          v-loading="tabLoading"
-          style="width: 100%"
-          max-height="100%"
-          header-cell-class-name="figma-table-header"
-          row-class-name="figma-table-row"
-        >
-          <el-table-column prop="applyTime" label="申请时间"  />
-          <el-table-column prop="bloodKind" label="血液品种" />
-          <el-table-column prop="applyABO" label="申请ABO" align="center" />
-          <el-table-column prop="applyRh" label="申请Rh" align="center" />
-          <el-table-column prop="applyCount" label="申请量" align="center" />
-          <el-table-column prop="unit" label="单位" align="center" />
-          <el-table-column prop="applyNo" label="申请单号" />
-          <el-table-column prop="auditTime" label="审核时间" />
-        </el-table>
+      <!-- Tab内表格：统一使用 ShowTable 默认样式 -->
+      <div class="tab-table-wrap" v-loading="tabLoading">
+        <div class="tab-table-inner">
+          <ShowTable
+            :columns="tabColumns"
+            :data="tabTableData"
+            :pagination-is-show="false"
+            :index-type="false"
+            :is-loading="false"
+          />
+        </div>
       </div>
     </div>
 
@@ -210,13 +184,48 @@
       </el-table>
     </div>
   </el-dialog>
+
+  <!-- ========== 申请驳回弹窗 ========== -->
+  <el-dialog
+    v-model="rejectDialogVisible"
+    width="700px"
+    top="26vh"
+    :close-on-click-modal="false"
+    destroy-on-close
+  >
+    <template #header>
+      <div class="reject-dialog-header">
+        <el-icon class="reject-dialog-icon" :size="18" color="#E6A23C"><WarningFilled /></el-icon>
+        <span>申请驳回</span>
+      </div>
+    </template>
+    <el-form label-position="top">
+      <el-form-item label="驳回原因">
+        <el-select
+          v-model="rejectReason"
+          placeholder="全部"
+          filterable
+          allow-create
+          default-first-option
+          style="width: 100%"
+        >
+          <el-option v-for="r in rejectReasonOptions" :key="r" :label="r" :value="r" />
+        </el-select>
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="rejectDialogVisible = false">取消</el-button>
+      <el-button type="primary" @click="confirmReject">确定</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Refresh, Search } from '@element-plus/icons-vue'
+import { Refresh, Search, WarningFilled } from '@element-plus/icons-vue'
+import ShowTable from '@/components/showTable/index.vue'
 import {
   getBloodApplyPage,
   getBloodApplyDetail,
@@ -234,8 +243,12 @@ const tabLoading = ref(false)
 const activeTab = ref('item')
 const multipleSelection = ref([])
 const selectedRow = ref(null)
+const mainTableRef = ref(null)
 const detailDialogVisible = ref(false)
 const detailData = ref({})
+const rejectDialogVisible = ref(false)
+const rejectReason = ref('全部')
+const rejectReasonOptions = ['全部', '已审核', '未审核', '驳回', '取消审核']
 
 const queryForm = reactive({
   status: '',
@@ -341,7 +354,7 @@ const allMockData = [
     seq: 3,
     status: '0',
     statusTag: 'warning',
-    statusText: '待审核',
+    statusText: '未审核',
     name: '张芳',
     sex: '女',
     age: 31,
@@ -368,7 +381,7 @@ const allMockData = [
     seq: 4,
     status: '0',
     statusTag: 'warning',
-    statusText: '待审核',
+    statusText: '未审核',
     name: '赵敏',
     sex: '女',
     age: 28,
@@ -395,7 +408,7 @@ const allMockData = [
     seq: 5,
     status: '0',
     statusTag: 'warning',
-    statusText: '待审核',
+    statusText: '未审核',
     name: '刘洋',
     sex: '男',
     age: 55,
@@ -422,7 +435,7 @@ const allMockData = [
     seq: 6,
     status: '2',
     statusTag: 'danger',
-    statusText: '已退回',
+    statusText: '驳回',
     name: '陈晨',
     sex: '女',
     age: 19,
@@ -503,7 +516,7 @@ const allMockData = [
     seq: 9,
     status: '0',
     statusTag: 'warning',
-    statusText: '待审核',
+    statusText: '未审核',
     name: '吴刚',
     sex: '男',
     age: 50,
@@ -530,7 +543,7 @@ const allMockData = [
     seq: 10,
     status: '2',
     statusTag: 'danger',
-    statusText: '已退回',
+    statusText: '驳回',
     name: '郑秀',
     sex: '女',
     age: 65,
@@ -575,12 +588,50 @@ const tabMockData = {
 const tableData = ref([])
 const tabTableData = ref([])
 
+// 主表格列配置（使用 ShowTable 默认样式，超出自动 show-overflow-tooltip）
+const mainColumns = [
+  { prop: 'seq', label: '序号', width: 50, align: 'center', fixed: 'left' },
+  { prop: 'statusText', label: '状态', width: 86, align: 'center', fixed: 'left' },
+  { prop: 'name', label: '姓名', width: 153, fixed: 'left' },
+  { prop: 'sex', label: '性别', width: 72, align: 'center' },
+  { prop: 'age', label: '年龄', width: 64, align: 'center' },
+  { prop: 'applyType', label: '申请类型', width: 90, align: 'center' },
+  { prop: 'bloodName', label: '血液名称', minWidth: 357 },
+  { prop: 'abo', label: 'ABO血型', width: 69, align: 'center' },
+  { prop: 'rhd', label: 'RhD血型', width: 83, align: 'center' },
+  { prop: 'antibody', label: '抗筛', width: 115, align: 'center' },
+  { prop: 'largeAmount', label: '是否大量用血', width: 163, align: 'center' },
+  { prop: 'useTime', label: '拟用血时间', width: 108 },
+  { prop: 'applyUser', label: '申请医生', width: 132 },
+  { prop: 'applyDept', label: '申请科室', width: 143 },
+  { prop: 'inhospitalNo', label: '住院号', width: 175 },
+  { prop: 'applyNo', label: '申请单号', width: 175 },
+  { prop: 'transfusionPurpose', label: '输血目的', width: 175 },
+  { prop: 'clinicalDiagnosis', label: '临床诊断', width: 175 },
+  { prop: 'applyTime', label: '申请时间', width: 108 },
+  { prop: 'auditTime', label: '审核时间', width: 108 },
+  { prop: 'retrieveTime', label: '驳回时间', width: 108 },
+  { prop: 'rejectReason', label: '驳回原因', width: 175 }
+]
+
+// 底部 Tab 表格列配置
+const tabColumns = [
+  { prop: 'applyTime', label: '申请时间', minWidth: 130 },
+  { prop: 'bloodKind', label: '血液品种', minWidth: 160 },
+  { prop: 'applyABO', label: '申请ABO', minWidth: 90, align: 'center' },
+  { prop: 'applyRh', label: '申请Rh', minWidth: 90, align: 'center' },
+  { prop: 'applyCount', label: '申请量', minWidth: 90, align: 'center' },
+  { prop: 'unit', label: '单位', minWidth: 80, align: 'center' },
+  { prop: 'applyNo', label: '申请单号', minWidth: 140 },
+  { prop: 'auditTime', label: '审核时间', minWidth: 130 }
+]
+
 // 状态映射（接口 auditStatus -> 前端 tag 类型）
 const statusMap = {
-  0: { text: '待审核', tag: 'warning' },
+  0: { text: '未审核', tag: 'warning' },
   1: { text: '已审核', tag: 'success' },
-  2: { text: '已退回', tag: 'danger' },
-  3: { text: '取消审核', tag: 'info' },
+  2: { text: '驳回', tag: 'danger' },
+  3: { text: '取消审核', tag: 'warning' },
   4: { text: '已作废', tag: 'info' }
 }
 
@@ -770,6 +821,17 @@ const handleSearch = () => {
   getList()
 }
 
+// 切换页码：保留页码直接查询
+const handlePageChange = () => {
+  getList()
+}
+
+// 切换每页条数：回到第一页再查询
+const handlePageSizeChange = () => {
+  page.pageNum = 1
+  getList()
+}
+
 const handleReset = () => {
   queryForm.status = ''
   queryForm.dateRange = getDefaultDateRange()
@@ -815,24 +877,31 @@ const handleAuditPass = async () => {
   } catch {}
 }
 
-const handleAuditReject = async () => {
+const handleAuditReject = () => {
   if (multipleSelection.value.length === 0) {
     ElMessage.warning('请先选择需要驳回的申请')
     return
   }
+  rejectReason.value = '全部'
+  rejectDialogVisible.value = true
+}
+
+const confirmReject = async () => {
+  if (!rejectReason.value) {
+    ElMessage.warning('请选择驳回原因')
+    return
+  }
   try {
-    await ElMessageBox.confirm(
-      `确定要驳回选中的 ${multipleSelection.value.length} 条申请吗？`,
-      '申请驳回',
-      { type: 'error', confirmButtonText: '确定', cancelButtonText: '取消' }
-    )
     for (const row of multipleSelection.value) {
-      await rejectBloodApply({ id: row.id, rejectReason: row.rejectReason || '' })
+      await rejectBloodApply({ id: row.id, rejectReason: rejectReason.value })
     }
     ElMessage.success(`已驳回 ${multipleSelection.value.length} 条申请`)
     multipleSelection.value = []
+    rejectDialogVisible.value = false
     getList()
-  } catch {}
+  } catch (error) {
+    console.error(error)
+  }
 }
 
 const handleCancelAudit = async () => {
@@ -1183,44 +1252,45 @@ $warning-text: #E37318;
       font-size: 14px;
       color: $gray-9;
 
-      .el-table__header-wrapper {
-        .figma-table-header {
-          background: $gray-1 !important;
-          color: $gray-9;
-          font-weight: 600;
-          font-size: 14px;
-          height: 40px;
-          .cell {
-            line-height: 40px;
-            padding: 0 12px;
-          }
+      // 单元格内容一律不换行，超出部分由 show-overflow-tooltip 提示
+      .cell {
+        white-space: nowrap;
+      }
+
+      th.el-table__cell {
+        background: $gray-1;
+        color: $gray-9;
+        font-weight: 600;
+        font-size: 14px;
+        height: 40px;
+        padding: 0;
+        .cell {
+          line-height: 40px;
+          padding: 0 12px;
+          white-space: nowrap;
         }
       }
 
-      .el-table__body-wrapper {
-        .figma-table-row {
-          height: 40px;
-          .cell {
-            line-height: 40px;
-            padding: 0 12px;
-          }
+      td.el-table__cell {
+        height: 40px;
+        padding: 0;
+        .cell {
+          line-height: 40px;
+          padding: 0 12px;
+          white-space: nowrap;
         }
-        .current-row .figma-table-row {
-          background: $brand-focus !important;
-        }
-        tr:hover .figma-table-row {
-          background: $brand-hover !important;
-        }
+      }
+
+      .current-row > td.el-table__cell {
+        background: $brand-focus !important;
+      }
+      tbody tr:hover > td.el-table__cell {
+        background: $brand-hover !important;
       }
 
       th.el-table__cell.is-leaf,
       td.el-table__cell {
         border-bottom-color: $gray-3;
-      }
-
-      .el-table__fixed-right::before,
-      .el-table__fixed::before {
-        background: $gray-3;
       }
     }
   }
@@ -1340,29 +1410,41 @@ $warning-text: #E37318;
   width: 100%;
   padding: 12px 16px;
 
+  .tab-table-inner {
+    height: 200px;
+  }
+
   :deep(.el-table) {
     font-size: 14px;
     color: $gray-9;
 
-    .figma-table-header {
-      background: $gray-1 !important;
+    .cell {
+      white-space: nowrap;
+    }
+
+    th.el-table__cell {
+      background: $gray-1;
       color: $gray-9;
       font-weight: 600;
       font-size: 14px;
       height: 40px;
+      padding: 0;
       .cell {
         line-height: 40px;
         padding: 0 12px;
+        white-space: nowrap;
       }
     }
-    .figma-table-row {
+    td.el-table__cell {
       height: 40px;
+      padding: 0;
       .cell {
         line-height: 40px;
         padding: 0 12px;
+        white-space: nowrap;
       }
     }
-    tr:hover .figma-table-row {
+    tbody tr:hover > td.el-table__cell {
       background: $brand-hover !important;
     }
 
@@ -1371,6 +1453,18 @@ $warning-text: #E37318;
       border-bottom-color: $gray-3;
     }
   }
+}
+
+// ============================================================
+// 申请驳回弹窗
+// ============================================================
+.reject-dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  color: $gray-9;
 }
 
 // ============================================================
