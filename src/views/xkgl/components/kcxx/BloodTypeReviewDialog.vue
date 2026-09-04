@@ -72,6 +72,7 @@ import { computed, nextTick, ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { getBloodRecheckPage, saveBloodRecheck } from "@/api/server/xkgl/bloodRecheck";
+import { ybsj_getServerTime } from "@/api/server/ybsj/ybsj.js";
 import { useDicts } from "@/hooks/useDicts";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -84,6 +85,8 @@ const selectedRow = ref({});
 const reviewForm = ref({});
 const editing = ref(false);
 const query = ref({ bagStatus: 0, recheckStatus: 0, keyword: "" });
+const currentUser = ref({ name: "" });
+const serverTime = ref("");
 // 根据当前复检状态判断是否为首次复检录入。
 const isFirstReview = computed(() => query.value.recheckStatus == 0);
 const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_anti_rbc_antibody_result", "blood_rh_phenotype"]);
@@ -111,6 +114,12 @@ const aboReviewOptions = computed(() => getDictOptions(dicts.value.blood_abo_typ
 const rhdReviewOptions = computed(() => getDictOptions(dicts.value.blood_rhd_type));
 const antibodyOptions = computed(() => getDictOptions(dicts.value.blood_anti_rbc_antibody_result));
 const rhPhenotypeOptions = computed(() => getDictOptions(dicts.value.blood_rh_phenotype));
+
+// 读取当前登录用户，作为复检人默认值。
+const getCurrentUser = () => JSON.parse(localStorage.getItem("user-info")).data;
+
+// 获取抗红细胞抗体“阴性”对应的字典值。
+const getNegativeAntibodyValue = () => antibodyOptions.value.find((item) => item.label == "阴性").value;
 
 const reviewColumns = [
   { prop: "bloodName", label: "血液名称", minWidth: 280, showOverflowTooltip: false },
@@ -148,12 +157,12 @@ const reviewFormRules = {
 
 // 根据接口返回的复检记录生成表单数据。
 const createReviewForm = (row = {}) => ({
-  aboRecheck: row.aboRecheck,
-  rhdRecheck: row.rhdRecheck,
-  antiRbcAntibody: row.antiRbcAntibody,
+  aboRecheck: row.aboRecheck || row.aboBloodType,
+  rhdRecheck: row.rhdRecheck || row.rhdBloodType,
+  antiRbcAntibody: row.antiRbcAntibody || getNegativeAntibodyValue(),
   rhPhenotype: row.rhPhenotype,
-  recheckOperatorName: row.recheckOperatorName,
-  recheckTime: row.recheckTime
+  recheckOperatorName: row.recheckOperatorName || currentUser.value.name,
+  recheckTime: row.recheckTime || serverTime.value
 });
 
 const selectRow = (row) => {
@@ -232,6 +241,9 @@ const handleConfirm = async () => {
 
 // 打开弹窗并查询复检记录。
 const open = async () => {
+  currentUser.value = getCurrentUser();
+  const response = await ybsj_getServerTime();
+  serverTime.value = response.data;
   query.value = { bagStatus: 0, recheckStatus: 0, keyword: "" };
   visible.value = true;
   await nextTick();
