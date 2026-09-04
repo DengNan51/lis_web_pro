@@ -8,31 +8,31 @@
       </div>
       <div class="flex items-center gap-[12px]">
         <span class="text-[14px] text-[#303133]">血液大类</span>
-        <el-select v-model="query.bloodCategory" placeholder="请选择" clearable class="!w-[150px]">
+        <el-select v-model="bloodCategory" placeholder="请选择" clearable class="!w-[150px]">
           <el-option v-for="item in dicts.blood_category" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" placeholder="请输入血液名称/简称/编码" clearable class="!w-[220px]" />
+        <el-input v-model="keyword" placeholder="请输入血液名称/简称/编码" clearable class="!w-[220px]" />
       </div>
     </div>
 
     <div class="min-h-0 flex-1 px-[16px]">
-      <el-table ref="tableRef" :data="filteredTableList" height="100%" border @selection-change="handleSelectionChange">
+      <el-table ref="tableRef" :data="tableList" height="100%" border @selection-change="handleSelectionChange">
         <el-table-column type="selection" width="42" align="center" show-overflow-tooltip />
         <el-table-column type="index" label="序号" width="56" align="center" show-overflow-tooltip />
         <el-table-column prop="code" label="编码" min-width="92" show-overflow-tooltip />
         <el-table-column prop="bloodProduct" label="血液品种" min-width="180" show-overflow-tooltip />
         <el-table-column prop="bloodCategoryName" label="血液大类" min-width="90" show-overflow-tooltip />
-        <el-table-column prop="crossmatchTypeName" label="交叉类型" min-width="88" show-overflow-tooltip />
+        <el-table-column prop="crossTypeName" label="交叉类型" min-width="88" show-overflow-tooltip />
         <el-table-column prop="unitName" label="单位" min-width="76" show-overflow-tooltip />
         <el-table-column prop="conversionFactor" label="转换系数" min-width="86" align="center" show-overflow-tooltip />
-        <el-table-column prop="warningDays" label="过期预警(天)" min-width="100" align="center" show-overflow-tooltip />
-        <el-table-column prop="crossmatchMethodName" label="配血方法" min-width="96" show-overflow-tooltip />
-        <el-table-column prop="majorResultName" label="主侧结果" min-width="90" show-overflow-tooltip />
-        <el-table-column prop="minorResultName" label="次侧结果" min-width="90" show-overflow-tooltip />
+        <el-table-column prop="expiryWarningDays" label="过期预警(天)" min-width="100" align="center" show-overflow-tooltip />
+        <el-table-column prop="crossMatchMethodName" label="配血方法" min-width="96" show-overflow-tooltip />
+        <el-table-column prop="mainSideResultName" label="主侧结果" min-width="90" show-overflow-tooltip />
+        <el-table-column prop="secondarySideResultName" label="次侧结果" min-width="90" show-overflow-tooltip />
         <el-table-column prop="comprehensiveResultName" label="综合结果" min-width="90" show-overflow-tooltip />
         <el-table-column label="状态" min-width="76" align="center" show-overflow-tooltip>
           <template #default="{ row }">
-            <el-tag :type="row.enabled ? 'success' : 'danger'" effect="light" size="small">{{ row.enabled ? "启用" : "停用" }}</el-tag>
+            <el-tag :type="row.status == 1 ? 'success' : 'danger'" effect="light" size="small">{{ row.status == 1 ? "启用" : "停用" }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="操作" min-width="112" align="center" fixed="right" show-overflow-tooltip>
@@ -47,90 +47,88 @@
     </div>
 
     <div class="flex items-center justify-between px-[16px] pb-[8px] text-[13px] text-[#606266]">
-      <span>共 {{ filteredTableList.length }} 条记录</span>
-      <el-pagination background layout="prev, pager, next" :total="filteredTableList.length" :page-size="20" />
+      <span>共 {{ total }} 条记录</span>
+      <el-pagination background layout="prev, pager, next" :total="total" :current-page="currentPage" :page-size="pageSize" @current-change="handlePageChange" />
     </div>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="560px" append-to-body destroy-on-close>
-      <el-form label-width="88px" class="blood-form">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="560px" append-to-body destroy-on-close>
+      <el-form ref="formRef" :model="form" :rules="formRules" label-width="88px" class="blood-form">
         <el-row :gutter="28">
           <el-col :span="12">
-            <el-form-item label="血液品种" required>
-              <el-input v-model="dialog.form.bloodProduct" placeholder="请输入" />
+            <el-form-item label="血液品种" prop="bloodProduct">
+              <el-input v-model="form.bloodProduct" placeholder="请输入" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="单位" required>
-              <el-select v-model="dialog.form.unit" placeholder="请选择">
+            <el-form-item label="单位" prop="unit">
+              <el-select v-model="form.unit" placeholder="请选择">
                 <el-option v-for="item in dicts.blood_product_unit" :key="item.value" :label="item.name" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="血液大类" required>
-              <el-select v-model="dialog.form.bloodCategory" placeholder="请选择">
+            <el-form-item label="血液大类" prop="bloodCategory">
+              <el-select v-model="form.bloodCategory" placeholder="请选择">
                 <el-option v-for="item in dicts.blood_category" :key="item.value" :label="item.name" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="转换系数"><el-input v-model="dialog.form.conversionFactor" /></el-form-item>
+            <el-form-item label="转换系数"><el-input v-model="form.conversionFactor" /></el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="过期预警">
-              <el-input v-model="dialog.form.warningDays"><template #append>天</template></el-input>
+              <el-input v-model="form.expiryWarningDays"><template #append>天</template></el-input>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="配血方法">
-              <el-select v-model="dialog.form.crossmatchMethod" placeholder="请选择">
+              <el-select v-model="form.crossMatchMethod" placeholder="请选择">
                 <el-option v-for="item in dicts.blood_cross_match_method" :key="item.value" :label="item.name" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="主侧结果">
-              <el-select v-model="dialog.form.majorResult" placeholder="请选择">
+              <el-select v-model="form.mainSideResult" placeholder="请选择">
                 <el-option v-for="item in dicts.blood_cross_match_result" :key="item.value" :label="item.name" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="次侧结果">
-              <el-select v-model="dialog.form.minorResult" placeholder="请选择">
+              <el-select v-model="form.secondarySideResult" placeholder="请选择">
                 <el-option v-for="item in dicts.blood_cross_match_result" :key="item.value" :label="item.name" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="综合结果">
-              <el-select v-model="dialog.form.comprehensiveResult" placeholder="请选择">
+              <el-select v-model="form.comprehensiveResult" placeholder="请选择">
                 <el-option v-for="item in dicts.blood_cross_match_result" :key="item.value" :label="item.name" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="交叉类型" required>
-              <el-radio-group v-model="dialog.form.crossmatchType">
-                <el-radio value="crossmatch">交叉类</el-radio>
-                <el-radio value="nonCrossmatch">非交叉类</el-radio>
+            <el-form-item label="交叉类型" prop="crossType">
+              <el-radio-group v-model="form.crossType">
+                <el-radio value="1">交叉类</el-radio>
+                <el-radio value="2">非交叉类</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
         </el-row>
         <el-form-item label="设置默认项" class="default-item">
-          <el-checkbox-group v-model="dialog.form.defaultItems">
-            <el-checkbox label="配血方法" />
-            <el-checkbox label="主侧结果" />
-            <el-checkbox label="次侧结果" />
-            <el-checkbox label="综合结果" />
-          </el-checkbox-group>
+          <el-checkbox v-model="form.isDefaultMethod" :true-value="1" :false-value="0">配血方法</el-checkbox>
+          <el-checkbox v-model="form.isDefaultMain" :true-value="1" :false-value="0">主侧结果</el-checkbox>
+          <el-checkbox v-model="form.isDefaultSecondary" :true-value="1" :false-value="0">次侧结果</el-checkbox>
+          <el-checkbox v-model="form.isDefaultComprehensive" :true-value="1" :false-value="0">综合结果</el-checkbox>
         </el-form-item>
-        <el-form-item label="是否启用" class="mb-0"><el-switch v-model="dialog.form.enabled" /></el-form-item>
+        <el-form-item label="是否启用" class="mb-0"><el-switch v-model="form.status" :active-value="1" :inactive-value="0" /></el-form-item>
       </el-form>
       <template #footer>
         <div class="dialog-actions flex justify-end gap-2">
-          <el-button @click="dialog.visible = false">取消</el-button>
+          <el-button @click="dialogVisible = false">取消</el-button>
           <el-button type="primary" @click="handleDialogConfirm">确定</el-button>
         </div>
       </template>
@@ -139,121 +137,130 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useDicts } from "@/hooks/useDicts";
 import {
   deleteBloodProduct,
   disableBloodProducts,
   enableBloodProducts,
+  getBloodProductById,
   getBloodProductPage,
   saveOrUpdateBloodProduct
 } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 
 const tableRef = ref();
+const formRef = ref();
 const selectedRows = ref([]);
-const query = reactive({ bloodCategory: "", keyword: "" });
+const bloodCategory = ref("");
+const keyword = ref("");
 const { dicts } = useDicts(["blood_category", "blood_product_unit", "blood_cross_match_method", "blood_cross_match_result"]);
+// 定义新增弹窗的默认表单值，全部使用血液品种接口字段。
 const EMPTY_FORM = () => ({
   bloodProduct: "",
   unit: "",
   bloodCategory: "",
   conversionFactor: "",
-  warningDays: "",
-  crossmatchMethod: "",
-  majorResult: "",
-  minorResult: "",
+  expiryWarningDays: "",
+  crossMatchMethod: "",
+  mainSideResult: "",
+  secondarySideResult: "",
   comprehensiveResult: "",
-  crossmatchType: "crossmatch",
-  defaultItems: ["配血方法"],
-  enabled: true
+  crossType: "1",
+  isDefaultMethod: 1,
+  isDefaultMain: 0,
+  isDefaultSecondary: 0,
+  isDefaultComprehensive: 0,
+  status: 1
 });
-const dialog = reactive({ visible: false, title: "新增", editId: "", form: EMPTY_FORM() });
+const dialogVisible = ref(false);
+const dialogTitle = ref("新增");
+const editId = ref("");
+const form = ref(EMPTY_FORM());
 const tableList = ref([]);
 const total = ref(0);
-const normalizeRow = (row) => ({
-  ...row,
-  bloodProduct: row.bloodProduct || row.productName || row.name || "",
-  crossmatchTypeName: String(row.crossType) === "1" ? "交叉类" : "非交叉类",
-  enabled: Number(row.status) === 1
-});
-// 根据字典编码获取表格展示名称，保留原始编码供编辑和提交使用。
-const getDictName = (dict, value) => dict?.find((item) => item.value == value)?.name;
-// 将接口返回的编码转换为表格展示名称，并在字典异步加载完成后自动更新。
-const filteredTableList = computed(() =>
-  tableList.value.map((row) => ({
-    ...row,
-    bloodCategoryName: getDictName(dicts.value.blood_category, row.bloodCategory),
-    unitName: getDictName(dicts.value.blood_product_unit, row.unit),
-    crossmatchMethodName: getDictName(dicts.value.blood_cross_match_method, row.crossmatchMethod),
-    majorResultName: getDictName(dicts.value.blood_cross_match_result, row.majorResult),
-    minorResultName: getDictName(dicts.value.blood_cross_match_result, row.minorResult),
-    comprehensiveResultName: getDictName(dicts.value.blood_cross_match_result, row.comprehensiveResult)
-  }))
-);
+const currentPage = ref(1);
+const pageSize = ref(20);
+const formRules = {
+  bloodProduct: [{ required: true, message: "请输入血液品种", trigger: "blur" }],
+  unit: [{ required: true, message: "请选择单位", trigger: "change" }],
+  bloodCategory: [{ required: true, message: "请选择血液大类", trigger: "change" }],
+  crossType: [{ required: true, message: "请选择交叉类型", trigger: "change" }]
+};
+// 初始化血液品种弹窗表单，字段与新增/编辑接口保持一致。
+const resetForm = () => {
+  form.value = EMPTY_FORM();
+};
+// 按当前查询条件和分页参数加载血液品种列表。
 const loadTable = async () => {
-  const res = await getBloodProductPage({ pageNum: 1, pageSize: 20, ...query });
-  tableList.value = (res.data?.records || []).map(normalizeRow);
-  total.value = res.data?.total || 0;
+  const res = await getBloodProductPage({ pageNum: currentPage.value, pageSize: pageSize.value, bloodCategory: bloodCategory.value, keyword: keyword.value });
+  tableList.value = res.data.records;
+  total.value = res.data.total;
 };
 let queryTimer;
-watch(
-  () => [query.bloodCategory, query.keyword],
-  () => {
-    clearTimeout(queryTimer);
-    queryTimer = setTimeout(loadTable, 300);
-  }
-);
+// 条件变化时回到第一页，避免新条件下当前页没有数据。
+watch([bloodCategory, keyword], () => {
+  currentPage.value = 1;
+  clearTimeout(queryTimer);
+  queryTimer = setTimeout(loadTable, 300);
+});
+// 切换列表页码并重新查询。
+const handlePageChange = (page) => {
+  currentPage.value = page;
+  loadTable();
+};
+// 保存表格当前选中的血液品种。
 const handleSelectionChange = (rows) => (selectedRows.value = rows);
+// 打开新增弹窗并恢复表单初始值。
 const openAdd = () => {
-  dialog.title = "新增";
-  dialog.editId = "";
-  Object.assign(dialog.form, EMPTY_FORM());
-  dialog.visible = true;
+  dialogTitle.value = "新增";
+  editId.value = "";
+  resetForm();
+  formRef.value?.clearValidate();
+  dialogVisible.value = true;
 };
-const openEdit = (row) => {
-  dialog.title = "编辑";
-  dialog.editId = row.id;
-  Object.assign(dialog.form, EMPTY_FORM(), {
-    bloodProduct: row.bloodProduct,
-    unit: row.unit,
-    bloodCategory: row.bloodCategory,
-    conversionFactor: row.conversionFactor,
-    warningDays: row.warningDays,
-    crossmatchMethod: row.crossmatchMethod,
-    majorResult: row.majorResult,
-    minorResult: row.minorResult,
-    comprehensiveResult: row.comprehensiveResult,
-    crossmatchType: row.crossmatchTypeName === "交叉类" ? "crossmatch" : "nonCrossmatch",
-    enabled: row.enabled
-  });
-  dialog.visible = true;
+// 按接口详情回填编辑弹窗，避免使用列表展示字段提交。
+const openEdit = async (row) => {
+  const res = await getBloodProductById(row.id);
+  const data = res.data;
+  dialogTitle.value = "编辑";
+  editId.value = row.id;
+  form.value = {
+    ...EMPTY_FORM(),
+    bloodProduct: data.bloodProduct,
+    unit: data.unit,
+    bloodCategory: data.bloodCategory,
+    conversionFactor: data.conversionFactor,
+    expiryWarningDays: data.expiryWarningDays,
+    crossMatchMethod: data.crossMatchMethod,
+    mainSideResult: data.mainSideResult,
+    secondarySideResult: data.secondarySideResult,
+    comprehensiveResult: data.comprehensiveResult,
+    crossType: data.crossType,
+    isDefaultMethod: data.isDefaultMethod,
+    isDefaultMain: data.isDefaultMain,
+    isDefaultSecondary: data.isDefaultSecondary,
+    isDefaultComprehensive: data.isDefaultComprehensive,
+    status: data.status
+  };
+  dialogVisible.value = true;
 };
+// 校验并提交血液品种新增或编辑数据。
 const handleDialogConfirm = async () => {
-  if (!dialog.form.bloodProduct || !dialog.form.unit || !dialog.form.bloodCategory) {
-    ElMessage.warning("请完善必填信息");
-    return;
-  }
-
+  const valid = await formRef.value?.validate().catch(() => false);
+  if (!valid) return;
   const rowData = {
-    ...(dialog.editId ? { id: dialog.editId } : {}),
-    bloodProduct: dialog.form.bloodProduct,
-    bloodCategory: dialog.form.bloodCategory,
-    crossType: dialog.form.crossmatchType === "crossmatch" ? "1" : "2",
-    unit: dialog.form.unit,
-    conversionFactor: dialog.form.conversionFactor,
-    warningDays: dialog.form.warningDays,
-    crossmatchMethod: dialog.form.crossmatchMethod,
-    majorResult: dialog.form.majorResult,
-    minorResult: dialog.form.minorResult,
-    comprehensiveResult: dialog.form.comprehensiveResult,
-    status: dialog.form.enabled ? 1 : 0
+    ...form.value,
+    ...(editId.value ? { id: editId.value } : {}),
+    conversionFactor: form.value.conversionFactor ? Number(form.value.conversionFactor) : undefined,
+    expiryWarningDays: form.value.expiryWarningDays ? Number(form.value.expiryWarningDays) : undefined
   };
   await saveOrUpdateBloodProduct(rowData);
-  dialog.visible = false;
-  ElMessage.success(dialog.editId ? "修改成功" : "新增成功");
+  dialogVisible.value = false;
+  ElMessage.success(editId.value ? "修改成功" : "新增成功");
   await loadTable();
 };
+// 按选中记录的主键批量启用或停用。
 const changeStatus = async (enabled) => {
   if (!selectedRows.value.length) return ElMessage.warning("请先选择血液品种");
   const ids = selectedRows.value.map((row) => row.id);
@@ -262,6 +269,7 @@ const changeStatus = async (enabled) => {
   tableRef.value?.clearSelection();
   await loadTable();
 };
+// 删除单条血液品种记录并刷新当前列表。
 const removeRow = (row) =>
   ElMessageBox.confirm(`确认删除“${row.bloodProduct}”吗？`, "提示", { type: "warning", confirmButtonText: "确认", cancelButtonText: "取消" })
     .then(async () => {
