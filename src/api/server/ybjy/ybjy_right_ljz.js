@@ -160,6 +160,13 @@ export const ybjy_ty_xmcl_cancelAcceptItem = (data) => {
   });
 };
 
+// 样本检验-通用-项目处理 选中项目换组复查 post /labReport/recheckItems
+export const ybjy_ty_xmcl_recheckItems = (data) => {
+  return http.request("post", "/labReport/recheckItems", {
+    data: data
+  });
+};
+
 // 样本检验-通用-项目处理 整单复查 post /sampleProcess/item/itemProcess/sampleRecheck
 export const ybjy_ty_xmcl_sampleRecheck = (data) => {
   return http.request("post", "/sampleProcess/item/itemProcess/sampleRecheck", {

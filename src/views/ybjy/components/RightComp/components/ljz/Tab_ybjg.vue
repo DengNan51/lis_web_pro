@@ -109,6 +109,9 @@
     <!-- 新增项目弹框 -->
     <DialogAddItem ref="dialogAddItemRef" @success="handleAddItemSuccess" />
 
+    <!-- 选中项目换组复查弹框 -->
+    <DialogRecheckItems ref="dialogRecheckItemsRef" @success="handleRecheckItemsSuccess" />
+
     <!---->
     <Teleport to="#ljz-tabs-right-slot">
       <div class="teleport-buttons-wrap">
@@ -161,6 +164,7 @@ import ImageComp from "../ImageComp.vue";
 import DragListComp from "../DragListComp.vue";
 import DialogWjzcl from "./Dialog_ybjg_wjzcl.vue";
 import DialogAddItem from "./Dialog_ybjg_addItem.vue";
+import DialogRecheckItems from "./Dialog_ybjg_recheckItems.vue";
 import {
   ybjy_ty_ybjg_tableList, //表格接口
   ybjy_ty_ybjg_picture, //查询图片list图片接口
@@ -209,6 +213,7 @@ const tableRef = ref();
 const commentInfo = ref({});
 const dialogWjzclRef = ref();
 const dialogAddItemRef = ref();
+const dialogRecheckItemsRef = ref();
 const isImageDrawerOpen = ref(false);
 const resultValueInputRefMap = ref({});
 
@@ -236,6 +241,7 @@ const projectHandleItems = computed(() => {
   return [
     { label: "危急值处理", onClick: () => handleWjzcl() },
     { label: "选中项目复查", onClick: () => handleAction("选中项目复查") },
+    { label: "选中项目换组复查", onClick: () => handleAction("选中项目换组复查") },
     { label: "选中项目取消复查", onClick: () => handleAction("选中项目取消复查") },
     { label: "选中项目取消核收", onClick: () => handleAction("选中项目取消核收") },
     { label: "整单复查", onClick: () => handleAction("整单复查") },
@@ -533,6 +539,13 @@ const handleAction = (action) => {
         return;
       }
       handleItemRecheck(selectedRows.map((row) => row.id));
+      break;
+    case "选中项目换组复查":
+      if (selectedRows.length == 0) {
+        ElMessage.warning("请先选择要换组复查的项目");
+        return;
+      }
+      dialogRecheckItemsRef.value?.open(props.sampleData?.id, selectedRows.map((row) => row.id));
       break;
     case "选中项目取消复查":
       if (selectedRows.length === 0) {
@@ -839,6 +852,14 @@ const handleAddItemSuccess = async () => {
   }
   // 刷新图片
   loadImageList();
+};
+
+// 换组复查成功回调 - 刷新表格和左侧样本列表
+const handleRecheckItemsSuccess = async () => {
+  if (tableRef.value?.getList) {
+    await tableRef.value.getList({}, true);
+    emitter.emit("onRefreshLeftTable");
+  }
 };
 
 // 评论更新处理

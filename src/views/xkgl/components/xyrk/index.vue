@@ -63,6 +63,9 @@ const activeTab = ref("notStored");
 const isSpecCollapsed = ref(false);
 const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_product_unit", "blood_source"]);
 
+// 根据字典编码获取右侧规格表的血型展示名称。
+const getDictName = (dict, value) => dict?.find((item) => item.value == value)?.name;
+
 // 收起右侧血液产品规格面板。
 const collapseSpec = () => {
   isSpecCollapsed.value = true;
@@ -86,8 +89,8 @@ const detailTableRows = computed(() =>
     children: group.specList.map((item) => ({
       id: `item-${item.id}`,
       bloodName: item.bloodName,
-      abo: item.aboBloodType,
-      rhd: item.rhdBloodType,
+      abo: getDictName(dicts.value.blood_abo_type, item.aboBloodType),
+      rhd: getDictName(dicts.value.blood_rhd_type, item.rhdBloodType),
       price: item.price
     }))
   }))
