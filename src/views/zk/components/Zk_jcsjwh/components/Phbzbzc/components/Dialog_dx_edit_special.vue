@@ -247,7 +247,7 @@ const splitResultList = (resultText) => {
 };
 
 /**
- * 将范围结果展开为实际定性结果值
+ * 将范围结果展开为完整字符串
  */
 const expandResultList = (resultText) => {
   const resultList = splitResultList(resultText);
@@ -267,33 +267,6 @@ const expandResultList = (resultText) => {
 };
 
 /**
- * 解析数字结果，按实际数值校验，避免字符串包含关系误判
- */
-const parseNumericResult = (resultText) => {
-  const numberFirstMatch = resultText.match(/^(\d+)([^\d\s]*)$/);
-  if (numberFirstMatch) {
-    return {
-      isNumeric: true,
-      value: Number(numberFirstMatch[1]),
-      mark: numberFirstMatch[2]
-    };
-  }
-
-  const numberLastMatch = resultText.match(/^([^\d\s]+)(\d+)$/);
-  if (numberLastMatch) {
-    return {
-      isNumeric: true,
-      value: Number(numberLastMatch[2]),
-      mark: numberLastMatch[1]
-    };
-  }
-
-  return {
-    isNumeric: false
-  };
-};
-
-/**
  * 校验定性结果之间不能存在包含关系
  */
 const hasResultContainment = (list) => {
@@ -306,20 +279,12 @@ const hasResultContainment = (list) => {
 
   for (let i = 0; i < resultList.length; i++) {
     for (let j = i + 1; j < resultList.length; j++) {
-      const currentNumericResult = parseNumericResult(resultList[i]);
-      const nextNumericResult = parseNumericResult(resultList[j]);
-      if (currentNumericResult.isNumeric && nextNumericResult.isNumeric) {
-        if (currentNumericResult.value == nextNumericResult.value && currentNumericResult.mark == nextNumericResult.mark) {
-          return true;
-        }
-        continue;
-      }
-      if (resultList[i].includes(resultList[j]) || resultList[j].includes(resultList[i])) {
-        return true;
+      if (resultList[i] == resultList[j]) {
+        return [resultList[i], resultList[j]];
       }
     }
   }
-  return false;
+  return null;
 };
 
 /**
@@ -395,8 +360,9 @@ const handleSubmit = () => {
   // }
 
   // 新增时校验定性结果之间不能存在包含关系
-  if (hasResultContainment([...specialList.value, { result: trimmedResult }])) {
-    ElMessage.warning("定性结果之间不能存在包含关系");
+  const addContainmentResult = hasResultContainment([...specialList.value, { result: trimmedResult }]);
+  if (addContainmentResult) {
+    ElMessage.warning(`定性结果「${addContainmentResult[0]}」存在包含关系`);
     return;
   }
 
@@ -515,8 +481,9 @@ const handleSave = async () => {
   // }
 
   // 保存时校验定性结果之间不能存在包含关系
-  if (hasResultContainment(specialList.value)) {
-    ElMessage.warning("定性结果之间不能存在包含关系");
+  const saveContainmentResult = hasResultContainment(specialList.value);
+  if (saveContainmentResult) {
+    ElMessage.warning(`定性结果「${saveContainmentResult[0]}」存在包含关系`);
     return;
   }
 
