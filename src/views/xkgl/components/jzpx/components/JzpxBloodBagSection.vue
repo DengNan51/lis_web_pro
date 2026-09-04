@@ -575,7 +575,7 @@ onBeforeUnmount(() => {
   right: 0;
   bottom: calc(100% + 12px);
   z-index: 20;
-  width: 574px;
+  width: 600px;
   padding: 8px;
   border-radius: 8px;
   background: #fff;
