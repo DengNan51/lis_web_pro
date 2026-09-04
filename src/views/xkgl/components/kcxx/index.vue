@@ -69,7 +69,6 @@
     <div class="table-panel">
       <ShowTable
         ref="tableRef"
-        class="show-inventory-table"
         :columns="columns"
         :get-list-api="getListApi"
         :pagination-is-show="true"
@@ -130,7 +129,7 @@ const aboOptions = computed(() => dicts.value.blood_abo_type);
 
 // ShowTable 使用的表格列配置，宽度与 Figma 设计稿保持一致。
 const columns = [
-  { prop: "bloodName", label: "血液名称", minWidth: 355, showOverflowTooltip: false },
+  { prop: "bloodName", label: "血液名称", minWidth: 355 },
   { prop: "bagStatusName", label: "血袋状态", minWidth: 100 },
   { prop: "bagCode", label: "献血码", minWidth: 153 },
   { prop: "componentCode", label: "产品码", minWidth: 93 },
@@ -410,49 +409,6 @@ onMounted(() => {
   min-height: 0;
   margin: 8px 12px 0;
   overflow: hidden;
-}
-
-.show-inventory-table {
-  width: 100%;
-  height: 100%;
-  font-size: 14px;
-}
-
-.show-inventory-table :deep(.el-table__header-wrapper th.el-table__cell) {
-  height: 40px;
-  padding: 0 12px;
-  color: rgba(0, 0, 0, 0.9);
-  font-weight: 400;
-  line-height: 22px;
-  background: #f9fafb;
-}
-
-.show-inventory-table :deep(.el-table__body-wrapper td.el-table__cell) {
-  height: 40px;
-  padding: 0 12px;
-  color: rgba(0, 0, 0, 0.9);
-  line-height: 22px;
-}
-
-.show-inventory-table :deep(.el-table__body tr) {
-  height: 40px;
-}
-
-.show-inventory-table :deep(.cell) {
-  padding: 0;
-  overflow: hidden;
-  line-height: 22px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.show-inventory-table :deep(.expired-column .cell) {
-  height: 40px;
-  margin: -1px 0;
-  padding: 9px 12px;
-  color: rgba(255, 255, 255, 0.9);
-  background: #d54941;
-  box-sizing: border-box;
 }
 
 .blood-name-cell {
