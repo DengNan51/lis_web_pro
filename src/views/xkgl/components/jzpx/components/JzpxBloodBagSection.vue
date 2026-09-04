@@ -333,6 +333,12 @@ const handleOpenStockDialog = () => {
   stockDialogRef.value?.open?.();
 };
 
+// 库存血袋引入成功后刷新当前申请单的交叉配血记录。
+const handleStockImported = async () => {
+  await loadBloodBagRows();
+  emits("sample-updated");
+};
+
 // 出库并发血弹窗关闭时仅收起界面，提交逻辑后续再接。
 const handleIssueDialogClose = () => {
   issueDialogVisible.value = false;
@@ -510,7 +516,7 @@ onBeforeUnmount(() => {
       </template>
     </el-dialog>
 
-    <JzpxStockDialog ref="stockDialogRef" />
+    <JzpxStockDialog ref="stockDialogRef" :blood-apply-id="props.applyDetail.id" @imported="handleStockImported" />
   </section>
 </template>
 

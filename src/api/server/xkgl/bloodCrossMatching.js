@@ -35,6 +35,11 @@ export const getCrossMatchingInventoryList = (data) => {
   return http.request("post", "/blood/crossMatching/inventory/list", { data });
 };
 
+// 引入库存血袋到当前交叉配血申请单。
+export const addCrossMatchingBloodBags = (data) => {
+  return http.request("post", "/blood/crossMatching/bloodCrossMatch", { data });
+};
+
 // 查询交叉配血记录列表。
 export const getCrossMatchingList = (data) => {
   return http.request("post", "/blood/crossMatching/list", { data });
