@@ -129,7 +129,7 @@ const aboOptions = computed(() => dicts.value.blood_abo_type);
 
 // ShowTable 使用的表格列配置，宽度与 Figma 设计稿保持一致。
 const columns = [
-  { prop: "bloodName", label: "血液名称", minWidth: 355, showOverflowTooltip: false },
+  { prop: "bloodName", label: "血液名称", minWidth: 355 },
   { prop: "bagStatusName", label: "血袋状态", minWidth: 100 },
   { prop: "bagCode", label: "献血码", minWidth: 153 },
   { prop: "componentCode", label: "产品码", minWidth: 93 },
