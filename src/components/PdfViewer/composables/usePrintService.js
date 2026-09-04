@@ -41,6 +41,38 @@ export function usePrintService(getPdfBase64Fn) {
   }
 
   /**
+   * 获取打印服务状态信息（/status 响应体），服务不可达时返回 null
+   */
+  const getPrintServiceInfo = async (serviceUrl) => {
+    try {
+      const response = await axios.get(`${serviceUrl}/status`, { timeout: 3000 })
+      return response.status === 200 ? (response.data || {}) : null
+    } catch (error) {
+      console.error('获取打印服务状态信息失败:', error)
+      return null
+    }
+  }
+
+  /**
+   * 判断打印服务是否支持模板直渲；旧版代理无能力字段时回退 base64 打印
+   */
+  const supportsTemplatePrint = async (serviceUrl) => {
+    const info = await getPrintServiceInfo(serviceUrl)
+    if (!info) return false
+
+    const capabilities = Array.isArray(info.capabilities)
+      ? info.capabilities
+      : Array.isArray(info.types)
+        ? info.types
+        : []
+
+    if (capabilities.some(capability => String(capability).toLowerCase() === 'template')) {
+      return true
+    }
+    return info.supportsTemplate === true
+  }
+
+  /**
    * 检查是否需要重新检查默认地址
    */
   const shouldCheckDefaultUrl = () => {
@@ -272,8 +304,11 @@ export function usePrintService(getPdfBase64Fn) {
     getPrintServiceUrl,
     savePrintServiceUrl,
     checkPrintServiceStatus,
+    getPrintServiceInfo,
+    supportsTemplatePrint,
     getAvailablePrintServiceUrl,
     getAvailablePrinters,
+    ensurePrintServiceAvailable,
     printFile,
     printUrl,
     printTemplate,

@@ -86,13 +86,25 @@ const { isGenerating, getPdfBase64, downloadPDF } = pdfGenerator
 const printService = usePrintService(getPdfBase64)
 const { 
   printFile, printUrl, printTemplate: printTemplateRaw, getPrintServiceUrl, savePrintServiceUrl,
-  updatePrintServiceUrlAndPrint, updatePrintServiceUrlAndPrintUrl 
+  updatePrintServiceUrlAndPrint, updatePrintServiceUrlAndPrintUrl,
+  ensurePrintServiceAvailable, supportsTemplatePrint
 } = printService
 
 // 模板直渲打印（C# 打印代理 type=template）：用当前模板和已处理的 inputs 完成数据组装
 const printTemplate = async (serviceType) => {
   if (!template.value) throw new Error('未加载模板')
   return await printTemplateRaw(serviceType, template.value, inputs.value)
+}
+
+// 根据本机打印代理能力自动选择模板直渲或浏览器生成 Base64 PDF
+const printAuto = async (serviceType) => {
+  if (!template.value) throw new Error('未加载模板')
+
+  const serviceUrl = await ensurePrintServiceAvailable()
+  if (await supportsTemplatePrint(serviceUrl)) {
+    return await printTemplateRaw(serviceType, template.value, inputs.value)
+  }
+  return await printFile(serviceType)
 }
 
 // 初始化 viewer 的函数（供 zoom control 使用）
@@ -284,6 +296,7 @@ defineExpose({
   printFile,
   printUrl,
   printTemplate,
+  printAuto,
   updatePrintServiceUrlAndPrint,
   updatePrintServiceUrlAndPrintUrl,
   getPrintServiceUrl,

@@ -6,6 +6,7 @@ import { createPrintBatchesByPrintNum, expandRowsByPrintNum } from './pdfPrintUt
 
 const PRINT_MODE_BASE64 = 'base64'
 const PRINT_MODE_TEMPLATE = 'template'
+const PRINT_MODE_AUTO = 'auto'
 
 /**
  * PDF 打印 Hook
@@ -52,7 +53,7 @@ export function usePdfPrint() {
      * @param {Object} options.specialInputs - 特殊输入
      * @param {String} options.serviceType - 打印服务类型
      * @param {Object} options.queryParams - 打印查询参数
-     * @param {String} options.printMode - 打印模式：base64 或 template，默认 base64
+     * @param {String} options.printMode - 打印模式：base64、template 或 auto，默认 base64
      * @param {Function} options.afterPrint - 打印成功后执行（比如刷新列表）
      */
     const settleCurrentPrintJob = (type, payload) => {
@@ -73,7 +74,7 @@ export function usePdfPrint() {
             ...printOptions
         } = options
 
-        if (![PRINT_MODE_BASE64, PRINT_MODE_TEMPLATE].includes(printMode)) {
+        if (![PRINT_MODE_BASE64, PRINT_MODE_TEMPLATE, PRINT_MODE_AUTO].includes(printMode)) {
             throw new Error(`不支持的打印模式: ${printMode}`)
         }
 
@@ -169,9 +170,14 @@ export function usePdfPrint() {
 
             // 执行打印操作
             try {
-                const printResult = pdfPrintConfig.printMode === PRINT_MODE_TEMPLATE
-                    ? await pdfViewerRef.value.printTemplate(pdfPrintConfig.serviceType)
-                    : await pdfViewerRef.value.printFile(pdfPrintConfig.serviceType, currentBarCodes.value)
+                let printResult
+                if (pdfPrintConfig.printMode === PRINT_MODE_TEMPLATE) {
+                    printResult = await pdfViewerRef.value.printTemplate(pdfPrintConfig.serviceType)
+                } else if (pdfPrintConfig.printMode === PRINT_MODE_AUTO) {
+                    printResult = await pdfViewerRef.value.printAuto(pdfPrintConfig.serviceType)
+                } else {
+                    printResult = await pdfViewerRef.value.printFile(pdfPrintConfig.serviceType, currentBarCodes.value)
+                }
 
                 // 检查打印结果
                 if (printResult === false || (printResult && printResult.success === false)) {
@@ -291,7 +297,7 @@ export function usePdfPrint() {
                         ...baseConfig,
                         templateId: group.printTemplate, // 使用该 visitType 对应的 printTemplate
                         mode: 'realtime',
-                        printMode: PRINT_MODE_TEMPLATE,
+                        printMode: PRINT_MODE_AUTO,
                         headless: true,
                         forceRemount: true,
                         waitForReady: true,
