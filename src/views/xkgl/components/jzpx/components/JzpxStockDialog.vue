@@ -75,9 +75,13 @@ import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { useDicts } from "@/hooks/useDicts";
-import { getCrossMatchingInventoryList } from "@/api/server/xkgl/bloodCrossMatching";
+import { addCrossMatchingBloodBags, getCrossMatchingInventoryList } from "@/api/server/xkgl/bloodCrossMatching";
 import { getBloodProductPage } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 
+const props = defineProps({
+  bloodApplyId: { type: [String, Number], default: "" }
+});
+const emits = defineEmits(["imported"]);
 const visible = ref(false);
 const keyword = ref("");
 const bloodProductId = ref("");
@@ -133,10 +137,18 @@ const handleSelectionChange = (rows) => {
   selectedRows.value = rows;
 };
 
-// 库存引入接口接入前，先保留当前选中血袋的反馈。
-const handleImport = () => {
+// 提交选中血袋号，将库存血袋引入当前交叉配血申请单。
+const handleImport = async () => {
   if (!selectedRows.value.length) return ElMessage.warning("请选择要引入的血袋");
-  ElMessage.success(`已选择 ${selectedRows.value.length} 袋血液`);
+  if (!props.bloodApplyId) return ElMessage.warning("当前未选择输血申请单");
+
+  await addCrossMatchingBloodBags({
+    bloodApplyId: props.bloodApplyId,
+    bagCodes: selectedRows.value.map((row) => row.bagCode)
+  });
+
+  emits("imported");
+  ElMessage.success(`成功引入 ${selectedRows.value.length} 袋血液`);
   visible.value = false;
 };
 

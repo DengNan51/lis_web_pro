@@ -91,6 +91,10 @@ const columns = [
   { prop: "patientName", label: "姓名", showOverflowTooltip: true },
   { prop: "patientSexName", label: "性别", showOverflowTooltip: true },
   { prop: "age", label: "年龄", showOverflowTooltip: true },
+  { prop: "processStatusName", label: "处理状态", showOverflowTooltip: true },
+  { prop: "processTime", label: "处理时间", showOverflowTooltip: true },
+  { prop: "processComment", label: "处理意见", showOverflowTooltip: true },
+  { prop: "processUser", label: "处理人", showOverflowTooltip: true },
   { prop: "sampleGroupName", label: "分管类型", showOverflowTooltip: true },
   { prop: "sampleType", label: "样本类型", showOverflowTooltip: true },
   { prop: "barCode", label: "条码号", showOverflowTooltip: true },
@@ -102,10 +106,6 @@ const columns = [
   { prop: "applyCode", label: "申请单号", showOverflowTooltip: true },
   { prop: "visitType", label: "就诊类型", showOverflowTooltip: true },
   { prop: "diagnosis", label: "诊断", showOverflowTooltip: true },
-  { prop: "processStatusName", label: "处理状态", showOverflowTooltip: true },
-  { prop: "processTime", label: "处理时间", showOverflowTooltip: true },
-  { prop: "processComment", label: "处理意见", showOverflowTooltip: true },
-  { prop: "processUser", label: "处理人", showOverflowTooltip: true }
 ];
 
 const { dicts } = useDicts([
