@@ -280,11 +280,11 @@ const hasResultContainment = (list) => {
   for (let i = 0; i < resultList.length; i++) {
     for (let j = i + 1; j < resultList.length; j++) {
       if (resultList[i] == resultList[j]) {
-        return true;
+        return [resultList[i], resultList[j]];
       }
     }
   }
-  return false;
+  return null;
 };
 
 /**
@@ -360,8 +360,9 @@ const handleSubmit = () => {
   // }
 
   // 新增时校验定性结果之间不能存在包含关系
-  if (hasResultContainment([...specialList.value, { result: trimmedResult }])) {
-    ElMessage.warning("定性结果之间不能存在包含关系");
+  const addContainmentResult = hasResultContainment([...specialList.value, { result: trimmedResult }]);
+  if (addContainmentResult) {
+    ElMessage.warning(`定性结果「${addContainmentResult[0]}」存在包含关系`);
     return;
   }
 
@@ -480,8 +481,9 @@ const handleSave = async () => {
   // }
 
   // 保存时校验定性结果之间不能存在包含关系
-  if (hasResultContainment(specialList.value)) {
-    ElMessage.warning("定性结果之间不能存在包含关系");
+  const saveContainmentResult = hasResultContainment(specialList.value);
+  if (saveContainmentResult) {
+    ElMessage.warning(`定性结果「${saveContainmentResult[0]}」存在包含关系`);
     return;
   }
 
