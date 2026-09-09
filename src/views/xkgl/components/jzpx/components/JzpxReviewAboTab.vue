@@ -1,6 +1,7 @@
 <script setup>
-import { ref, watch } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
+import ShowTable from "@/components/showTable/index.vue";
 import {
   getCrossMatchingRechckResultList,
   refuseCrossMatchingSample,
@@ -14,29 +15,38 @@ const props = defineProps({
 const emits = defineEmits(["sample-updated"]);
 const receiveCode = ref("");
 const isReviewEditing = ref(false);
+const tableRef = ref();
 const reviewRows = ref([]);
 const originalReviewRows = ref([]);
-const loading = ref(false);
+const reviewColumns = [
+  { prop: "itemName", label: "项目名称", minWidth: 260 },
+  { prop: "nameShort", label: "简称", minWidth: 100 },
+  { prop: "result", label: "结果", minWidth: 220 },
+  { prop: "resultTime", label: "结果时间", minWidth: 180 },
+  { prop: "remark", label: "备注", minWidth: 180 }
+];
 
-// 查询当前申请单的复检结果。
-const loadReviewRows = async () => {
+// 提供给 ShowTable 的复检结果查询接口。
+const getListApi = async () => {
+  const res = await getCrossMatchingRechckResultList({ pageNum: 1, pageSize: 9999, bloodApplyId: props.applyDetail.id });
+  reviewRows.value = res.data;
+  return res;
+};
+
+// 当前申请单变化后刷新复检结果表格。
+const refreshTable = () => {
   isReviewEditing.value = false;
   originalReviewRows.value = [];
   if (!props.applyDetail.id) {
     reviewRows.value = [];
     return;
   }
-
-  loading.value = true;
-  try {
-    const res = await getCrossMatchingRechckResultList({ pageNum: 1, pageSize: 9999, bloodApplyId: props.applyDetail.id });
-    reviewRows.value = res.data;
-  } finally {
-    loading.value = false;
-  }
+  return tableRef.value?.getList?.();
 };
 
-watch(() => props.applyDetail.id, loadReviewRows, { immediate: true });
+watch(() => props.applyDetail.id, refreshTable);
+
+onMounted(refreshTable);
 
 // 复检结果默认只读，点击编辑后才进入编辑状态。
 const handleReviewEdit = () => {
@@ -71,7 +81,7 @@ const handleReviewSave = async () => {
   isReviewEditing.value = false;
   originalReviewRows.value = [];
   ElMessage.success("保存成功");
-  await loadReviewRows();
+  await refreshTable();
 };
 
 // 接受当前申请单样本。
@@ -99,7 +109,7 @@ const handleRefuseSample = async () => {
 
 <template>
   <div class="detail-content">
-    <section v-loading="loading" class="review-section">
+    <section class="review-section">
       <div class="section-toolbar">
         <div class="toolbar-actions flex gap-2">
           <el-button v-if="!isReviewEditing" size="small" type="primary" @click="handleReviewEdit">编辑</el-button>
@@ -115,26 +125,18 @@ const handleRefuseSample = async () => {
       </div>
 
       <div class="table-wrapper">
-        <el-table :data="reviewRows" size="small" border height="100%">
-          <el-table-column type="index" label="序号" width="84" align="center" />
-          <el-table-column prop="itemName" label="项目名称" min-width="260" />
-          <el-table-column prop="nameShort" label="简称" min-width="100" />
-          <el-table-column label="结果" min-width="220">
-            <template #default="{ row }">
-              <el-select v-if="isReviewEditing" v-model="row.result" size="small" placeholder="请选择">
-                <el-option v-for="item in row.resultPhrase" :key="item.id" :label="item.name" :value="item.code" />
-              </el-select>
-              <span v-else>{{ getResultLabel(row) }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="resultTime" label="结果时间" min-width="180" />
-          <el-table-column label="备注" min-width="180">
-            <template #default="{ row }">
-              <el-input v-if="isReviewEditing" v-model="row.remark" size="small" placeholder="" />
-              <span v-else>{{ row.remark }}</span>
-            </template>
-          </el-table-column>
-        </el-table>
+        <ShowTable ref="tableRef" :columns="reviewColumns" :get-list-api="getListApi" :pagination-is-show="false" :index-type="true" :border="true">
+          <template #result="{ row }">
+            <el-select v-if="isReviewEditing" v-model="row.result" size="small" placeholder="请选择">
+              <el-option v-for="item in row.resultPhrase" :key="item.id" :label="item.name" :value="item.code" />
+            </el-select>
+            <span v-else>{{ getResultLabel(row) }}</span>
+          </template>
+          <template #remark="{ row }">
+            <el-input v-if="isReviewEditing" v-model="row.remark" size="small" placeholder="" />
+            <span v-else>{{ row.remark }}</span>
+          </template>
+        </ShowTable>
       </div>
     </section>
   </div>

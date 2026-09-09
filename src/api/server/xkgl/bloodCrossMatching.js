@@ -70,6 +70,36 @@ export const outCrossMatching = (data) => {
   return http.request("post", "/blood/crossMatching/out", { data });
 };
 
+// 出库并发血。
+export const outAndIssueCrossMatching = (data) => {
+  return http.request("post", "/blood/crossMatching/outAndIssue", { data });
+};
+
+// 取消审核。
+export const cancelAuditCrossMatching = (data) => {
+  return http.request("post", "/blood/crossMatching/cancelAudit", { data });
+};
+
+// 撤销出库。
+export const revokeOutCrossMatching = (data) => {
+  return http.request("post", "/blood/crossMatching/revokeOut", { data });
+};
+
+// 撤销发血。
+export const revokeIssueCrossMatching = (data) => {
+  return http.request("post", "/blood/crossMatching/revokeIssue", { data });
+};
+
+// 撤销出库并发血。
+export const revokeOutIssueCrossMatching = (data) => {
+  return http.request("post", "/blood/crossMatching/revokeOutIssue", { data });
+};
+
+// 删除配血记录。
+export const deleteCrossMatching = (data) => {
+  return http.request("post", "/blood/crossMatching/delete", { data });
+};
+
 // 查询检验结果。
 export const getCrossMatchingInspectionResultList = (data) => {
   return http.request("post", "/blood/crossMatching/inspectionResult/list", { data });

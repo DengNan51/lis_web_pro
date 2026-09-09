@@ -3,7 +3,7 @@
     <!-- 顶部：选择小组 -->
     <HeaderTab v-model:selected-group="selectedGroup" @change="handleGroupChange" />
     <!-- 按钮群 -->
-    <div class="px-[12px] btnDiv">
+    <div v-if="hasSelectedGroup" class="px-[12px] btnDiv">
       <ButtonsComp :btn-config="btnConfig" styleType="img">
         <template #right>
           <el-checkbox class="mr-[8px]" v-model="showSampleInfo">显示样本信息</el-checkbox>
@@ -12,7 +12,7 @@
     </div>
 
     <!-- 主内容区：左右分割 -->
-    <div class="flex-1 overflow-hidden">
+    <div v-if="hasSelectedGroup" class="flex-1 overflow-hidden">
       <el-splitter style="height: 100%">
         <!-- 左侧样本区默认略收窄，让样本信息栏整体更靠左，并为右侧结果区释放空间 -->
         <!--<el-splitter-panel size="753px">-->
@@ -59,6 +59,7 @@
         </el-splitter-panel>
       </el-splitter>
     </div>
+    <el-empty v-else class="flex-1" description="请先维护检验组" />
     <!-- 动态弹框组件 -->
     <component
       :is="currentDialogName"
@@ -174,6 +175,9 @@ import tatMonitorImg from "@/assets/image/ybjy_view/tat_monitor.svg";
 
 // 当前选中的小组（包含 groupId 和 groupType）
 const selectedGroup = ref({ groupId: "", groupType: "", groupName: "", graphicType: "", deliveryFlag: 0 });
+
+// 判断当前是否维护并选中了检验组
+const hasSelectedGroup = computed(() => !!selectedGroup.value.groupId);
 
 // 外送组样本保留原状态，但报告相关操作按已审核权限处理
 const hasAuditedPermission = computed(() => {
