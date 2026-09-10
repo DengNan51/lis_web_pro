@@ -104,6 +104,7 @@ import inIcon from "./icons/in.svg";
 import outIcon from "./icons/out.svg";
 import expireIcon from "./icons/expire.svg";
 import ShowTable from "@/components/showTable/index.vue";
+import { useDicts } from "@/hooks/useDicts";
 import {
   getBloodClinicalUsage,
   getBloodCrossMatchStats,
@@ -111,6 +112,8 @@ import {
   getBloodExpiryAlerts,
   getBloodInventoryAlerts
 } from "@/api/server/xkgl/bloodDashboard.js";
+
+const { dicts } = useDicts(["blood_product_unit"]);
 
 const periods = [
   { value: "today", label: "今日" },
@@ -264,7 +267,10 @@ const barOption = () => {
     series: [
       {
         type: "bar",
-        data: clinicalUsage.value.map((item) => ({ value: item.usageVolume, unit: item.unit })),
+        data: clinicalUsage.value.map((item) => ({
+          value: item.usageVolume,
+          unit: dicts.value.blood_product_unit.find((dict) => dict.value == item.unit)?.name
+        })),
         barWidth: 12,
         itemStyle: {
           color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [
@@ -332,6 +338,7 @@ const loadBloodProductOptions = async () => {
 
 watch(peiPeriod, loadCrossMatchStats);
 watch([barPeriod, bloodProduct], loadClinicalUsage);
+watch(dicts, () => barChart && barChart.setOption(barOption()), { deep: true });
 
 onMounted(async () => {
   await nextTick();

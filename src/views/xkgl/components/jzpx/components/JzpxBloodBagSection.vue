@@ -6,13 +6,20 @@ import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
 import {
   auditCrossMatching,
+  cancelAuditCrossMatching,
   confirmCrossMatching,
   confirmForceCrossMatching,
+  deleteCrossMatching,
   getCrossMatchingList,
+  outAndIssueCrossMatching,
   outCrossMatching,
+  revokeIssueCrossMatching,
+  revokeOutCrossMatching,
+  revokeOutIssueCrossMatching,
   saveCrossMatching
 } from "@/api/server/xkgl/bloodCrossMatching";
 import { useDicts } from "@/hooks/useDicts";
+import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl";
 import JzpxStockDialog from "./JzpxStockDialog.vue";
 
 const props = defineProps({
@@ -37,11 +44,6 @@ const moreActionList = ref(["取消审核", "撤销出库及发血", "撤销出�
 const toolbarHelpRef = ref();
 const helpPopupRef = ref();
 const stockDialogRef = ref();
-const receiveUserOptions = ref([
-  { id: "1", name: "张亮" },
-  { id: "2", name: "李领血" },
-  { id: "3", name: "王护士" }
-]);
 const helpPopupColumns = ref([
   { key: "bloodType", label: "血型", className: "is-type" },
   { key: "crossSame", label: "交叉类(红细胞)相同性" },
@@ -133,7 +135,7 @@ const getCurrentUser = () => {
   }
   const userData = userInfo?.data || {};
   return {
-    id: userData.userId ?? userData.id ?? "",
+    id: userData.user_id ?? userData.userId ?? userData.id ?? "",
     name: userData.name ?? userData.nickname ?? userData.username ?? "",
     username: userData.username ?? userData.name ?? ""
   };
@@ -154,13 +156,15 @@ const getCurrentDateTime = () => {
 const currentUser = ref(getCurrentUser());
 const issueFormRef = ref();
 const issueForm = ref({
-  issueUser: currentUser.value.name || currentUser.value.username,
-  receiveUser: "",
+  issueOperatorId: currentUser.value.id,
+  issueOperatorName: currentUser.value.name || currentUser.value.username,
+  receiveOperatorId: "",
+  receiveOperatorName: "",
   issueTime: getCurrentDateTime(),
   receiveTime: getCurrentDateTime()
 });
 const issueFormRules = {
-  issueUser: [{ required: true, message: "请输入发血人", trigger: "blur" }]
+  issueOperatorName: [{ required: true, message: "请输入发血人", trigger: "blur" }]
 };
 
 // 发血弹窗表单交给 CustomForm 统一渲染，保持默认弹窗样式。
@@ -168,9 +172,9 @@ const issueFormConfig = computed(() => [
   {
     type: "input",
     label: "发血人",
-    prop: "issueUser",
+    prop: "issueOperatorName",
     span: 12,
-    rules: issueFormRules.issueUser,
+    rules: issueFormRules.issueOperatorName,
     attrs: {
       placeholder: "请输入",
       clearable: true
@@ -192,7 +196,7 @@ const issueFormConfig = computed(() => [
   {
     type: "search-select-val",
     label: "领血人",
-    prop: "receiveUser",
+    prop: "receiveOperatorId",
     span: 12,
     attrs: {
       placeholder: "请选择",
@@ -203,8 +207,12 @@ const issueFormConfig = computed(() => [
       pageSizeKey: "pageSize",
       pageKey: "pageNum",
       includeKeyword: true,
-      httpFn: getStaticReceiveUserApi,
-      defaults: receiveUserOptions.value
+      httpFn: getUserPage
+    },
+    events: {
+      change: (value, user) => {
+        issueForm.value.receiveOperatorName = user?.name || "";
+      }
     }
   },
   {
@@ -318,10 +326,14 @@ const handleOutMatch = async () => {
 
 // 打开出库并发血弹窗时，默认回填当前登录用户和当前时间。
 const handleOpenIssueDialog = () => {
+  if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要出库并发血的血袋");
+
   currentUser.value = getCurrentUser();
   issueForm.value = {
-    issueUser: currentUser.value.name || currentUser.value.username,
-    receiveUser: "",
+    issueOperatorId: currentUser.value.id,
+    issueOperatorName: currentUser.value.name || currentUser.value.username,
+    receiveOperatorId: "",
+    receiveOperatorName: "",
     issueTime: getCurrentDateTime(),
     receiveTime: getCurrentDateTime()
   };
@@ -339,31 +351,126 @@ const handleStockImported = async () => {
   emits("sample-updated");
 };
 
-// 出库并发血弹窗关闭时仅收起界面，提交逻辑后续再接。
+// 出库并发血弹窗关闭时仅收起界面。
 const handleIssueDialogClose = () => {
   issueDialogVisible.value = false;
 };
 
-// 先校验当前已知必填项，再关闭弹窗，提交逻辑后续再接。
+// 校验发血信息并提交选中的配血记录。
 const handleIssueDialogConfirm = async () => {
   const valid = await issueFormRef.value?.validate?.();
   if (!valid) return;
+
+  const data = {
+    ids: selectedBloodBagRows.value.map((row) => row.id),
+    issueOperatorId: issueForm.value.issueOperatorId,
+    issueOperatorName: issueForm.value.issueOperatorName,
+    issueTime: issueForm.value.issueTime
+  };
+  if (issueForm.value.receiveOperatorId) {
+    data.receiveOperatorId = issueForm.value.receiveOperatorId;
+    data.receiveOperatorName = issueForm.value.receiveOperatorName;
+    data.receiveTime = issueForm.value.receiveTime;
+  }
+
+  await outAndIssueCrossMatching(data);
+  await loadBloodBagRows();
+  emits("sample-updated");
   issueDialogVisible.value = false;
+  ElMessage.success("出库并发血成功");
 };
 
-// searchSelectVal 暂无接口时，先用静态下拉占位。
-const getStaticReceiveUserApi = () => {
-  return Promise.resolve({
-    data: {
-      records: receiveUserOptions.value,
-      total: receiveUserOptions.value.length
-    }
-  });
+// 取消审核，仅允许后端按已审核且未出库、未发血记录处理。
+const handleCancelAudit = async () => {
+  if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要取消审核的血袋");
+
+  const confirmed = await ElMessageBox.confirm("确认取消审核选中的配血记录吗？", "取消审核确认", {
+    confirmButtonText: "确认",
+    cancelButtonText: "取消",
+    type: "warning"
+  }).catch(() => false);
+  if (confirmed == false) return;
+
+  await cancelAuditCrossMatching({ ids: selectedBloodBagRows.value.map((row) => row.id) });
+  await loadBloodBagRows();
+  emits("sample-updated");
+  ElMessage.success("取消审核成功");
 };
 
-// 更多菜单当前仅补齐界面展示，不处理业务动作。
+// 撤销出库，仅允许后端按已出库且未发血记录处理。
+const handleRevokeOut = async () => {
+  if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要撤销出库的血袋");
+
+  const confirmed = await ElMessageBox.confirm("确认撤销选中的配血记录出库吗？", "撤销出库确认", {
+    confirmButtonText: "确认",
+    cancelButtonText: "取消",
+    type: "warning"
+  }).catch(() => false);
+  if (confirmed == false) return;
+
+  await revokeOutCrossMatching({ ids: selectedBloodBagRows.value.map((row) => row.id) });
+  await loadBloodBagRows();
+  emits("sample-updated");
+  ElMessage.success("撤销出库成功");
+};
+
+// 撤销发血，仅允许后端按已发血记录处理。
+const handleRevokeIssue = async () => {
+  if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要撤销发血的血袋");
+
+  const confirmed = await ElMessageBox.confirm("确认撤销选中的配血记录发血吗？", "撤销发血确认", {
+    confirmButtonText: "确认",
+    cancelButtonText: "取消",
+    type: "warning"
+  }).catch(() => false);
+  if (confirmed == false) return;
+
+  await revokeIssueCrossMatching({ ids: selectedBloodBagRows.value.map((row) => row.id) });
+  await loadBloodBagRows();
+  emits("sample-updated");
+  ElMessage.success("撤销发血成功");
+};
+
+// 撤销出库及发血，仅允许后端按已出库且已发血记录处理。
+const handleRevokeOutIssue = async () => {
+  if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要撤销出库及发血的血袋");
+
+  const confirmed = await ElMessageBox.confirm("确认撤销选中的配血记录出库及发血吗？", "撤销出库及发血确认", {
+    confirmButtonText: "确认",
+    cancelButtonText: "取消",
+    type: "warning"
+  }).catch(() => false);
+  if (confirmed == false) return;
+
+  await revokeOutIssueCrossMatching({ ids: selectedBloodBagRows.value.map((row) => row.id) });
+  await loadBloodBagRows();
+  emits("sample-updated");
+  ElMessage.success("撤销出库及发血成功");
+};
+
+// 删除配血记录，仅允许后端按未审核记录处理。
+const handleDeleteMatch = async () => {
+  if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要删除的配血记录");
+
+  const confirmed = await ElMessageBox.confirm(`确认删除选中的 ${selectedBloodBagRows.value.length} 条配血记录吗？`, "删除确认", {
+    confirmButtonText: "删除",
+    cancelButtonText: "取消",
+    type: "warning"
+  }).catch(() => false);
+  if (confirmed == false) return;
+
+  await deleteCrossMatching({ ids: selectedBloodBagRows.value.map((row) => row.id) });
+  await loadBloodBagRows();
+  emits("sample-updated");
+  ElMessage.success("删除成功");
+};
+
+// 分发更多菜单中的配血记录操作。
 const handleMoreCommand = (command) => {
-  return command;
+  if (command == "取消审核") return handleCancelAudit();
+  if (command == "撤销出库及发血") return handleRevokeOutIssue();
+  if (command == "撤销出库") return handleRevokeOut();
+  if (command == "撤销发血") return handleRevokeIssue();
 };
 
 // 帮助图标点击后按设计稿展开血型相容性说明表。
@@ -397,12 +504,12 @@ onBeforeUnmount(() => {
         <el-button v-if="!isBagEditing" size="small" type="primary" @click="handleBagEdit">编辑</el-button>
         <el-button v-else size="small" type="primary" @click="handleBagCancel">取消</el-button>
         <el-button size="small" type="primary" :disabled="!isBagEditing" @click="handleBagSave">保存</el-button>
-        <el-button size="small" class="danger-button">删除</el-button>
+        <el-button size="small" class="danger-button" @click="handleDeleteMatch">删除</el-button>
         <span class="toolbar-divider"></span>
         <el-button size="small" type="primary" @click="handleConfirmMatch">确认配血</el-button>
         <el-button size="small" type="primary" @click="handleAuditMatch">审核</el-button>
         <el-button size="small" type="primary" @click="handleOutMatch">出库</el-button>
-        <el-button size="small" type="primary" @click="handleOpenIssueDialog">发血</el-button>
+        <el-button size="small" type="primary" @click="handleOpenIssueDialog">出库并发血</el-button>
         <el-dropdown trigger="click" @command="handleMoreCommand">
           <el-button size="small" class="more-button">
             <span>更多</span>
@@ -575,7 +682,7 @@ onBeforeUnmount(() => {
   right: 0;
   bottom: calc(100% + 12px);
   z-index: 20;
-  width: 574px;
+  width: 600px;
   padding: 8px;
   border-radius: 8px;
   background: #fff;
