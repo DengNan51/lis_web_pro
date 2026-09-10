@@ -65,7 +65,7 @@
               <span>未签收 {{ getPackageUnsignedCount(packageItem) }}</span>
             </div>
             <div class="package-card-actions">
-              <el-button type="primary" class="w-[102px]" v-if="packageItem.sendStatus != 3" @click="handleSignPackage(packageItem.packageNo)">签收</el-button>
+              <el-button type="primary" class="w-[102px]" v-if="packageItem.sendStatus == 1" @click="handleSignPackage(packageItem.packageNo)">签收</el-button>
             </div>
           </div>
           <div v-if="!packageList.length" class="h-[150px] w-full flex items-center justify-center text-[14px] text-[rgba(0,0,0,0.4)]">暂无包裹</div>

@@ -29,13 +29,15 @@
       </div>
 
       <div class="flex-1 overflow-hidden">
-        <ShowTable ref="tableRef" class="ybws-table h-full" :columns="returnColumns" :pagination-is-show="false" :indexType="false" :is-loading="true" :get-list-api="getListApi">
+        <ShowTable ref="tableRef" class="ybws-table h-full" :columns="returnColumns" :pagination-is-show="false" :indexType="false" :isShowSelection="true" :selectionWidth="50" :is-loading="true" :get-list-api="getListApi" @handleSelectionChange="handleSelectionChange">
           <template #sendStatusName="{ row }">
             <span class="status-tag status-tag-danger">{{ row.sendStatusName }}</span>
           </template>
         </ShowTable>
       </div>
     </div>
+    <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
+    <DialogThbb ref="dialogThbbRef" @refresh="handleSearch" />
   </div>
 </template>
 
@@ -43,10 +45,15 @@
 import { ref, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
+import DialogThbb from "../ybqs/components/Dialog_thbb.vue";
 import { Search } from "@element-plus/icons-vue";
+import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
+import { getPrintConfigApi } from "@/api/server/print";
 import { ybws_getDeliveryList } from "@/api/server/ybws/ybws";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
 
 // 获取当天查询时间范围
 const getDefaultDateRange = () => {
@@ -68,7 +75,15 @@ const getDefaultQueryForm = () => {
 
 const queryForm = ref(getDefaultQueryForm());
 const tableRef = ref();
+const dialogThbbRef = ref();
 const sampleNumMap = ref({});
+const selectedSampleRows = ref([]);
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
+const pdfPrintMethods = {
+  setRef: (el) => (printViewerRef.value = el),
+  onReady: handlePdfReady,
+  onError: handlePdfError
+};
 const returnColumns = ref([
   { prop: "deliveryReturnTime", label: "退回时间", width: 160 },
   { prop: "deliveryReturnType", label: "退回类型", width: 120 },
@@ -115,6 +130,7 @@ const handleDateRangeChange = (dateRange) => {
 const getListApi = async () => {
   const response = await ybws_getDeliveryList({ ...queryForm.value });
   sampleNumMap.value = response.data.sampleNumMap;
+  selectedSampleRows.value = [];
   return {
     ...response,
     data: {
@@ -122,6 +138,11 @@ const getListApi = async () => {
       total: response.data.vos.total
     }
   };
+};
+
+// 记录当前勾选的外送退回样本
+const handleSelectionChange = (rows) => {
+  selectedSampleRows.value = rows;
 };
 
 // 查询按钮事件
@@ -135,14 +156,32 @@ const handleReset = () => {
   tableRef.value.getList();
 };
 
-// 重打条码按钮事件
-const handlePrintBarcode = () => {
-  console.log("重打条码");
+// 重打当前勾选样本的条码
+const handlePrintBarcode = async () => {
+  if (!selectedSampleRows.value.length) {
+    ElMessage.warning("请选择要重打条码的样本");
+    return;
+  }
+
+  try {
+    const res = await getPrintConfigApi();
+    await printBarcodeByVisitType(selectedSampleRows.value, {
+      serverUrl: res.serverUrl,
+      token: res.token,
+      projectCode: res.projectCode
+    });
+  } catch (error) {
+    console.error("打印条码失败:", error);
+  }
 };
 
 // 退回样本按钮事件
 const handleReturnSample = () => {
-  console.log("退回样本");
+  if (!selectedSampleRows.value.length) {
+    ElMessage.warning("请选择要退回的样本");
+    return;
+  }
+  dialogThbbRef.value.open(selectedSampleRows.value);
 };
 // 组件初始化
 // 首次进入页面主动触发表格查询
