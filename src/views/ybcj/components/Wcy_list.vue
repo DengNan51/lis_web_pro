@@ -314,7 +314,6 @@ const handleSearch = () => {
 // 重置查询条件
 const handleReset = () => {
   Object.assign(query, {
-    visitType: "",
     keyword: "",
     dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
     dept: "",

@@ -241,7 +241,6 @@ const handleReset = () => {
   Object.assign(query, {
     keyword: "",
     deliveryDate: [dayjs().subtract(2, 'day').format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')],
-    visitType: "",
     dept: "",
     hospital: ""
   });

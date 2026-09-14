@@ -26,7 +26,7 @@
         </template>
       </el-input>
       <el-button type="primary" size="large" @click="handle_qrtm" class="h-[50px]"
-        v-show="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
+        v-show="canConfirmBarcode">确认条码</el-button>
       <el-button type="primary" size="large" @click="handle_qrcc" class="h-[50px]">确认采样</el-button>
       <el-button type="primary" size="large" @click="handle_zdzb" class="h-[50px]">重打条码</el-button>
     </div>
@@ -69,7 +69,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick, watch } from "vue";
+import { ref, reactive, computed, onMounted, nextTick, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -92,6 +92,12 @@ const query = reactive({
   date: dayjs().format("YYYY-MM-DD"),
   keyword: "",
   visitType: ""
+});
+
+// 根据当前选择的就诊类型判断确认条码是否适用
+const canConfirmBarcode = computed(() => {
+  const permission = businessPermission.value.qcl_001;
+  return permission.paramValue != "0" && String(permission.visitTypeScope).split(",").includes(String(query.visitType));
 });
 
 // 就诊类型加载完成后默认选择第一项

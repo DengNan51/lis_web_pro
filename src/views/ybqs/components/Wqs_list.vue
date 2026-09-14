@@ -235,7 +235,6 @@ const handleReset = () => {
     keyword: "",
     deliveryDate: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
     receiveType: "",
-    visitType: "",
     dept: ""
   });
   tableRef.value?.getList({}, true);

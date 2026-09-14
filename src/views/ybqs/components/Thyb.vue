@@ -201,7 +201,6 @@ const handleReset = () => {
   Object.assign(query, {
     keyword: "",
     deliveryDate: [],
-    groupType: "",
     returnDept: "",
     testGroup: "",
     hospital: ""

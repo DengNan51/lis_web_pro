@@ -238,7 +238,6 @@ const handleSearch = () => {
 
 const handleReset = () => {
   Object.assign(query, {
-    visitType: "",
     keyword: "",
     dateRange: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认最近3天
     dept: "",
