@@ -136,6 +136,11 @@ const packageList = ref([]);
 const sampleNumMap = ref({});
 const selectedPackageNo = ref("");
 const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
+// 配送方式显示值与运送单弹窗的选项保持一致
+const deliveryWayOptions = [
+  { label: "快递配送", value: "1" },
+  { label: "自行配送", value: "2" }
+];
 const receiveColumns = ref([
   { prop: "sendStatusName", label: "状态", width: 95, align: "center" },
   { prop: "packageNo", label: "包裹号", width: 150 },
@@ -151,7 +156,7 @@ const receiveColumns = ref([
   { prop: "urgentFlag", label: "急", width: 46, align: "center" },
   { prop: "testGroupName", label: "检验组", width: 98 },
   { prop: "deliveryCode", label: "外送单号", width: 98 },
-  { prop: "deliveryWayName", label: "配送方式", width: 98 },
+  { prop: "deliveryWayName", label: "配送方式", width: 98, format: (row) => deliveryWayOptions.find((option) => option.value == row.deliveryWay)?.label },
   { prop: "deliveryCompany", label: "快递公司", width: 98 },
   { prop: "sendOrgName", label: "送检机构", width: 98 },
   { prop: "inspectUserName", label: "送检人", width: 98 },
