@@ -15,6 +15,9 @@
           <el-button type="primary" @click="handleSearch">查询</el-button>
         </template>
       </el-input>
+      <el-select v-model="visitType" placeholder="请选择就诊类型" class="w-[140px] h-[50px]" size="large">
+        <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
+      </el-select>
       <el-button type="primary" size="large" @click="handleConfirmReceive" class="h-[50px]">确认签收</el-button>
     </div>
     <!-- 表格区域 - 白色卡片 -->
@@ -42,16 +45,26 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from "vue";
+import { ref, reactive, onMounted, nextTick, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { ybqs_getSampleInfoByBarcode, ybqs_getTableListByStatus, ybqs_batchSignSample_plqs, ybqs_statisticsCount } from "@/api/server/ybqs/ybqs.js";
 import bgImage from "@/assets/image/ybcj_view/ybcj_bg.png";
 import dayjs from "dayjs";
+import { useCurrentUserVisitTypes } from "@/hooks/useDicts";
 const tableRef = ref();
 const selectedRows = ref([]);
 const searchKeyword = ref("");
+const visitType = ref("");
+const { visitTypes } = useCurrentUserVisitTypes();
+
+// 就诊类型加载完成后默认选择第一项
+watch(visitTypes, (newVisitTypes) => {
+  if (newVisitTypes.length > 0 && !visitType.value) {
+    visitType.value = newVisitTypes[0].code;
+  }
+}, { flush: "sync" });
 
 const tagCount = ref([]);
 
@@ -75,7 +88,8 @@ const getTagCountData = async () => {
     const res = await ybqs_statisticsCount({
       status: 4, // 4:未签收
       barCode: searchKeyword.value,
-      keyword: searchKeyword.value
+      keyword: searchKeyword.value,
+      visitType: visitType.value
     });
     if (res && res.data) {
       tagCount.value = res.data;
@@ -95,6 +109,7 @@ const getListApi = async (params) => {
     pageNum,
     pageSize,
     barCode: searchKeyword.value,
+    visitType: visitType.value,
     status: 4 // 4:未签收
   });
   return res;

@@ -9,9 +9,8 @@
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <!-- 左侧筛选条件 -->
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select v-model="query.visitType" placeholder="请选择" clearable class="w-[80px]" :empty-values="[null, undefined]" :value-on-clear="''">
-          <el-option label="全部" value="" />
-          <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
+        <el-select v-model="query.visitType" placeholder="请选择" class="w-[80px]">
+          <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
         </el-select>
         <el-input v-model="query.keyword" placeholder="请输入登记号/姓名/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
@@ -89,12 +88,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, watch } from "vue";
 import { useRoute } from "vue-router";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { ybcj_getTableListByStatus, ybcj_cancelSample, ybcj_statisticsCount } from "@/api/server/ybcj/ybcj.js";
-import { useDicts } from "@/hooks/useDicts";
+import { useDicts, useCurrentUserVisitTypes } from "@/hooks/useDicts";
 import Dialog_zftm from "./Dialog_zftm.vue";
 import Dialog_print_hd from "./Dialog_print_hd.vue";
 import Dialog_sqd from "./Dialog_sqd.vue";
@@ -113,8 +112,8 @@ const { businessPermission } = useBusinessPermission([
 const { dicts } = useDicts([
   "dept", //科室
   "ward", //病区
-  "visitType" //就诊类型
 ]);
+const { visitTypes, visitTypesReady } = useCurrentUserVisitTypes();
 const route = useRoute();
 const tableRef = ref();
 const selectedRows = ref([]);
@@ -131,6 +130,13 @@ const query = reactive({
   inpIdList: "",
   wardCode: ""
 });
+
+// 就诊类型加载完成后默认选择第一项
+watch(visitTypes, (newVisitTypes) => {
+  if (newVisitTypes.length > 0 && !query.visitType) {
+    query.visitType = newVisitTypes[0].code;
+  }
+}, { flush: "sync" });
 
 const columns = [
   { prop: "printFlag", label: "打印状态", minWidth: 100 },
@@ -331,7 +337,9 @@ const handleStatusChange = async (action) => {
 };
 
 // 组件挂载时加载数据
-onMounted(() => {
+onMounted(async () => {
+  await visitTypesReady;
+
   // 检查路由参数中是否有 deptCode
   if (route.query.deptCode) {
     query.wardCode = route.query.deptCode;

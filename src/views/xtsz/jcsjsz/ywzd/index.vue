@@ -35,6 +35,9 @@
             <template #status="{ row }">
               <el-tag :type="row.status ? 'success' : 'info'" size="small">{{ row.status ? "启用" : "停用" }}</el-tag>
             </template>
+            <template #visitTypeNames="{ row }">
+              {{ row.extData?.visitTypeNames?.join("、") || "" }}
+            </template>
             <!-- 列：操作（编辑/删除） -->
             <template #operation="{ row }">
               <el-button link type="primary" class="op-link" :disabled="currentTypeReadonly" @click.stop="handleEdit(row)">编辑</el-button>
@@ -122,13 +125,19 @@ const formConfig = computed(() => [
   { type: "switch", label: "是否启用", span: 24, prop: "status", attrs: { placeholder: "请输入内容", "active-value": 1, "inactive-value": 0 } }
 ]);
 
-// 表格列定义：与 ShowTable 配合使用
-const columns = [
-  { prop: "code", label: "编码", minWidth: 120 },
-  { prop: "name", label: "名称", minWidth: 160, showOverflowTooltip: true },
-  { prop: "status", label: "状态", width: 100 },
-  { prop: "operation", label: "操作", width: 120 }
-];
+// 表格列定义：仅科室字典展示就诊类型权限列
+const columns = computed(() => {
+  const list = [
+    { prop: "code", label: "编码", minWidth: 120 },
+    { prop: "name", label: "名称", minWidth: 160, showOverflowTooltip: true },
+    { prop: "status", label: "状态", width: 100 }
+  ];
+  if (currentTypeId.value == "dept") {
+    list.push({ prop: "visitTypeNames", label: "就诊类型权限", minWidth: 180, showOverflowTooltip: true });
+  }
+  list.push({ prop: "operation", label: "操作", width: 120 });
+  return list;
+});
 
 // 统一处理接口返回的左侧类型结构，直接读取 typeList 内的 readonly
 const formatLeftList = (data) => {
@@ -201,6 +210,7 @@ const handleEdit = (row) => {
   if (validateReadonly()) return;
   selectedRow.value = row;
   Object.assign(form, row);
+  delete form.extData;
   dialog.title = "编辑";
   dialog.visible = true;
 };
@@ -225,7 +235,8 @@ const handleSave = async () => {
   try {
     await formRef.value?.validate?.();
     const typeName = currentTypeItem.value.name;
-    const payload = { ...form, type: currentTypeId.value, typeName: typeName };
+    const { extData, ...formData } = form;
+    const payload = { ...formData, type: currentTypeId.value, typeName: typeName };
     console.log(payload);
     if (payload.id) {
       //编辑

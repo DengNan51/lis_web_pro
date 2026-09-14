@@ -20,36 +20,14 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted,onBeforeMount  } from "vue";
+import { ref, computed, watch } from "vue";
 import Wcy from "./components/Wcy.vue";
 import WcyList from "./components/Wcy_list.vue";
 import Ycy from "./components/Ycy.vue";
-import {
-  getBusinessPermissionByCode //通过编码查询参数----用于业务控制按钮权限
-} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
-// import { useBusinessPermission } from "@/hooks/useDicts";
+import { useSso } from "@/stores/sso.js";
 
-// const { businessPermission } = useBusinessPermission(["qcl_005"]);
-const businessPermission = ref({});
+const store_sso = useSso();
 const loading = ref(false);
-const getBusinessPermission = async () => {
-  loading.value = true;
-  try{
-    const res = await getBusinessPermissionByCode(["qcl_005"]);
-    console.log('res',res)
-    businessPermission.value = res.data;
-  }catch(error){
-    console.log('error',error)
-  }finally{
-    loading.value = false;
-  }
-};
-onBeforeMount(async() => {
-  await getBusinessPermission();
-});
-onMounted(() => {
-
-});
 // 组件映射表
 const componentMap = {
   Wcy,
@@ -59,18 +37,19 @@ const componentMap = {
 
 // Tab 配置（包含显示条件）
 const tabsConfig = computed(() => {
+  const permissions = store_sso.ssoData?.data?.permissions || [];
   let list = [
     {
       name: "Wcy",
       label: "未采样",
       component: Wcy,
-      show: businessPermission.value.qcl_005?.paramValue == "1"
+      show: permissions.includes("preprocess:collection:scanMode")
     },
     {
       name: "WcyList",
       label: "未采样列表",
       component: WcyList,
-      show: businessPermission.value.qcl_005?.paramValue == "2"
+      show: permissions.includes("preprocess:collection:listMode")
     },
     {
       name: "Ycy",
@@ -92,12 +71,11 @@ watch(
     if (newTabs.length > 0) {
       // 如果 activeTab 为空或不在可见列表中，设置为第一个
       if (!activeTab.value || !newTabs.some((tab) => tab.name === activeTab.value)) {
-        console.log('newTabs',newTabs)
         activeTab.value = newTabs[0].name;
       }
     }
   },
-
+  { immediate: true }
 );
 
 // 当前显示的组件
