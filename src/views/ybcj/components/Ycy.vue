@@ -9,7 +9,7 @@
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <!-- 左侧筛选条件 -->
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select v-model="query.visitType" placeholder="请选择" class="w-[80px]">
+        <el-select v-model="query.visitType" placeholder="请选择" class="w-[100px]">
           <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
         </el-select>
         <el-input v-model="query.keyword" placeholder="请输入登记号/姓名/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
@@ -49,6 +49,7 @@
         <el-button @click="handleStatusChange('print_tm')">重打条码</el-button>
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
         <!-- <el-button @click="handleStatusChange('apply')">申请单</el-button> -->
+        <el-button type="primary" @click="handleEditSampleTime">批量修改采样时间</el-button>
       </div>
       <!-- 统计信息标识-->
       <div class="flex items-center gap-4">
@@ -78,6 +79,7 @@
     <Dialog_zftm ref="dialog_zftmRef" @success="handleSearch" />
     <Dialog_print_hd ref="dialog_print_hdRef" :title="printDialogTitle" :columns="printDialogColumns" />
     <Dialog_sqd ref="dialog_sqdRef" />
+    <Dialog_batchEditSampleTime ref="dialog_batchEditSampleTimeRef" @success="handleSearch" />
 
     <!-- 条码打印 -->
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
@@ -97,6 +99,7 @@ import { useDicts, useCurrentUserVisitTypes } from "@/hooks/useDicts";
 import Dialog_zftm from "./Dialog_zftm.vue";
 import Dialog_print_hd from "./Dialog_print_hd.vue";
 import Dialog_sqd from "./Dialog_sqd.vue";
+import Dialog_batchEditSampleTime from "./Dialog_batchEditSampleTime.vue";
 import dayjs from "dayjs";
 import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
@@ -166,6 +169,7 @@ const columns = [
 const dialog_zftmRef = ref();
 const dialog_print_hdRef = ref();
 const dialog_sqdRef = ref();
+const dialog_batchEditSampleTimeRef = ref();
 const tagCount = ref([]);
 const printDialogTitle = ref("");
 const printDialogColumns = ref([]);
@@ -246,6 +250,16 @@ const handleReset = () => {
 
 const handleSelectionChange = (selection) => {
   selectedRows.value = selection;
+};
+
+// 编辑选中样本的采样时间
+const handleEditSampleTime = () => {
+  if (!selectedRows.value.length) {
+    ElMessage.warning("请选择要编辑的数据");
+    return;
+  }
+
+  dialog_batchEditSampleTimeRef.value?.open(selectedRows.value);
 };
 
 const handleStatusChange = async (action) => {

@@ -12,7 +12,7 @@
         <el-select
           v-model="query.visitType"
           placeholder="请选择"
-          class="w-[80px]"
+          class="w-[100px]"
           @change="
             (val) => {
               if (val === '2') {

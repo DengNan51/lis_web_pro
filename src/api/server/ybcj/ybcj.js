@@ -86,6 +86,14 @@ export const ybcj_statisticsCount = (data) => {
     data: data
   });
 };
+
+// 样本采集-批量修改采样时间
+export const ybcj_batchUpdateSampleTime = (data) => {
+  return http.request("post", "/sampleCollection/batchUpdateSampleTime", {
+    data: data
+  });
+};
+
 //样本采集-取消采样
 export const ybcj_cancelSample = (data) => {
   return http.request("post", "/sampleCollection/cancelSample", {

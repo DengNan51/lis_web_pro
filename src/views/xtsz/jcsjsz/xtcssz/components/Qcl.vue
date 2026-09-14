@@ -29,7 +29,7 @@
             </template>
             <!-- 适用范围列：仅指定参数编辑态多选 -->
             <template #visitTypeScope="{ row }">
-              <template v-if="isVisitTypeScopeRow(row) && isEdit">
+              <template v-if="isEdit">
                 <el-select
                   v-model="row.visitTypeScope"
                   class="w-full"
@@ -75,10 +75,9 @@ const query = reactive({ keyword: "", paramType: "前处理" });
 const tableRef = ref();
 const isEdit = ref(false);
 
-// 适用范围固定枚举只保留 1 至 4，不使用“全部”编码
 const { fixedDicts } = useFixedDicts(["PreprocessVisitTypeEnum"]);
-const visitTypeOptions = computed(() => fixedDicts.value.PreprocessVisitTypeEnum?.filter((option) => ["1", "2", "3", "4"]?.includes(String(option.value))));
-const visitTypeScopeCodes = ["qcl_001", "qcl_009", "qcl_010"];
+const visitTypeOptions = computed(() => fixedDicts.value.PreprocessVisitTypeEnum);
+const visitTypeScopeCodes = ["qcl_001", "qcl_009", "qcl_010", "qcl_014"];
 
 const columns = [
   { prop: "paramCode", label: "编码", width: 100 },
