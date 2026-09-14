@@ -26,7 +26,7 @@
         </template>
       </el-input>
       <el-button type="primary" size="large" @click="handle_qrtm" class="h-[50px]"
-        v-show="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
+        v-show="getBusinessPermissionValueByVisitType(businessPermission.qcl_001, query.visitType) != '0'">确认条码</el-button>
       <el-button type="primary" size="large" @click="handle_qrcc" class="h-[50px]">确认采样</el-button>
       <el-button type="primary" size="large" @click="handle_zdzb" class="h-[50px]">重打条码</el-button>
     </div>
@@ -79,9 +79,7 @@ import dayjs from "dayjs";
 import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
-import { useCurrentUserVisitTypes } from "@/hooks/useDicts";
-
-import { useBusinessPermission } from "@/hooks/useDicts";
+import { getBusinessPermissionValueByVisitType, useBusinessPermission, useCurrentUserVisitTypes } from "@/hooks/useDicts";
 const { businessPermission } = useBusinessPermission(["qcl_001"]);
 const { visitTypes } = useCurrentUserVisitTypes();
 

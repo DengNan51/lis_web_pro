@@ -41,7 +41,7 @@
     <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
       <!-- 操作按钮组 -->
       <div class="flex items-center gap-2">
-        <el-button type="primary" @click="handleConfig('sjwc')" v-if="businessPermission.qcl_010.paramValue != '0'">送检完成</el-button>
+        <el-button type="primary" @click="handleConfig('sjwc')" v-if="getBusinessPermissionValueByVisitType(businessPermission.qcl_010, query.visitType) != '0'">送检完成</el-button>
         <el-button @click="handleConfig('pack')">打包</el-button>
         <!-- <el-button @click="handleConfig('ysd')">运送单</el-button> -->
         <el-button @click="handleConfig('print_cdtm')">重打条码</el-button>
@@ -97,14 +97,13 @@ import Dialog_db from "./Dialog_db.vue";
 import Dialog_ysd from "./Dialog_ysd.vue";
 import Dialog_zf from "./Dialog_zf.vue";
 import { ybsj_getTableListByStatus, ybcj_resendAfterReturn, ybsj_statisticsCount } from "@/api/server/ybsj/ybsj.js";
-import { useDicts, useCurrentUserVisitTypes } from "@/hooks/useDicts";
+import { getBusinessPermissionValueByVisitType, useBusinessPermission, useCurrentUserVisitTypes, useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 
-import { useBusinessPermission } from "@/hooks/useDicts";
 const { businessPermission } = useBusinessPermission([
   "qcl_010" //是否允许退回样本二次送检
 ]);

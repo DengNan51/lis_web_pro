@@ -77,6 +77,15 @@ export const useFixedDicts = (dictTypes, isApi = true) => {
   };
 };
 
+/**
+ * 获取参数在指定就诊类型下的配置值。
+ * 未升级的接口仍兼容读取 paramValue。
+ */
+export const getBusinessPermissionValueByVisitType = (permission, visitType) => {
+  if (!visitType) return "0";
+  return permission?.visitTypeValues?.[String(visitType)] ?? permission?.paramValue ?? "0";
+};
+
 //业务权限按钮控制hooks getBusinessPermissionByCode
 export const useBusinessPermission = (codes = [], isApi = true) => {
   const businessPermission = ref({});
