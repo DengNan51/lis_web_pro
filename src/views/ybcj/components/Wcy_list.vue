@@ -13,13 +13,6 @@
           v-model="query.visitType"
           placeholder="请选择"
           class="w-[100px]"
-          @change="
-            (val) => {
-              if (val === '2') {
-                query.dept = store_sso.ssoData?.data?.deptId;
-              }
-            }
-          "
         >
           <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
         </el-select>
@@ -138,8 +131,6 @@ const { businessPermission } = useBusinessPermission([
   "qcl_001", //确认条码
   "qcl_006" //是否启用打印回执单功能
 ]);
-import { useSso } from "@/stores/sso.js";
-const store_sso = useSso();
 const { dicts } = useDicts([
   "dept", //科室
   "ward", //病区
