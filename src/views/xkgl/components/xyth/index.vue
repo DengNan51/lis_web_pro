@@ -82,7 +82,7 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import { Refresh, Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
@@ -252,6 +252,12 @@ const handleVoid = async () => {
     await cancelBloodReturnOut({ ids: [row.id] });
     ElMessage.success("撤销成功");
   } else if (row.returnStatus == 2) {
+    const confirmed = await ElMessageBox.confirm("作废后血袋将回库,请确认是否作废?", "提示", {
+      type: "warning",
+      confirmButtonText: "确定",
+      cancelButtonText: "取消"
+    }).catch(() => false);
+    if (!confirmed) return;
     await voidBloodReturn({ ids: [row.id] });
     ElMessage.success("作废成功");
   } else {
