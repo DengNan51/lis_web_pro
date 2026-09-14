@@ -262,6 +262,12 @@ const handleConfirm = async () => {
     return;
   }
 
+  // 确认时校验上报时间不得早于入库时间。
+  if (new Date(form.value.reportTime).getTime() < new Date(form.value.inboundTime).getTime()) {
+    ElMessage.warning("上报时间不能早于入库时间");
+    return;
+  }
+
   await submitBloodReturn({
     inventoryIds: form.value.inventoryIds,
     returnReason: Number(form.value.returnReason),
