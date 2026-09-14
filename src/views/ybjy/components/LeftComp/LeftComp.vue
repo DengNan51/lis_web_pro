@@ -194,7 +194,11 @@
 
       <!-- 底部统计 -->
       <div class="border-t border-[#e5e6eb] text-[14px]">
-        <div class="px-3 py-[4px]">总样本数：{{ sampleTotalNum }}</div>
+        <div class="px-3 py-[4px] flex items-center gap-[16px]">
+          <span>总样本数：{{ sampleTotalNum }}</span>
+          <span>已审核：{{ auditedSampleNum }}</span>
+          <span>未审核：{{ unauditedSampleNum }}</span>
+        </div>
         <div class="flex items-center justify-between px-[12px] py-[8px]" style="background: linear-gradient(90deg, #f5f8ff 0%, #f6f4ff 100%)">
           <span>检验人:{{ bottomInfo.checkUserName }}</span>
           <span>初审人:{{ bottomInfo.firstReviewUserName }}</span>
@@ -565,6 +569,9 @@ const tableClickRow = ref(null);
 const tableSelectedRows = ref([]);
 // 样本总数
 const sampleTotalNum = ref(0);
+// 当前筛选列表中的已审核、未审核样本数
+const auditedSampleNum = ref(0);
+const unauditedSampleNum = ref(0);
 
 // 显示的样本号（来自表格选中行）
 // const displaySampleNo = computed(() => {
@@ -827,9 +834,14 @@ const getTableListApi = async (params) => {
     const res = await ybjy_left_ybxxTableList(requestData);
     await getSampleTotalNum();
     if (res.code == 200 && res.data) {
+      // 样本检验列表不分页，直接按当前筛选结果统计审核状态数量
+      auditedSampleNum.value = res.data.filter((item) => item.status == 4).length;
+      unauditedSampleNum.value = res.data.filter((item) => item.status != 4).length;
       return res;
     }
 
+    auditedSampleNum.value = 0;
+    unauditedSampleNum.value = 0;
     return {
       code: 200,
       data: {
@@ -839,6 +851,8 @@ const getTableListApi = async (params) => {
     };
   } catch (error) {
     console.error("获取样本列表失败:", error);
+    auditedSampleNum.value = 0;
+    unauditedSampleNum.value = 0;
     return {
       code: 500,
       data: {
