@@ -83,7 +83,8 @@ export const useFixedDicts = (dictTypes, isApi = true) => {
  */
 export const getBusinessPermissionValueByVisitType = (permission, visitType) => {
   if (!visitType) return "0";
-  return permission?.visitTypeValues?.[String(visitType)] ?? permission?.paramValue ?? "0";
+  const value = permission?.visitTypeValues?.[String(visitType)] ?? permission?.paramValue;
+  return value == null || value === "" ? "0" : String(value);
 };
 
 //业务权限按钮控制hooks getBusinessPermissionByCode
