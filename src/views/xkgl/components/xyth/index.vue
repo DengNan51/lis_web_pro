@@ -43,7 +43,7 @@
         />
       </div>
 
-      <el-input v-model="queryForm.keyword" class="keyword-query" placeholder="请输入出库单/入库单/献血码/成分码" :suffix-icon="Search" clearable />
+      <el-input v-model="queryForm.keyword" class="keyword-query" placeholder="请输入血袋号/产品码" :suffix-icon="Search" clearable />
       <div class="query-actions flex gap-2">
         <el-button type="primary" :icon="Search" @click="handleSearch">查询</el-button>
         <el-button :icon="Refresh" @click="handleReset">重置</el-button>
