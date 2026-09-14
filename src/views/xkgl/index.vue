@@ -5,7 +5,7 @@
     </div>
 
     <div class="flex-1 h-full overflow-hidden bg-white">
-      <component :is="activeComp" v-if="activeComp" />
+      <component :is="activeComp" v-if="activeComp" @go-return="handleGoReturn" />
     </div>
 
     <FloatNotice />
@@ -140,6 +140,12 @@ const switchComp = (path) => {
 const onTreeClick = ({ data } = {}) => {
   if (!data || data.children && data.children.length > 0) return;
   switchComp(data.path);
+};
+
+// 复检立即处理时切换到血液退回页面，并同步左侧目录选中状态。
+const handleGoReturn = () => {
+  treeRef.value?.setCurrent("xyth");
+  switchComp("xyth");
 };
 
 // 获取默认选中的首个叶子节点

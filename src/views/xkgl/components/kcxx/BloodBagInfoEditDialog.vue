@@ -187,13 +187,23 @@ const formConfig = computed(() => [
   { type: "input", label: "备注", prop: "remark", span: 9, attrs: { placeholder: "请输入", clearable: true } }
 ]);
 
+// 血袋信息修改与入库登记保持相同的必填字段。
+const requiredRule = (label) => [{ required: true, message: `请输入${label}`, trigger: "blur" }];
 const formRules = {
-  bagCode: [{ required: true, message: "请输入血袋号", trigger: "blur" }],
-  componentCode: [{ required: true, message: "请输入产品码", trigger: "blur" }],
-  bloodVolume: [{ required: true, message: "请输入血量", trigger: "blur" }],
-  aboBloodType: [{ required: true, message: "请选择ABO血型", trigger: "change" }],
-  rhdBloodType: [{ required: true, message: "请选择RhD血型", trigger: "change" }],
-  bloodProduct: [{ required: true, message: "请选择血液品种", trigger: "change" }]
+  bagCode: requiredRule("血袋号"),
+  componentCode: requiredRule("产品码"),
+  bloodProduct: requiredRule("血液品种"),
+  bloodVolume: requiredRule("血量"),
+  bloodUnit: requiredRule("单位"),
+  aboBloodType: requiredRule("ABO血型"),
+  rhdBloodType: requiredRule("RhD血型"),
+  price: requiredRule("价格"),
+  bloodTypeCode: requiredRule("血型码"),
+  expiryCode: requiredRule("失效码"),
+  expiryTime: requiredRule("失效时间"),
+  preparationTime: requiredRule("制备时间"),
+  bagTemperature: requiredRule("血袋温度"),
+  bloodSource: requiredRule("血液来源")
 };
 
 // 打开弹窗时恢复当前库存行的编辑值。
@@ -206,6 +216,10 @@ const open = (row = props.bloodData) => {
 const handleConfirm = async () => {
   try {
     await formRef.value?.validate?.();
+    if (!form.value.bloodUnit) {
+      ElMessage.warning("请选择单位");
+      return;
+    }
   } catch (error) {
     return;
   }

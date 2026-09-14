@@ -88,7 +88,7 @@
 
     <BloodBagTrackingDialog ref="bloodTrackingDialogRef" />
     <BloodBagInfoEditDialog ref="bloodInfoEditDialogRef" :blood-data="selectedBloodData" @saved="handleDialogSaved" />
-    <BloodTypeReviewDialog ref="bloodTypeReviewDialogRef" @saved="handleDialogSaved" />
+    <BloodTypeReviewDialog ref="bloodTypeReviewDialogRef" @saved="handleDialogSaved" @go-return="handleGoReturn" />
 
   </div>
 </template>
@@ -105,6 +105,7 @@ import BloodBagInfoEditDialog from "./BloodBagInfoEditDialog.vue";
 import BloodBagTrackingDialog from "./BloodBagTrackingDialog.vue";
 import BloodTypeReviewDialog from "./BloodTypeReviewDialog.vue";
 
+const emit = defineEmits(["go-return"]);
 const tableRef = ref();
 const selectedRows = ref([]);
 const selectedBloodData = ref({});
@@ -287,6 +288,9 @@ const handleDialogSaved = () => {
   clearSelection();
   tableRef.value?.getList?.();
 };
+
+// 将复检弹窗的立即处理操作继续传递给库存管理根组件。
+const handleGoReturn = () => emit("go-return");
 
 onMounted(() => {
   tableRef.value?.getList?.();
