@@ -11,10 +11,8 @@
         <span class="text-sm text-gray-600">送检时间</span>
         <el-date-picker v-model="query.deliveryDate" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />
         <span class="text-sm text-gray-600">就诊类型</span>
-        <el-select v-model="query.groupType" placeholder="全部" clearable class="w-[180px]">
-          <el-option label="全部" value="" />
-          <el-option label="门诊" value="1" />
-          <el-option label="住院" value="2" />
+        <el-select v-model="query.groupType" placeholder="请选择" class="w-[180px]">
+          <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
         </el-select>
         <span class="text-sm text-gray-600">退回科室</span>
         <searchSelectVal v-model="query.returnDept" placeholder="请选择" clearable class="!w-[240px]" :httpFn="getDeptList" :sendData="{ type: query.hospital }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
@@ -68,7 +66,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
@@ -78,6 +76,9 @@ import Dialog_qssb from "./Dialog_qssb.vue";
 import { getDeptList, ybqs_thyb_getTableList } from "@/api/server/ybcj/ybcjTest.js";
 import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import { USE_MOCK, mockWqsListData, mockApiResponse } from "../mockData";
+import { useCurrentUserVisitTypes } from "@/hooks/useDicts";
+
+const { visitTypes, visitTypesReady } = useCurrentUserVisitTypes();
 
 const tableRef = ref();
 const selectedRows = ref([]);
@@ -95,6 +96,13 @@ const query = reactive({
   testGroup: "",
   hospital: ""
 });
+
+// 就诊类型加载完成后默认选择第一项
+watch(visitTypes, (newVisitTypes) => {
+  if (newVisitTypes.length > 0 && !query.groupType) {
+    query.groupType = newVisitTypes[0].code;
+  }
+}, { flush: "sync" });
 
 const statistics = reactive({
   fail: 5 // 默认值，实际应从Mock或API获取
@@ -259,7 +267,9 @@ const handelConfig = async (action) => {
 };
 
 // 组件挂载时加载数据
-onMounted(() => {
+onMounted(async () => {
+  await visitTypesReady;
+
   handleSearch();
 });
 </script>

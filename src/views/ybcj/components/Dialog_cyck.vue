@@ -7,6 +7,9 @@
   <el-dialog v-model="visible" title="采样窗口" width="1200px" :close-on-click-modal="false" destroy-on-close @close="handleClose">
     <!-- 顶部筛选区域 -->
     <div class="flex items-center justify-center gap-3 mb-4 pt-2">
+      <el-select v-model="query.visitType" placeholder="请选择就诊类型" class="w-[140px] !h-[45px]" size="large">
+        <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
+      </el-select>
       <el-input v-model="query.keyword" placeholder="请输入或扫描申请单号" clearable class="w-[680px] h-[45px]" size="large" @keyup.enter="handleSearch">
         <template #prefix>
           <el-icon>
@@ -36,7 +39,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, nextTick } from "vue";
+import { ref, reactive, nextTick, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -44,6 +47,9 @@ import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { ybcj_getTableListByBarcode, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy, ybcj_getSampleCollectionInfo } from "@/api/server/ybcj/ybcj.js";
 import { getPrintConfigApi } from "@/api/server/print";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { useCurrentUserVisitTypes } from "@/hooks/useDicts";
+
+const { visitTypes } = useCurrentUserVisitTypes();
 
 // 使用通用的 PDF 打印 Hook
 const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
@@ -62,8 +68,16 @@ const hasSearched = ref(false);
 const emptyDescription = ref("暂无数据");
 
 const query = reactive({
-  keyword: ""
+  keyword: "",
+  visitType: ""
 });
+
+// 就诊类型加载完成后默认选择第一项
+watch(visitTypes, (newVisitTypes) => {
+  if (newVisitTypes.length > 0 && !query.visitType) {
+    query.visitType = newVisitTypes[0].code;
+  }
+}, { flush: "sync" });
 
 const columns = [
   { prop: "barCode", label: "条码号", minWidth: 140 },
@@ -108,7 +122,8 @@ const openDialog = (ids) => {
 
 const getListApi = async () => {
   const res = await ybcj_getTableListByBarcode({
-    barCode: query.keyword
+    barCode: query.keyword,
+    visitType: query.visitType
   });
 
   return res;
@@ -183,7 +198,8 @@ const handleSearch = async () => {
   }
   // 先同步 HIS 申请单信息，等待接口返回后再执行后续查询
   await ybcj_getSampleCollectionInfo({
-    visitNo: query.keyword
+    visitNo: query.keyword,
+    visitType: query.visitType
   });
   await refreshCurrentTable();
 
@@ -310,7 +326,7 @@ defineExpose({
 }
 
 /* 整个搜索框容器阴影 */
-:deep(.el-input--large) {
+:deep(.el-input--large, .el-select--large) {
   box-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.08);
   border-radius: 10px;
 }
@@ -359,5 +375,10 @@ defineExpose({
 
 :deep(.el-table__body tr:hover > td) {
   background-color: #f9fafb;
+}
+
+:deep(.el-select__wrapper.el-tooltip__trigger.el-tooltip__trigger) {
+  height: 50px;
+  border-radius: 10px;
 }
 </style>

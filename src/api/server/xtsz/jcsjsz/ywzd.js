@@ -2,6 +2,11 @@
 import { http } from "@/api/index";
 import { loadingFn } from "@/api/api.js";
 
+// 获取当前用户可选就诊类型
+export const getCurrentUserVisitTypes = () => {
+  return http.request("get", "/system/dict/currentUserVisitTypes");
+};
+
 // const baseURL="http://192.168.1.100:8080/api/ybsh";
 
 //  分页查询字典列表

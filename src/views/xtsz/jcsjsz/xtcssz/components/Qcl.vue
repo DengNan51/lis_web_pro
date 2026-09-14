@@ -27,29 +27,28 @@
                 {{ renderLabel(row) }}
               </template>
             </template>
-            <!-- 适用范围列：编辑态多选，选择全部时与其他类型互斥 -->
-            <template #visitType="{ row }">
-              <template v-if="isEdit">
+            <!-- 适用范围列：仅指定参数编辑态多选 -->
+            <template #visitTypeScope="{ row }">
+              <template v-if="isVisitTypeScopeRow(row) && isEdit">
                 <el-select
-                  v-model="row.visitType"
+                  v-model="row.visitTypeScope"
                   class="w-full"
                   multiple
                   collapse-tags
                   collapse-tags-tooltip
                   :teleported="true"
-                  @change="(value) => handleVisitTypeChange(row, value)"
+                  @change="(value) => handleVisitTypeScopeChange(row, value)"
                 >
                   <el-option
-                    v-for="option in fixedDicts.SysParamVisitTypeScopeEnum"
+                    v-for="option in visitTypeOptions"
                     :key="option.value"
                     :label="option.name"
                     :value="String(option.value)"
-                    :disabled="isVisitTypeDisabled(row, option.value)"
                   />
                 </el-select>
               </template>
-              <template v-else>
-                {{ renderVisitTypeLabel(row) }}
+              <template v-else-if="isVisitTypeScopeRow(row)">
+                {{ renderVisitTypeScopeLabel(row) }}
               </template>
             </template>
           </ShowTable>
@@ -60,7 +59,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, computed, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { ElMessage } from "element-plus";
 import { useFixedDicts } from "@/hooks/useDicts.js";
@@ -76,71 +75,66 @@ const query = reactive({ keyword: "", paramType: "前处理" });
 const tableRef = ref();
 const isEdit = ref(false);
 
-// 适用范围固定枚举：0-全部，其他选项允许自由组合
-const { fixedDicts } = useFixedDicts(["SysParamVisitTypeScopeEnum"]);
+// 适用范围固定枚举只保留 1 至 4，不使用“全部”编码
+const { fixedDicts } = useFixedDicts(["PreprocessVisitTypeEnum"]);
+const visitTypeOptions = computed(() => fixedDicts.value.PreprocessVisitTypeEnum?.filter((option) => ["1", "2", "3", "4"]?.includes(String(option.value))));
+const visitTypeScopeCodes = ["qcl_001", "qcl_009", "qcl_010"];
 
 const columns = [
   { prop: "paramCode", label: "编码", width: 100 },
   { prop: "paramType", label: "类型", minWidth: 100 },
   { prop: "paramName", label: "业务权限名称", minWidth: 220, showOverflowTooltip: true },
-  { prop: "visitType", label: "适用范围", minWidth: 220, showOverflowTooltip: true },
+  { prop: "visitTypeScope", label: "适用范围", minWidth: 220, showOverflowTooltip: true },
   { prop: "authStatus", label: "授权情况", minWidth: 200, showOverflowTooltip: false }
 ];
 
 /**
  * 将接口返回的适用范围转换为多选组件使用的数组
- * @param {string|Array} visitType - 逗号分隔的适用范围编码
+ * @param {string|Array} visitTypeScope - 逗号分隔的适用范围编码
  * @returns {Array} 适用范围编码数组
  */
-const normalizeVisitType = (visitType) => {
-  if (Array.isArray(visitType)) return visitType.map((item) => String(item));
-  if (!visitType) return [];
-  return String(visitType).split(",").filter((item) => item);
+const normalizeVisitTypeScope = (visitTypeScope) => {
+  if (Array.isArray(visitTypeScope)) return visitTypeScope.map((item) => String(item));
+  if (!visitTypeScope) return [];
+  return String(visitTypeScope).split(",").filter((item) => item);
 };
 
 /**
  * 将适用范围多选数组转换为接口保存格式
- * @param {Array|string} visitType - 适用范围编码数组
+ * @param {Array|string} visitTypeScope - 适用范围编码数组
  * @returns {string} 逗号分隔的适用范围编码
  */
-const serializeVisitType = (visitType) => normalizeVisitType(visitType).join(",");
+const serializeVisitTypeScope = (visitTypeScope) => normalizeVisitTypeScope(visitTypeScope).join(",");
+
+// 判断当前参数是否需要维护就诊类型适用范围
+const isVisitTypeScopeRow = (row) => visitTypeScopeCodes.includes(row.paramCode);
 
 /**
  * 进入编辑状态时初始化适用范围多选值
  */
 const handleEdit = () => {
   tableRef.value?.tableData?.forEach((row) => {
-    const visitTypes = normalizeVisitType(row.visitType);
-    row.visitType = visitTypes.includes("0") ? ["0"] : visitTypes;
+    if (isVisitTypeScopeRow(row)) row.visitTypeScope = normalizeVisitTypeScope(row.visitTypeScope);
   });
   isEdit.value = true;
 };
 
 /**
- * 处理适用范围选择：选择全部后只保留全部
+ * 处理适用范围选择
  * @param {Object} row - 当前行
  * @param {Array} value - 当前选中的适用范围编码
  */
-const handleVisitTypeChange = (row, value) => {
-  const visitTypes = normalizeVisitType(value);
-  row.visitType = visitTypes.includes("0") ? ["0"] : visitTypes;
+const handleVisitTypeScopeChange = (row, value) => {
+  row.visitTypeScope = normalizeVisitTypeScope(value);
 };
-
-/**
- * 判断适用范围选项是否禁用
- * @param {Object} row - 当前行
- * @param {string} value - 选项编码
- * @returns {boolean} 是否禁用
- */
-const isVisitTypeDisabled = (row, value) => value != "0" && normalizeVisitType(row.visitType).includes("0");
 
 /**
  * 渲染浏览态适用范围文本
  * @param {Object} row - 当前行
  * @returns {string} 适用范围名称
  */
-const renderVisitTypeLabel = (row) => normalizeVisitType(row.visitType)
-  .map((value) => fixedDicts.value.SysParamVisitTypeScopeEnum.find((option) => String(option.value) == value)?.name)
+const renderVisitTypeScopeLabel = (row) => normalizeVisitTypeScope(row.visitTypeScope)
+  .map((value) => visitTypeOptions.value?.find((option) => String(option.value) == value)?.name)
   .filter((label) => label)
   .join("、");
 
@@ -198,7 +192,7 @@ const getListApi = async (params) => {
       pageSize: params?.pageSize || 20
     });
 
-    if (res.code === 200) {
+    if (res.code == 200) {
       const records = res.data.records || [];
       const total = res.data.total || 0;
 
@@ -252,13 +246,13 @@ const handleSave = async () => {
       return {
         id: item.id,
         paramValue: item.paramValue,
-        visitType: serializeVisitType(item.visitType)
+        ...(isVisitTypeScopeRow(item) ? { visitTypeScope: serializeVisitTypeScope(item.visitTypeScope) } : {})
       };
     });
     // 调用保存接口
     const res = await getParamsValue(params);
 
-    if (res.code === 200) {
+    if (res.code == 200) {
       isEdit.value = false;
       ElMessage.success("保存成功");
       refreshTable();

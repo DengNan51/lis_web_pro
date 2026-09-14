@@ -22,9 +22,8 @@
         />
 
         <span class="text-sm text-gray-600">就诊类型</span>
-        <el-select v-model="query.groupType" placeholder="全部" clearable class="w-[180px]">
-          <el-option label="全部" value="" />
-          <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
+        <el-select v-model="query.visitType" placeholder="请选择" class="w-[180px]">
+          <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
         </el-select>
 
         <div class="flex items-center">
@@ -85,7 +84,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
@@ -95,7 +94,7 @@ import Dialog_thbb from "./Dialog_thbb.vue";
 import Dialog_qssb from "./Dialog_qssb.vue";
 import { ybqs_getTableListByStatus, ybqs_statisticsCount } from "@/api/server/ybqs/ybqs.js";
 import { cyzwh_getTableList, jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
-import { useDicts } from "@/hooks/useDicts";
+import { useDicts, useCurrentUserVisitTypes } from "@/hooks/useDicts";
 import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
@@ -103,8 +102,8 @@ import { usePdfPrint } from "@/hooks/usePdfPrint";
 import dayjs from "dayjs";
 const { dicts } = useDicts([
   "dept", //科室下拉框
-  "visitType" //就诊类型
 ]);
+const { visitTypes, visitTypesReady } = useCurrentUserVisitTypes();
 
 const tableRef = ref();
 const selectedRows = ref([]);
@@ -117,11 +116,18 @@ const printDialogColumns = ref([]);
 const query = reactive({
   keyword: "",
   deliveryDate: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
-  groupType: "",
+  visitType: "",
   dept: "",
   groupId: "",
   hospital: ""
 });
+
+// 就诊类型加载完成后默认选择第一项
+watch(visitTypes, (newVisitTypes) => {
+  if (newVisitTypes.length > 0 && !query.visitType) {
+    query.visitType = newVisitTypes[0].code;
+  }
+}, { flush: "sync" });
 
 const statistics = reactive({
   fail: 5 // 默认值，实际应从Mock或API获取
@@ -180,7 +186,7 @@ const getTagCountData = async () => {
       startTime: query.deliveryDate?.[0],
       endTime: query.deliveryDate?.[1],
       sendDept: query.dept,
-      visitType: query.groupType,
+      visitType: query.visitType,
       keyword: query.keyword,
       groupId: query.groupId
     });
@@ -203,7 +209,7 @@ const getListApi = async (params) => {
     barCode: query.keyword,
     startTime: query.deliveryDate?.[0],
     endTime: query.deliveryDate?.[1],
-    visitType: query.groupType,
+    visitType: query.visitType,
     sendDept: query.dept,
     groupId: query.groupId,
     status: 7 // 7:已分发
@@ -230,7 +236,7 @@ const handleReset = () => {
   Object.assign(query, {
     keyword: "",
     deliveryDate: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
-    groupType: "",
+    visitType: "",
     dept: "",
     groupId: "",
     hospital: ""
@@ -289,7 +295,9 @@ const handelConfig = async (action) => {
 };
 
 // 组件挂载时加载数据
-onMounted(() => {
+onMounted(async () => {
+  await visitTypesReady;
+
   handleSearch();
 });
 </script>

@@ -14,6 +14,7 @@ import {
 import {
   getGroupSystemCodesApi //获取参数
 } from "@/api/server/ybjy/ybjy_right_ljz";
+import { getCurrentUserVisitTypes as getCurrentUserVisitTypesApi } from "@/api/server/xtsz/jcsjsz/ywzd.js";
 import { ref, onBeforeMount, getCurrentInstance } from "vue";
 
 export const useDicts = (dictTypes, isApi = true) => {
@@ -104,6 +105,22 @@ export const useBusinessPermission = (codes = [], isApi = true) => {
   }
 
   return { businessPermission, getBusinessPermissionList };
+};
+
+// 获取当前用户可选就诊类型，直接保留接口返回的 code/name
+export const useCurrentUserVisitTypes = (isApi = true) => {
+  const visitTypes = ref([]);
+
+  const getCurrentUserVisitTypesList = async () => {
+    const res = await getCurrentUserVisitTypesApi();
+    visitTypes.value = res.data;
+    return visitTypes.value;
+  };
+
+  // 在组件初始化时开始请求，页面首次查询可等待请求完成
+  const visitTypesReady = isApi ? getCurrentUserVisitTypesList() : Promise.resolve(visitTypes.value);
+
+  return { visitTypes, visitTypesReady, getCurrentUserVisitTypesList };
 };
 
 //获取小组系统参数 根据系统小组id

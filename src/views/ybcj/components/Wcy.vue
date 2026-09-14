@@ -9,6 +9,9 @@
     :style="{ backgroundImage: `url(${bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }">
     <!-- 顶部搜索区域 - 居中布局 -->
     <div class="flex items-center justify-center pt-[70px] pb-[58px]">
+      <el-select v-model="query.visitType" placeholder="请选择就诊类型" class="w-[140px] !h-[50px] mr-3" size="large">
+        <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
+      </el-select>
       <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD"
         class="w-[140px] !h-[50px]" size="large" @change="handleSearch" />
       <el-input v-model="query.keyword" placeholder="请输入条码号/姓名" clearable class="w-[450px] h-[50px] ml-[12px] mr-[12px]"
@@ -66,7 +69,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from "vue";
+import { ref, reactive, onMounted, nextTick, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -76,17 +79,27 @@ import dayjs from "dayjs";
 import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { useCurrentUserVisitTypes } from "@/hooks/useDicts";
 
 import { useBusinessPermission } from "@/hooks/useDicts";
 const { businessPermission } = useBusinessPermission(["qcl_001"]);
+const { visitTypes } = useCurrentUserVisitTypes();
 
 const tableRef = ref();
 const selectedRows = ref([]);
 
 const query = reactive({
   date: dayjs().format("YYYY-MM-DD"),
-  keyword: ""
+  keyword: "",
+  visitType: ""
 });
+
+// 就诊类型加载完成后默认选择第一项
+watch(visitTypes, (newVisitTypes) => {
+  if (newVisitTypes.length > 0 && !query.visitType) {
+    query.visitType = newVisitTypes[0].code;
+  }
+}, { flush: "sync" });
 
 const colorTag = ref([
   { color: "#E37318", text: "打印失败" },
@@ -122,12 +135,14 @@ const getListApi = async () => {
   // 后端需求先请求该接口
   await ybcj_getSampleCollectionInfo({
     startTime: dayjs(query.date).startOf("day").format("YYYY-MM-DD HH:mm:ss"), // 转化为日期00:00:00
-    endTime: dayjs(query.date).endOf("day").format("YYYY-MM-DD HH:mm:ss") // 转化为日期23:59:59
+    endTime: dayjs(query.date).endOf("day").format("YYYY-MM-DD HH:mm:ss"), // 转化为日期23:59:59
+    visitType: query.visitType
   }).catch(() => { });
 
   const res = await ybcj_getTableListByBarcode({
     visitNo: query.keyword,
-    date: query.date ? query.date + " 00:00:00" : ""
+    date: query.date ? query.date + " 00:00:00" : "",
+    visitType: query.visitType
   });
 
   // 查询数据后调用 handle_zdzb 方法，传入返回的数据
@@ -144,7 +159,8 @@ const getTagCountData = async () => {
     const res = await ybcj_statisticsCount({
       startTime: query.date ? query.date + " 00:00:00" : "",
       endTime: query.date ? query.date + " 23:59:59" : "",
-      status: 0 // 0-未采样
+      status: 0, // 0-未采样
+      visitType: query.visitType
     });
     if (res && res.data) {
       tagCount.value = res.data;
@@ -382,5 +398,11 @@ onMounted(() => {
 :deep(.el-pagination) {
   margin-top: 16px;
   justify-content: center;
+}
+
+:deep(.el-select__wrapper) {
+  height: 50px !important;
+  min-height: 50px;
+  border-radius: 10px;
 }
 </style>
