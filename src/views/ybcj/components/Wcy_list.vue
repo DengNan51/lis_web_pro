@@ -50,7 +50,7 @@
       <!-- 操作按钮组 -->
       <div class="flex items-center gap-[8px]">
         <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="['1', '2'].includes(businessPermission?.qcl_001?.paramValue)">确认条码</el-button>
+        <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="['1', '2'].includes(getBusinessPermissionValueByVisitType(businessPermission?.qcl_001, query.visitType))">确认条码</el-button>
         <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
         <!--<el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>-->
         <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
@@ -111,7 +111,7 @@ import { useRoute } from "vue-router";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { ybcj_getTableListByStatus, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy, ybcj_statisticsCount, ybcj_getSampleCollectionInfo } from "@/api/server/ybcj/ybcj.js";
-import { useDicts, useCurrentUserVisitTypes } from "@/hooks/useDicts";
+import { getBusinessPermissionValueByVisitType, useBusinessPermission, useCurrentUserVisitTypes, useDicts } from "@/hooks/useDicts";
 import Dialog_cyck from "./Dialog_cyck.vue";
 import Dialog_print_hd from "./Dialog_print_hd.vue";
 import Dialog_sqd from "./Dialog_sqd.vue";
@@ -126,7 +126,6 @@ import dayjs from "dayjs";
 import { getPrintConfigApi, updatePrintStatusBeforeConfirm } from "@/api/server/print";
 import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 
-import { useBusinessPermission } from "@/hooks/useDicts";
 const { businessPermission } = useBusinessPermission([
   "qcl_001", //确认条码
   "qcl_006" //是否启用打印回执单功能

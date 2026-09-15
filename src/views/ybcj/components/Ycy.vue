@@ -49,7 +49,11 @@
         <el-button @click="handleStatusChange('print_tm')">重打条码</el-button>
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
         <!-- <el-button @click="handleStatusChange('apply')">申请单</el-button> -->
-        <el-button type="primary" @click="handleEditSampleTime">批量修改采样时间</el-button>
+        <el-button
+          v-if="getBusinessPermissionValueByVisitType(businessPermission.qcl_015, query.visitType) != '0'"
+          type="primary"
+          @click="handleEditSampleTime"
+        >批量修改采样时间</el-button>
       </div>
       <!-- 统计信息标识-->
       <div class="flex items-center gap-4">
@@ -95,7 +99,7 @@ import { useRoute } from "vue-router";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { ybcj_getTableListByStatus, ybcj_cancelSample, ybcj_statisticsCount } from "@/api/server/ybcj/ybcj.js";
-import { useDicts, useCurrentUserVisitTypes } from "@/hooks/useDicts";
+import { getBusinessPermissionValueByVisitType, useBusinessPermission, useCurrentUserVisitTypes, useDicts } from "@/hooks/useDicts";
 import Dialog_zftm from "./Dialog_zftm.vue";
 import Dialog_print_hd from "./Dialog_print_hd.vue";
 import Dialog_sqd from "./Dialog_sqd.vue";
@@ -108,9 +112,9 @@ import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 
-import { useBusinessPermission } from "@/hooks/useDicts";
 const { businessPermission } = useBusinessPermission([
-  "qcl_006" //是否启用打印回执单功能
+  "qcl_006", //是否启用打印回执单功能
+  "qcl_015" //是否显示批量修改采样时间
 ]);
 const { dicts } = useDicts([
   "dept", //科室
