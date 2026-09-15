@@ -111,7 +111,7 @@ import { useRoute } from "vue-router";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { ybcj_getTableListByStatus, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy, ybcj_statisticsCount, ybcj_getSampleCollectionInfo } from "@/api/server/ybcj/ybcj.js";
-import { getBusinessPermissionValueByVisitType, useBusinessPermission, useCurrentUserVisitTypes, useDicts } from "@/hooks/useDicts";
+import { getBusinessPermissionValueByVisitType, getCurrentUserVisitTypeDefault, useBusinessPermission, useCurrentUserVisitTypes, useDicts } from "@/hooks/useDicts";
 import Dialog_cyck from "./Dialog_cyck.vue";
 import Dialog_print_hd from "./Dialog_print_hd.vue";
 import Dialog_sqd from "./Dialog_sqd.vue";
@@ -157,10 +157,10 @@ const query = reactive({
   wardCode: ""
 });
 
-// 就诊类型加载完成后默认选择第一项
+// 就诊类型加载完成后优先选择接口标记的默认项，没有默认项时选择第一项
 watch(visitTypes, (newVisitTypes) => {
   if (newVisitTypes.length > 0 && !query.visitType) {
-    query.visitType = newVisitTypes[0].code;
+    query.visitType = getCurrentUserVisitTypeDefault(newVisitTypes);
   }
 }, { flush: "sync" });
 

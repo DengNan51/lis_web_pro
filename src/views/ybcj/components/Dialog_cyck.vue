@@ -47,7 +47,7 @@ import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { ybcj_getTableListByBarcode, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy, ybcj_getSampleCollectionInfo } from "@/api/server/ybcj/ybcj.js";
 import { getPrintConfigApi } from "@/api/server/print";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
-import { useCurrentUserVisitTypes } from "@/hooks/useDicts";
+import { getCurrentUserVisitTypeDefault, useCurrentUserVisitTypes } from "@/hooks/useDicts";
 
 const { visitTypes } = useCurrentUserVisitTypes();
 
@@ -72,10 +72,10 @@ const query = reactive({
   visitType: ""
 });
 
-// 就诊类型加载完成后默认选择第一项
+// 就诊类型加载完成后优先选择接口标记的默认项，没有默认项时选择第一项
 watch(visitTypes, (newVisitTypes) => {
   if (newVisitTypes.length > 0 && !query.visitType) {
-    query.visitType = newVisitTypes[0].code;
+    query.visitType = getCurrentUserVisitTypeDefault(newVisitTypes);
   }
 }, { flush: "sync" });
 

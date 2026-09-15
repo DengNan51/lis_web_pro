@@ -117,6 +117,18 @@ export const useBusinessPermission = (codes = [], isApi = true) => {
   return { businessPermission, getBusinessPermissionList };
 };
 
+/**
+ * 根据就诊类型的默认标识获取默认值。
+ * @param {Array} visitTypes 就诊类型列表
+ * @param {boolean} fallbackFirst 没有默认项时是否使用第一项
+ */
+export const getCurrentUserVisitTypeDefault = (visitTypes, fallbackFirst = true) => {
+  const defaultVisitType = visitTypes.find((item) => item.defaultFlag == 1);
+  if (defaultVisitType) return defaultVisitType.code;
+  if (fallbackFirst) return visitTypes[0].code;
+  return "";
+};
+
 // 获取当前用户可选就诊类型，直接保留接口返回的 code/name
 export const useCurrentUserVisitTypes = (isApi = true) => {
   const visitTypes = ref([]);
