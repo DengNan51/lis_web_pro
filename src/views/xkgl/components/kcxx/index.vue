@@ -74,9 +74,9 @@
         :pagination-is-show="true"
         :index-type="true"
         :page-size="20"
-        :is-show-selection="true"
+        :highlight-current-row="true"
         row-key="id"
-        @handle-selection-change="handleSelectionChange"
+        @handle-current-change="handleCurrentChange"
       >
         <template #bloodName="{ row }">
           <div class="blood-name-cell">
@@ -217,17 +217,17 @@ const handleReset = () => {
   handleSearch();
 };
 
-// 保存当前页选中的库存血袋。
-const handleSelectionChange = (rows) => {
-  selectedRows.value = rows;
-  selectedBloodData.value = rows[0] || {};
+// 保存当前点击的库存血袋。
+const handleCurrentChange = (row) => {
+  selectedRows.value = row ? [row] : [];
+  selectedBloodData.value = row || {};
 };
 
-// 清空表格选择，避免操作完成后继续使用旧数据。
+// 清空当前行，避免操作完成后继续使用旧数据。
 const clearSelection = () => {
   selectedRows.value = [];
   selectedBloodData.value = {};
-  tableRef.value?.elTableRef?.clearSelection();
+  tableRef.value?.elTableRef?.setCurrentRow();
 };
 
 // 获取单个选中的血袋，编辑和跟踪操作不允许多选。
