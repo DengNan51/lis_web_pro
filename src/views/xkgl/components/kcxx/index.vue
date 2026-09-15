@@ -80,6 +80,10 @@
       >
         <template #bloodName="{ row }">
           <div class="blood-name-cell">
+            <el-tag v-if="row.recheckInconsistent == 1" type="danger" effect="dark" size="small" class="blood-tag">复检不一致</el-tag>
+            <el-tag v-if="row.antiRbcAntibodyPositive == 1" type="danger" effect="dark" size="small" class="blood-tag">抗红细胞抗体阳性</el-tag>
+            <el-tag v-if="row.transferredOut == 1" type="success" effect="dark" size="small" class="blood-tag">调出</el-tag>
+            <el-tag v-if="row.transferredIn == 1" type="primary" effect="dark" size="small" class="blood-tag">调入</el-tag>
             <span>{{ row.bloodName }}</span>
           </div>
         </template>
