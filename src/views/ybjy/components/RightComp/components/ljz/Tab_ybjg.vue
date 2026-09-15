@@ -4,10 +4,10 @@
     <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
       <!-- 中间：表格 -->
       <div class="flex-1 overflow-hidden pb-0">
-        <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick">
+        <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :row-style="getRowStyle" :selectable="isItemSelectable" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick">
           <!-- 检测项目 -->
           <template #itemName="{ row }">
-            <div :style="{ color: [2, 4, 6].includes(row.alertLevel) ? '#D54941' : [1, 3, 5].includes(row.alertLevel) ? '#3562EC' : '' }" class="flex items-center gap-1">
+            <div :style="{ color: isRecheckItem(row) ? '#999999' : [2, 4, 6].includes(row.alertLevel) ? '#D54941' : [1, 3, 5].includes(row.alertLevel) ? '#3562EC' : '' }" class="flex items-center gap-1">
               {{ row.itemName }}
               <span v-if="Number(row.isRecheck) === 1" class="inline-flex h-[20px] min-w-[20px] items-center justify-center rounded-[10px] bg-[#ffd9c2] px-[4px] text-[12px] font-medium leading-none text-[#e37318]">复</span>
               <!-- 是否已发送危急值状态 -->
@@ -28,7 +28,7 @@
           </template>
           <!-- 简称 -->
           <template #itemShortName="{ row }">
-            <div :style="{ color: [2, 4, 6].includes(row.alertLevel) ? '#D54941' : [1, 3, 5].includes(row.alertLevel) ? '#3562EC' : '' }">{{ row.itemShortName }}</div>
+            <div :style="{ color: isRecheckItem(row) ? '#999999' : [2, 4, 6].includes(row.alertLevel) ? '#D54941' : [1, 3, 5].includes(row.alertLevel) ? '#3562EC' : '' }">{{ row.itemShortName }}</div>
           </template>
           <!-- 表头 报告值 -->
           <template #resultValue-header>
@@ -36,7 +36,7 @@
           </template>
           <!-- 报告值列自定义 - 点击编辑 -->
           <template #resultValue="{ row }">
-            <template v-if="isEditMode">
+            <template v-if="isEditMode && !isRecheckItem(row)">
               <el-autocomplete
                 :ref="(el) => el ? resultValueInputRefMap[row.id] = el : delete resultValueInputRefMap[row.id]"
                 v-model="row.resultValue"
@@ -52,7 +52,7 @@
               <div
                 class="w-full"
                 :style="{
-                  color: [2, 4, 6].includes(row.alertLevel) ? row.resultColor || '#D54941' : [1, 3, 5].includes(row.alertLevel) ? row.resultColor || '#3562EC' : ''
+                  color: isRecheckItem(row) ? '#999999' : [2, 4, 6].includes(row.alertLevel) ? row.resultColor || '#D54941' : [1, 3, 5].includes(row.alertLevel) ? row.resultColor || '#3562EC' : ''
                 }"
               >
                 {{ row.displayResultValue ?? row.resultValue }}
@@ -61,7 +61,7 @@
           </template>
           <!-- 结果状态列自定义 -->
           <template #resultStatus="{ row }">
-            <div :style="{ color: [2, 4, 6].includes(row.alertLevel) ? row.resultColor || '#D54941' : [1, 3, 5].includes(row.alertLevel) ? row.resultColor || '#3562EC' : '' }">{{ [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? row.resultStatus : "" }}</div>
+            <div :style="{ color: isRecheckItem(row) ? '#999999' : [2, 4, 6].includes(row.alertLevel) ? row.resultColor || '#D54941' : [1, 3, 5].includes(row.alertLevel) ? row.resultColor || '#3562EC' : '' }">{{ [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? row.resultStatus : "" }}</div>
           </template>
           <!-- 表头 结果说明 -->
           <template #resultDescription-header>
@@ -69,7 +69,7 @@
           </template>
           <!-- 结果说明 -->
           <template #resultDescription="{ row }">
-            <template v-if="isEditMode">
+            <template v-if="isEditMode && !isRecheckItem(row)">
               <el-select v-model="row.resultDescription" filterable allow-create default-first-option :reserve-keyword="false" clearable placeholder="请选择/输入">
                 <el-option v-for="(item, index) in row.itemPhrase || []" :key="index" :label="item" :value="item" />
               </el-select>
@@ -231,6 +231,20 @@ const showColumnPanel = ref(false);
 const isButtonDisabled = computed(() => {
   return props.sampleData?.status !== 1;
 });
+
+// 换组复查项目禁止勾选、编辑和项目处理
+const isRecheckItem = (row) => row?.recheckFlag == 1;
+
+// 换组复查项目置灰显示
+const getRowStyle = ({ row }) => {
+  if (isRecheckItem(row)) {
+    return { color: "#999999", backgroundColor: "#f5f5f5" };
+  }
+  return {};
+};
+
+// 换组复查项目不可被选中
+const isItemSelectable = (row) => !isRecheckItem(row);
 
 // 项目处理下拉项，禁用时不渲染选项
 const projectHandleItems = computed(() => {
@@ -508,7 +522,7 @@ const handleMoveRow = async (direction) => {
 
 // 按钮操作
 const handleAction = (action) => {
-  const selectedRows = tableRef.value?.elTableRef?.getSelectionRows?.() || [];
+  const selectedRows = (tableRef.value?.elTableRef?.getSelectionRows?.() || []).filter((row) => !isRecheckItem(row));
 
   switch (action) {
     case "新增项目":
@@ -801,7 +815,7 @@ const handleDeleteEmptyItem = async (sampleId) => {
 const handleSave = async () => {
   try {
     // 获取表格所有数据
-    const tableData = tableRef.value?.tableData || [];
+    const tableData = (tableRef.value?.tableData || []).filter((row) => !isRecheckItem(row));
 
     if (tableData.length === 0) {
       ElMessage.warning("暂无数据需要保存");
