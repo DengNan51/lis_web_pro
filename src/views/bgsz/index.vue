@@ -443,7 +443,7 @@ const handleImagePrint = () => {
   }
 
   // 从选中的行数据中提取报告 URL（PDF 链接）
-  const pdfUrls = selectedRows.value.map((row) => row.reportUrl).filter((url) => url); // 过滤空值
+  const pdfUrls = selectedRows.value.map((row) => row.printReportUrl).filter((url) => url); // 过滤空值
 
   if (!pdfUrls.length) {
     ElMessage.warning("选中数据中没有可打印的报告");
@@ -474,7 +474,7 @@ const handlePrintReport = () => {
   }
 
   const selectedRow = selectedRows.value[0];
-  const pdfUrl = selectedRow.reportUrl;
+  const pdfUrl = selectedRow.printReportUrl;
 
   if (!pdfUrl) {
     ElMessage.warning("选中数据中没有可预览的报告");
