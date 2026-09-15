@@ -3,7 +3,15 @@
     <div class="filter-bar flex-wrap">
       <div class="filter-group">
         <span class="filter-label">血袋状态</span>
-        <el-select v-model="query.bagStatus" class="filter-control" placeholder="请选择" @change="handleSearch">
+        <el-select
+          v-model="query.bagStatus"
+          class="filter-control"
+          placeholder="请选择"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          @change="handleSearch"
+        >
           <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </div>
@@ -41,12 +49,14 @@
       </div>
       <el-input
         v-model="query.keyword"
-        class="keyword-input"
+        class="w-[250px]"
         placeholder="请输入血液名称/入库单号/献血码/成分码"
         :suffix-icon="Search"
         clearable
+        size="small"
         @keyup.enter="handleSearch"
       />
+
       <el-checkbox-group v-model="query.checked" class="status-checkboxes" @change="handleSearch">
         <el-checkbox label="已复检" value="已复检" />
         <el-checkbox label="已过期" value="已过期" />
@@ -93,7 +103,6 @@
     <BloodBagTrackingDialog ref="bloodTrackingDialogRef" />
     <BloodBagInfoEditDialog ref="bloodInfoEditDialogRef" :blood-data="selectedBloodData" @saved="handleDialogSaved" />
     <BloodTypeReviewDialog ref="bloodTypeReviewDialogRef" @saved="handleDialogSaved" @go-return="handleGoReturn" />
-
   </div>
 </template>
 
@@ -122,7 +131,7 @@ const statusOptions = [
   { value: 3, label: "已回收" },
   { value: 4, label: "已消耗" },
   { value: 5, label: "已退回" },
-  { value: 6, label: "已删除" },
+  { value: 6, label: "已删除" }
   // { value: 7, label: "库存锁定" }
 ];
 const crossTypeOptions = [
@@ -149,7 +158,12 @@ const columns = [
   { prop: "inboundTime", label: "入库时间", minWidth: 163 },
   { prop: "inboundNo", label: "入库单号", minWidth: 108 },
   { prop: "bloodSourceName", label: "血液来源", minWidth: 132 },
-  { prop: "bagTemperature", label: "血袋温度", minWidth: 143, format: (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "") },
+  {
+    prop: "bagTemperature",
+    label: "血袋温度",
+    minWidth: 143,
+    format: (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "")
+  },
   { prop: "aboRecheckName", label: "ABO血型复检", minWidth: 143 },
   { prop: "rhdRecheckName", label: "RhD血型复检", minWidth: 143 },
   { prop: "rhPhenotypeName", label: "Rh表型", minWidth: 100 },
@@ -163,7 +177,7 @@ const columns = [
 
 // 创建库存查询条件，首次进入不限制入库日期。
 const createQuery = () => ({
-  bagStatus: 0,
+  bagStatus: [0],
   crossType: "",
   dateRange: [],
   category: "",
@@ -254,7 +268,9 @@ const handleDelete = async () => {
     type: "warning",
     confirmButtonText: "确认删除",
     cancelButtonText: "取消"
-  }).then(() => true).catch(() => false);
+  })
+    .then(() => true)
+    .catch(() => false);
   if (!confirmed) return;
   await deleteBloodInventory({ ids: selectedRows.value.map((item) => item.id) });
   ElMessage.success("删除成功");
