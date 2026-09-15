@@ -9,7 +9,7 @@
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <!-- 左侧筛选条件 -->
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select v-model="query.visitType" placeholder="请选择" class="w-[100px]">
+        <el-select v-model="query.visitType" placeholder="请选择" class="w-[100px]" @change="handleSearch">
           <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
         </el-select>
         <el-input v-model="query.keyword" placeholder="请输入登记号/姓名/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
@@ -45,7 +45,7 @@
       <!-- 操作按钮组 -->
       <div class="flex items-center">
         <el-button type="danger" plain @click="handleStatusChange('cancel')">取消采样</el-button>
-        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
+        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006?.paramValue != '0'">打印回单</el-button>
         <el-button @click="handleStatusChange('print_tm')">重打条码</el-button>
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
         <!-- <el-button @click="handleStatusChange('apply')">申请单</el-button> -->
@@ -99,7 +99,7 @@ import { useRoute } from "vue-router";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { ybcj_getTableListByStatus, ybcj_cancelSample, ybcj_statisticsCount } from "@/api/server/ybcj/ybcj.js";
-import { getBusinessPermissionValueByVisitType, useBusinessPermission, useCurrentUserVisitTypes, useDicts } from "@/hooks/useDicts";
+import { getBusinessPermissionValueByVisitType, getCurrentUserVisitTypeDefault, useBusinessPermission, useCurrentUserVisitTypes, useDicts } from "@/hooks/useDicts";
 import Dialog_zftm from "./Dialog_zftm.vue";
 import Dialog_print_hd from "./Dialog_print_hd.vue";
 import Dialog_sqd from "./Dialog_sqd.vue";
@@ -138,10 +138,10 @@ const query = reactive({
   wardCode: ""
 });
 
-// 就诊类型加载完成后默认选择第一项
+// 就诊类型加载完成后优先选择接口标记的默认项，没有默认项时选择第一项
 watch(visitTypes, (newVisitTypes) => {
   if (newVisitTypes.length > 0 && !query.visitType) {
-    query.visitType = newVisitTypes[0].code;
+    query.visitType = getCurrentUserVisitTypeDefault(newVisitTypes);
   }
 }, { flush: "sync" });
 

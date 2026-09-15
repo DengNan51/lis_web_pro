@@ -20,7 +20,7 @@
           <el-button type="primary" @click="handleSearch">查询</el-button>
         </template>
       </el-input>
-      <el-button type="primary" size="large" @click="handleConfirmBarcode" class="h-[45px]">确认条码</el-button>
+      <el-button type="primary" size="large" @click="handleConfirmBarcode" class="h-[45px]" v-show="getBusinessPermissionValueByVisitType(businessPermission.qcl_001, query.visitType) != '0'">确认条码</el-button>
       <el-button type="primary" size="large" @click="handleConfirmSample" class="h-[45px]">确认采样</el-button>
     </div>
 
@@ -47,8 +47,9 @@ import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { ybcj_getTableListByBarcode, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy, ybcj_getSampleCollectionInfo } from "@/api/server/ybcj/ybcj.js";
 import { getPrintConfigApi } from "@/api/server/print";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
-import { useCurrentUserVisitTypes } from "@/hooks/useDicts";
+import { getBusinessPermissionValueByVisitType, getCurrentUserVisitTypeDefault, useBusinessPermission, useCurrentUserVisitTypes } from "@/hooks/useDicts";
 
+const { businessPermission } = useBusinessPermission(["qcl_001"]);
 const { visitTypes } = useCurrentUserVisitTypes();
 
 // 使用通用的 PDF 打印 Hook
@@ -72,10 +73,10 @@ const query = reactive({
   visitType: ""
 });
 
-// 就诊类型加载完成后默认选择第一项
+// 就诊类型加载完成后优先选择接口标记的默认项，没有默认项时选择第一项
 watch(visitTypes, (newVisitTypes) => {
   if (newVisitTypes.length > 0 && !query.visitType) {
-    query.visitType = newVisitTypes[0].code;
+    query.visitType = getCurrentUserVisitTypeDefault(newVisitTypes);
   }
 }, { flush: "sync" });
 

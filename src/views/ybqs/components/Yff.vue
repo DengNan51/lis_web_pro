@@ -22,8 +22,8 @@
         />
 
         <span class="text-sm text-gray-600">就诊类型</span>
-        <el-select v-model="query.visitType" placeholder="请选择" class="w-[180px]">
-          <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
+        <el-select v-model="query.visitType" placeholder="请选择" class="w-[180px]" clearable @change="handleSearch">
+          <el-option v-for="item in fixedDicts.VisitTypeEnum" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
 
         <div class="flex items-center">
@@ -84,7 +84,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, watch } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
@@ -94,7 +94,7 @@ import Dialog_thbb from "./Dialog_thbb.vue";
 import Dialog_qssb from "./Dialog_qssb.vue";
 import { ybqs_getTableListByStatus, ybqs_statisticsCount } from "@/api/server/ybqs/ybqs.js";
 import { cyzwh_getTableList, jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
-import { useDicts, useCurrentUserVisitTypes } from "@/hooks/useDicts";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
@@ -103,7 +103,7 @@ import dayjs from "dayjs";
 const { dicts } = useDicts([
   "dept", //科室下拉框
 ]);
-const { visitTypes, visitTypesReady } = useCurrentUserVisitTypes();
+const { fixedDicts } = useFixedDicts(["VisitTypeEnum"]);
 
 const tableRef = ref();
 const selectedRows = ref([]);
@@ -121,13 +121,6 @@ const query = reactive({
   groupId: "",
   hospital: ""
 });
-
-// 就诊类型加载完成后默认选择第一项
-watch(visitTypes, (newVisitTypes) => {
-  if (newVisitTypes.length > 0 && !query.visitType) {
-    query.visitType = newVisitTypes[0].code;
-  }
-}, { flush: "sync" });
 
 const statistics = reactive({
   fail: 5 // 默认值，实际应从Mock或API获取
@@ -295,8 +288,6 @@ const handelConfig = async (action) => {
 
 // 组件挂载时加载数据
 onMounted(async () => {
-  await visitTypesReady;
-
   handleSearch();
 });
 </script>

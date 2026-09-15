@@ -9,7 +9,7 @@
     :style="{ backgroundImage: `url(${bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }">
     <!-- 顶部搜索区域 - 居中布局 -->
     <div class="flex items-center justify-center pt-[70px] pb-[58px]">
-      <el-select v-model="query.visitType" placeholder="请选择就诊类型" class="w-[140px] !h-[50px] mr-3" size="large">
+      <el-select v-model="query.visitType" placeholder="请选择就诊类型" class="w-[140px] !h-[50px] mr-3" size="large" @change="handleSearch">
         <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
       </el-select>
       <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD"
@@ -79,7 +79,7 @@ import dayjs from "dayjs";
 import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
-import { getBusinessPermissionValueByVisitType, useBusinessPermission, useCurrentUserVisitTypes } from "@/hooks/useDicts";
+import { getBusinessPermissionValueByVisitType, getCurrentUserVisitTypeDefault, useBusinessPermission, useCurrentUserVisitTypes } from "@/hooks/useDicts";
 const { businessPermission } = useBusinessPermission(["qcl_001"]);
 const { visitTypes } = useCurrentUserVisitTypes();
 
@@ -98,10 +98,10 @@ const canConfirmBarcode = computed(() => {
   return permission.paramValue != "0" && String(permission.visitTypeScope).split(",").includes(String(query.visitType));
 });
 
-// 就诊类型加载完成后默认选择第一项
+// 就诊类型加载完成后优先选择接口标记的默认项，没有默认项时选择第一项
 watch(visitTypes, (newVisitTypes) => {
   if (newVisitTypes.length > 0 && !query.visitType) {
-    query.visitType = newVisitTypes[0].code;
+    query.visitType = getCurrentUserVisitTypeDefault(newVisitTypes);
   }
 }, { flush: "sync" });
 

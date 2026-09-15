@@ -16,7 +16,7 @@
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select v-model="query.visitType" placeholder="请选择" class="w-[100px]">
+        <el-select v-model="query.visitType" placeholder="请选择" class="w-[100px]" @change="handleSearch">
           <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
         </el-select>
         <el-input v-model="query.keyword" placeholder="就诊号/登记号/条码号/姓名" clearable class="w-[240px]" @keydown.enter="handleSearch" />
@@ -105,7 +105,7 @@ import Dialog_db from "./Dialog_db.vue";
 import Dialog_ysd from "./Dialog_ysd.vue";
 import Dialog_cancel from "./Dialog_cancel.vue";
 import { ybsj_getTableListByStatus, ybsj_internalSentComplete, ybcj_batchCancelSample, ybsj_statisticsCount } from "@/api/server/ybsj/ybsj.js";
-import { useDicts, useCurrentUserVisitTypes } from "@/hooks/useDicts";
+import { getCurrentUserVisitTypeDefault, useDicts, useCurrentUserVisitTypes } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 import { cloneDeep } from "lodash";
 import { getPrintConfigApi } from "@/api/server/print";
@@ -138,10 +138,10 @@ const query = reactive({
   wardCode: ""
 });
 
-// 就诊类型加载完成后默认选择第一项
+// 就诊类型加载完成后优先选择接口标记的默认项，没有默认项时选择第一项
 watch(visitTypes, (newVisitTypes) => {
   if (newVisitTypes.length > 0 && !query.visitType) {
-    query.visitType = newVisitTypes[0].code;
+    query.visitType = getCurrentUserVisitTypeDefault(newVisitTypes);
   }
 }, { flush: "sync" });
 
