@@ -179,6 +179,9 @@
                     <!--<span v-else-if="status.id == '11'" class="flex items-center gap-[8px]">-->
                     <!--  <img src="@/assets/image/ybcl_view/icons/已打印.svg" alt="" class="table-status-icon" />-->
                     <!--</span>-->
+                    <span v-else-if="status.id == '18'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/外送.svg" alt="" class="table-status-icon" />
+                    </span>
                     <div v-else class="divBox !w-[17px] !h-[17px]" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
                   </el-tooltip>
                 </div>
@@ -338,6 +341,12 @@
                     <div class="downOtherIcons">
                       <img src="@/assets/image/ybcl_view/icons/报告生成失败.svg" alt="" />
                       <span class="titleSpan">生成报告失败</span>
+                    </div>
+                  </el-dropdown-item>
+                  <el-dropdown-item>
+                    <div class="downOtherIcons">
+                      <img src="@/assets/image/ybcl_view/icons/外送.svg" alt="" />
+                      <span class="titleSpan">外送</span>
                     </div>
                   </el-dropdown-item>
                 </el-dropdown-menu>
