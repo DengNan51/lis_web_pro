@@ -26,7 +26,7 @@
 
     <!-- 表格区域 -->
     <div class="h-[660px] overflow-hidden">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :row-style="getRowStyle" :is-show-selection="true" :index-type="false" :empty-description="emptyDescription" @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :row-style="getRowStyle" :is-show-selection="true" :highlight-selection="true" :index-type="false" :empty-description="emptyDescription" @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
           <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
