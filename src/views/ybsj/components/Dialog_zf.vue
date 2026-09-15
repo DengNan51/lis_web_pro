@@ -13,7 +13,7 @@
 
     <!-- 选中记录表格 -->
     <div class="mb-4 border border-gray-200 rounded h-[260px] overflow-hidden" style="min-height: 0">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="true" :row-style="rowStyle" :selectable="selectable" @handleSelectionChange="handleSelectionChange" />
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="true" :highlight-selection="true" :row-style="rowStyle" :selectable="selectable" @handleSelectionChange="handleSelectionChange" />
     </div>
 
     <!-- 表单 -->

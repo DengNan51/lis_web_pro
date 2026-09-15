@@ -46,7 +46,7 @@ const columns = [
         :scrollbar-always-on="true"
         :show-header="props.showHeader"
         :highlight-current-row="props.highlightCurrentRow"
-        :row-style="props.rowStyle"
+        :row-style="computedRowStyle"
         :cell-style="props.cellStyle"
         :span-method="props.spanMethod"
         :header-cell-style="props.headerCellStyle"
@@ -138,7 +138,8 @@ const props = defineProps({
   // 表格状态保留（用于 selection/check 状态在数据刷新后不丢）
   // 需要配合 Element Plus 的 reserve-selection，并且 rowKey 必须是后端数据稳定的唯一键
   rowKey: { type: [String, Function], default: null }, // el-table 行唯一键
-  reserveSelection: { type: Boolean, default: false } // el-table 勾选状态保留
+  reserveSelection: { type: Boolean, default: false }, // el-table 勾选状态保留
+      highlightSelection: { type: Boolean, default: false }, // 勾选行是否高亮背景色
 });
 /**
  * handleCurrentChange 当前行数据变化
@@ -239,6 +240,15 @@ const handleRowContextMenu = (row, column, event) => {
 const elTableRef = ref();
 // 维护当前选中的行列表（用于判断行是否已勾选）
 const selectedRows = ref([]);
+
+// 勾选行高亮背景色：在父组件 rowStyle 基础上叠加选中行背景
+const computedRowStyle = ({ row, rowIndex }) => {
+  const baseStyle = props.rowStyle ? props.rowStyle({ row, rowIndex }) : {};
+  if (props.highlightSelection && props.isShowSelection && selectedRows.value.includes(row)) {
+    return { ...(baseStyle || {}), backgroundColor: "#E6F7FF" };
+  }
+  return baseStyle || {};
+};
 
 // 上下方向键切换当前选中行，复用行点击事件保持外部联动逻辑一致
 const handleKeyboardArrowSelect = (event) => {

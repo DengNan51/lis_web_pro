@@ -53,7 +53,7 @@
       <!-- 表格区域 -->
       <div class="flex-1 overflow-hidden">
         <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false"
-          :get-list-api="getListApi" :is-show-selection="true" :index-type="true"
+          :get-list-api="getListApi" :is-show-selection="true" :highlight-selection="true" :index-type="true"
           @handleSelectionChange="handleSelectionChange" :row-style="getRowStyle">
           <template #sampleTubeName="{ row }">
             <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName

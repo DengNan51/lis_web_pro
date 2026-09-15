@@ -12,7 +12,7 @@
         :pagination-is-show="false"
         :data="tableData"
         :index-type="true"
-        :is-show-selection="true"
+        :is-show-selection="true" :highlight-selection="true"
         @handleSelectionChange="handleSelectionChange"
       />
     </div>
