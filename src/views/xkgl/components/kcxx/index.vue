@@ -97,6 +97,9 @@
             <span>{{ row.bloodName }}</span>
           </div>
         </template>
+        <template #expiryTime="{ row }">
+          <span :class="{ 'expiry-time-expired': row.expired == 1, 'expiry-time-warning': row.expired != 1 && row.expiryWarning == 1 }">{{ row.expiryTime }}</span>
+        </template>
       </ShowTable>
     </div>
 
@@ -452,6 +455,14 @@ onMounted(() => {
   color: #fff;
   font-size: 12px;
   line-height: 20px;
+}
+
+.expiry-time-expired {
+  color: #f56c6c;
+}
+
+.expiry-time-warning {
+  color: #e6a23c;
 }
 
 .filter-bar :deep(.el-input__wrapper),
