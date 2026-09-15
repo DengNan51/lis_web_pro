@@ -65,11 +65,53 @@
       </div>
     </template>
   </el-dialog>
+
+  <el-dialog
+    v-model="reviewConfirmVisible"
+    class="review-confirm-dialog"
+    title="提示"
+    width="720px"
+    :close-on-click-modal="false"
+    destroy-on-close
+  >
+    <div class="review-confirm-content">
+      <el-icon class="review-confirm-icon"><WarningFilled /></el-icon>
+      <span>{{ reviewConfirmMessage }}</span>
+    </div>
+    <template #footer>
+      <div class="review-confirm-actions">
+        <el-button @click="reviewConfirmVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleConfirmReview">确认复检</el-button>
+        <el-button type="primary" @click="handleConfirmReviewAndProcess">确认复检并立即处理</el-button>
+      </div>
+    </template>
+  </el-dialog>
+
+  <el-dialog
+    v-model="contentConfirmVisible"
+    class="review-confirm-dialog"
+    title="提示"
+    width="720px"
+    :close-on-click-modal="false"
+    destroy-on-close
+  >
+    <div class="review-confirm-content">
+      <el-icon class="review-confirm-icon"><WarningFilled /></el-icon>
+      <span class="review-confirm-message">{{ contentConfirmMessage }}</span>
+    </div>
+    <template #footer>
+      <div class="review-confirm-actions">
+        <el-button @click="contentConfirmVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleConfirmContent">确认阳性</el-button>
+        <el-button type="primary" @click="handleConfirmContentAndProcess">确认阳性并立即处理</el-button>
+      </div>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup>
 import { computed, nextTick, ref } from "vue";
-import { Search } from "@element-plus/icons-vue";
+import { Search, WarningFilled } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { getBloodRecheckPage, saveBloodRecheck } from "@/api/server/xkgl/bloodRecheck";
 import { ybsj_getServerTime } from "@/api/server/ybsj/ybsj.js";
@@ -77,12 +119,17 @@ import { useDicts } from "@/hooks/useDicts";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
 
-const emit = defineEmits(["saved"]);
+const emit = defineEmits(["saved", "go-return"]);
 const visible = ref(false);
+const reviewConfirmVisible = ref(false);
+const contentConfirmVisible = ref(false);
 const reviewTableRef = ref();
 const reviewFormRef = ref();
 const selectedRow = ref({});
 const reviewForm = ref({});
+const pendingReviewData = ref({});
+const reviewConfirmMessage = ref("复检结果与血袋信息不一致,请检查是否复检?");
+const contentConfirmMessage = ref("请确认抗红细胞抗体是否为阳性?");
 const editing = ref(false);
 const query = ref({ bagStatus: 0, recheckStatus: 0, keyword: "" });
 const currentUser = ref({ name: "" });
@@ -120,6 +167,9 @@ const getCurrentUser = () => JSON.parse(localStorage.getItem("user-info")).data;
 
 // 获取抗红细胞抗体“阴性”对应的字典值。
 const getNegativeAntibodyValue = () => antibodyOptions.value.find((item) => item.label == "阴性").value;
+
+// 根据字典值获取复检结果名称，确认弹窗使用名称展示待提交内容。
+const getOptionLabel = (options, value) => options.find((item) => item.value == value)?.label || value;
 
 const reviewColumns = [
   { prop: "bloodName", label: "血液名称", minWidth: 280, showOverflowTooltip: false },
@@ -215,14 +265,8 @@ const handleEdit = () => {
   editing.value = true;
 };
 
-// 校验并保存当前血袋复检结果。
-const handleConfirm = async () => {
-  if (!selectedRow.value.id) return ElMessage.warning("请选择要复检的血袋");
-  try {
-    await reviewFormRef.value?.validate?.();
-  } catch (error) {
-    return;
-  }
+// 生成当前表单要提交的复检数据。
+const createReviewData = () => {
   const data = {
     inventoryId: selectedRow.value.id,
     aboRecheck: reviewForm.value.aboRecheck,
@@ -232,12 +276,70 @@ const handleConfirm = async () => {
     recheckTime: reviewForm.value.recheckTime
   };
   if (selectedRow.value.recheckId) data.id = selectedRow.value.recheckId;
-  await saveBloodRecheck(data);
+  return data;
+};
+
+// 获取与血袋 ABO、RhD 信息不一致的复检结果。
+const getMismatchItems = () => {
+  const items = [];
+  if (reviewForm.value.aboRecheck != selectedRow.value.aboBloodType) {
+    items.push({ label: "ABO血型", value: getOptionLabel(aboReviewOptions.value, reviewForm.value.aboRecheck) });
+  }
+  if (reviewForm.value.rhdRecheck != selectedRow.value.rhdBloodType) {
+    items.push({ label: "RhD血型", value: getOptionLabel(rhdReviewOptions.value, reviewForm.value.rhdRecheck) });
+  }
+  return items;
+};
+
+// 判断 RhD 复检和抗红细胞抗体是否同时为阳性。
+const needPositiveConfirm = () => getOptionLabel(rhdReviewOptions.value, reviewForm.value.rhdRecheck) == "阳性" && getOptionLabel(antibodyOptions.value, reviewForm.value.antiRbcAntibody) == "阳性";
+
+// 保存复检结果，立即处理时通知上层切换到血液退回页面。
+const saveReview = async (immediate = false) => {
+  await saveBloodRecheck(pendingReviewData.value);
+  reviewConfirmVisible.value = false;
+  contentConfirmVisible.value = false;
   visible.value = false;
   editing.value = false;
   ElMessage.success("血型复检保存成功");
   emit("saved");
+  if (immediate) emit("go-return");
 };
+
+// 校验复检表单并根据复检结果决定是否需要二次确认。
+const handleConfirm = async () => {
+  if (!selectedRow.value.id) return ElMessage.warning("请选择要复检的血袋");
+  try {
+    await reviewFormRef.value?.validate?.();
+  } catch (error) {
+    return;
+  }
+  pendingReviewData.value = createReviewData();
+  const mismatchItems = getMismatchItems();
+  if (!mismatchItems.length && !needPositiveConfirm()) return saveReview();
+  if (!mismatchItems.length) {
+    contentConfirmVisible.value = true;
+    return;
+  }
+  reviewConfirmVisible.value = true;
+};
+
+// 确认复检后，仅在两个结果同时为阳性时进入第二次确认弹窗。
+const handleConfirmReview = async () => {
+  reviewConfirmVisible.value = false;
+  if (!needPositiveConfirm()) return saveReview();
+  await nextTick();
+  contentConfirmVisible.value = true;
+};
+
+// 确认复检并立即处理，保存后跳转至血液退回页面。
+const handleConfirmReviewAndProcess = () => saveReview(true);
+
+// 确认第二次弹窗内容并保存复检结果。
+const handleConfirmContent = () => saveReview();
+
+// 确认第二次弹窗内容并立即进入血液退回页面。
+const handleConfirmContentAndProcess = () => saveReview(true);
 
 // 打开弹窗并查询复检记录。
 const open = async () => {
@@ -441,6 +543,33 @@ defineExpose({ open });
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.review-confirm-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.review-confirm-dialog :deep(.el-dialog),
+:deep(.el-dialog.review-confirm-dialog) {
+  top: 50%;
+  margin: 0 auto;
+  transform: translateY(-50%);
+}
+
+.review-confirm-icon {
+  flex: 0 0 auto;
+  color: var(--el-color-warning);
+}
+
+.review-confirm-message {
+  white-space: pre-line;
+}
+
+.review-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 @media (max-width: 1280px) {

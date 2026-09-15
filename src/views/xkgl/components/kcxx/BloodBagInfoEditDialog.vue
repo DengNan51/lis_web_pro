@@ -187,11 +187,11 @@ const formConfig = computed(() => [
   { type: "input", label: "备注", prop: "remark", span: 9, attrs: { placeholder: "请输入", clearable: true } }
 ]);
 
-// 与入库登记保持一致，统一校验所有业务必填字段。
+// 血袋信息修改与入库登记保持相同的必填字段。
 const requiredRule = (label) => [{ required: true, message: `请输入${label}`, trigger: "blur" }];
 const formRules = {
-  bagCode: requiredRule("献血码"),
-  componentCode: requiredRule("成分码"),
+  bagCode: requiredRule("血袋号"),
+  componentCode: requiredRule("产品码"),
   bloodProduct: requiredRule("血液品种"),
   bloodVolume: requiredRule("血量"),
   bloodUnit: requiredRule("单位"),
@@ -216,6 +216,10 @@ const open = (row = props.bloodData) => {
 const handleConfirm = async () => {
   try {
     await formRef.value?.validate?.();
+    if (!form.value.bloodUnit) {
+      ElMessage.warning("请选择单位");
+      return;
+    }
   } catch (error) {
     return;
   }
