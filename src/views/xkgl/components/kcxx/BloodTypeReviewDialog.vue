@@ -8,14 +8,30 @@
         <el-select v-model="query.bagStatus" class="review-bag-status" placeholder="请选择" @change="handleSearch">
           <el-option v-for="item in bagStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" class="review-keyword" placeholder="请输入血液名称/入库单号/献血码/成分码" :suffix-icon="Search" @keyup.enter="handleSearch" />
+        <el-input
+          v-model="query.keyword"
+          class="review-keyword"
+          placeholder="请输入血液名称/入库单号/献血码/成分码"
+          :suffix-icon="Search"
+          @keyup.enter="handleSearch"
+        />
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset">重置</el-button>
       </div>
 
       <div class="review-main">
         <div class="review-table-panel">
-          <ShowTable ref="reviewTableRef" class="review-table !h-[600px]" :columns="reviewColumns" :get-list-api="getListApi" :pagination-is-show="true" :index-type="true" :page-size="20" :highlight-current-row="true" @handleCurrentChange="handleRowChange">
+          <ShowTable
+            ref="reviewTableRef"
+            class="review-table !h-[600px]"
+            :columns="reviewColumns"
+            :get-list-api="getListApi"
+            :pagination-is-show="true"
+            :index-type="true"
+            :page-size="20"
+            :highlight-current-row="true"
+            @handleCurrentChange="handleRowChange"
+          >
             <template #bloodName="{ row }">
               <div class="blood-name-cell">
                 <span>{{ row.bloodName }}</span>
@@ -52,7 +68,15 @@
             </div>
           </div>
 
-          <CustomForm ref="reviewFormRef" class="mt-[48px]" :form-config="reviewFormConfig" :form-data="reviewForm" :form-rules="reviewFormRules" label-width="116px" :gutter="20" />
+          <CustomForm
+            ref="reviewFormRef"
+            class="mt-[48px]"
+            :form-config="reviewFormConfig"
+            :form-data="reviewForm"
+            :form-rules="reviewFormRules"
+            label-width="116px"
+            :gutter="20"
+          />
         </div>
       </div>
     </div>
@@ -66,14 +90,7 @@
     </template>
   </el-dialog>
 
-  <el-dialog
-    v-model="reviewConfirmVisible"
-    class="review-confirm-dialog"
-    title="提示"
-    width="720px"
-    :close-on-click-modal="false"
-    destroy-on-close
-  >
+  <el-dialog v-model="reviewConfirmVisible" class="review-confirm-dialog" title="提示" width="720px" :close-on-click-modal="false" destroy-on-close>
     <div class="review-confirm-content">
       <el-icon class="review-confirm-icon"><WarningFilled /></el-icon>
       <span>{{ reviewConfirmMessage }}</span>
@@ -87,14 +104,7 @@
     </template>
   </el-dialog>
 
-  <el-dialog
-    v-model="contentConfirmVisible"
-    class="review-confirm-dialog"
-    title="提示"
-    width="720px"
-    :close-on-click-modal="false"
-    destroy-on-close
-  >
+  <el-dialog v-model="contentConfirmVisible" class="review-confirm-dialog" title="提示" width="720px" :close-on-click-modal="false" destroy-on-close>
     <div class="review-confirm-content">
       <el-icon class="review-confirm-icon"><WarningFilled /></el-icon>
       <span class="review-confirm-message">{{ contentConfirmMessage }}</span>
@@ -185,17 +195,66 @@ const reviewColumns = [
   { prop: "inboundTime", label: "入库时间", minWidth: 160 },
   { prop: "inboundNo", label: "入库单号", minWidth: 108 },
   { prop: "bloodSourceName", label: "血液来源", minWidth: 132 },
-  { prop: "bagTemperature", label: "血袋温度", minWidth: 143, format: (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "") }
+  {
+    prop: "bagTemperature",
+    label: "血袋温度",
+    minWidth: 143,
+    format: (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "")
+  }
 ];
 
 // CustomForm 下拉选项需要使用 label/value 对象，字段配置保持与复检表单数据一致。
 const reviewFormConfig = computed(() => [
-  { type: "select", label: "ABO血型复检", prop: "aboRecheck", span: 12, labelPosition: "left", labelWidth: "116px", options: aboReviewOptions.value, attrs: { placeholder: "请选择", disabled: !isFirstReview.value && !editing.value, valueKey: "value", labelKey: "label" } },
-  { type: "select", label: "RhD血型复检", prop: "rhdRecheck", span: 12, labelPosition: "left", labelWidth: "116px", options: rhdReviewOptions.value, attrs: { placeholder: "请选择", disabled: !isFirstReview.value && !editing.value, valueKey: "value", labelKey: "label" } },
-  { type: "select", label: "抗红细胞抗体", prop: "antiRbcAntibody", span: 12, labelPosition: "left", labelWidth: "116px", options: antibodyOptions.value, attrs: { placeholder: "请选择", disabled: !isFirstReview.value && !editing.value, valueKey: "value", labelKey: "label" } },
-  { type: "select", label: "Rh表型", prop: "rhPhenotype", span: 12, labelPosition: "left", labelWidth: "116px", options: rhPhenotypeOptions.value, attrs: { placeholder: "请选择", clearable: true, disabled: !isFirstReview.value && !editing.value, valueKey: "value", labelKey: "label" } },
+  {
+    type: "select",
+    label: "ABO血型复检",
+    prop: "aboRecheck",
+    span: 12,
+    labelPosition: "left",
+    labelWidth: "116px",
+    options: aboReviewOptions.value,
+    attrs: { placeholder: "请选择", disabled: !isFirstReview.value && !editing.value, valueKey: "value", labelKey: "label" }
+  },
+  {
+    type: "select",
+    label: "RhD血型复检",
+    prop: "rhdRecheck",
+    span: 12,
+    labelPosition: "left",
+    labelWidth: "116px",
+    options: rhdReviewOptions.value,
+    attrs: { placeholder: "请选择", disabled: !isFirstReview.value && !editing.value, valueKey: "value", labelKey: "label" }
+  },
+  {
+    type: "select",
+    label: "抗红细胞抗体",
+    prop: "antiRbcAntibody",
+    span: 12,
+    labelPosition: "left",
+    labelWidth: "116px",
+    options: antibodyOptions.value,
+    attrs: { placeholder: "请选择", disabled: !isFirstReview.value && !editing.value, valueKey: "value", labelKey: "label" }
+  },
+  {
+    type: "select",
+    label: "Rh表型",
+    prop: "rhPhenotype",
+    span: 12,
+    labelPosition: "left",
+    labelWidth: "116px",
+    options: rhPhenotypeOptions.value,
+    attrs: { placeholder: "请选择", clearable: true, disabled: !isFirstReview.value && !editing.value, valueKey: "value", labelKey: "label" }
+  },
   { type: "input", label: "复检人", prop: "recheckOperatorName", span: 12, labelPosition: "left", labelWidth: "116px", attrs: { disabled: true } },
-  { type: "date", label: "复检时间", prop: "recheckTime", span: 12, labelPosition: "left", labelWidth: "116px", attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择", disabled: !isFirstReview.value && !editing.value } }
+  {
+    type: "date",
+    label: "复检时间",
+    prop: "recheckTime",
+    span: 12,
+    labelPosition: "left",
+    labelWidth: "116px",
+    attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择", disabled: !isFirstReview.value && !editing.value }
+  }
 ]);
 
 const reviewFormRules = {
@@ -291,8 +350,8 @@ const getMismatchItems = () => {
   return items;
 };
 
-// 判断 RhD 复检和抗红细胞抗体是否同时为阳性。
-const needPositiveConfirm = () => getOptionLabel(rhdReviewOptions.value, reviewForm.value.rhdRecheck) == "阳性" && getOptionLabel(antibodyOptions.value, reviewForm.value.antiRbcAntibody) == "阳性";
+// 判断 抗红细胞抗体 是否为阳性。
+const needPositiveConfirm = () => getOptionLabel(antibodyOptions.value, reviewForm.value.antiRbcAntibody) == "阳性";
 
 // 保存复检结果，立即处理时通知上层切换到血液退回页面。
 const saveReview = async (immediate = false) => {
@@ -580,6 +639,5 @@ defineExpose({ open });
   .review-form-panel {
     min-width: 460px;
   }
-
 }
 </style>
