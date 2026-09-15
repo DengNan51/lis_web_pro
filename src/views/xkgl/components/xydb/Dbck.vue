@@ -123,6 +123,7 @@ import { Refresh, Search } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import dayjs from "dayjs";
 import { basic_baseOrg_getOptionByJobNo } from "@/api/api";
+import { useSso } from "@/stores/sso";
 import { useDicts } from "@/hooks/useDicts";
 import CustomForm from "@/components/CustomForm/index.vue";
 import {
@@ -154,6 +155,10 @@ const formRef = ref();
 const dialogVisible = ref(false);
 const editingOrderId = ref();
 const dialogForm = ref({});
+const ssoStore = useSso();
+
+// 机构搜索时排除当前登录医院，避免调拨到本院。
+const filterOtherHospitals = (item) => !(item.id == ssoStore.ssoData?.data?.orgId);
 const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_product_unit"]);
 
 // 根据字典编码获取血袋明细展示名称。
@@ -212,6 +217,7 @@ const formConfig = computed(() => [
       label: "orgName",
       value: "orgName",
       includeKeyword: true,
+      filterFn: filterOtherHospitals,
       defaults: form.transferHospital ? [{ orgName: form.transferHospital }] : []
     })
   },

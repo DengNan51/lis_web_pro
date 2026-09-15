@@ -116,8 +116,10 @@ import { computed, nextTick, onMounted, ref } from "vue";
 import { CircleCheck, Download, Edit, Plus, Refresh, Search } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import dayjs from "dayjs";
+import { basic_baseOrg_getOptionByJobNo } from "@/api/api";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
+import { useSso } from "@/stores/sso";
 import { useDicts } from "@/hooks/useDicts";
 import {
   confirmBloodTransferIn,
@@ -131,7 +133,7 @@ import {
 } from "@/api/server/xkgl/xydb/bloodTransferIn";
 import BloodBagReceiveDialog from "./BloodBagReceiveDialog.vue";
 
-const { dicts } = useDicts(["blood_source", "blood_abo_type", "blood_rhd_type", "blood_product_unit"]);
+const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_product_unit"]);
 const orderList = ref([]);
 const orderTotal = ref(0);
 
@@ -154,6 +156,10 @@ const bloodBagReceiveDialogRef = ref();
 const dialogVisible = ref(false);
 const editingOrderId = ref("");
 const dialogForm = ref({});
+const ssoStore = useSso();
+
+// 机构搜索时排除当前登录医院，避免调入来源为本院。
+const filterOtherHospitals = (item) => !(item.id == ssoStore.ssoData?.data?.orgId);
 
 // 根据字典编码获取血袋列表展示名称。
 const getDictName = (dict, value) => dict?.find((item) => item.value == value)?.name;
@@ -163,8 +169,6 @@ const getBloodUnitName = (row) => getDictName(dicts.value.blood_product_unit, ro
 const getAboBloodTypeName = (row) => getDictName(dicts.value.blood_abo_type, row.aboBloodType);
 // 转换 RhD 血型编码为列表展示名称。
 const getRhdBloodTypeName = (row) => getDictName(dicts.value.blood_rhd_type, row.rhdBloodType);
-// 转换调入来源编码为列表展示名称。
-const getTransferSourceName = (row) => getDictName(dicts.value.blood_source, row.transferSource);
 // 表格展示时给血袋温度补充摄氏度单位。
 const formatBagTemperature = (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "");
 
@@ -175,7 +179,7 @@ const orderColumns = [
   { prop: "createTime", label: "创建时间", minWidth: 170 },
   { prop: "receiverName", label: "接收人", minWidth: 120 },
   { prop: "receiveTime", label: "接收时间", minWidth: 170 },
-  { prop: "transferSource", label: "调入来源", minWidth: 160, format: getTransferSourceName },
+  { prop: "transferSource", label: "调入来源", minWidth: 160 },
   { prop: "remark", label: "备注", minWidth: 150 }
 ];
 const bagColumns = [
@@ -228,14 +232,22 @@ const formConfig = computed(() => [
     attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择", clearable: true }
   },
   {
-    type: "select",
+    type: "search-select-val",
     label: "调入来源",
     labelPosition: "left",
     prop: "transferSource",
     span: 12,
     rules: [{ required: true, message: "请选择调入来源", trigger: "change" }],
-    options: dicts.value.blood_source,
-    attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "name" }
+    attrs: (form) => ({
+      placeholder: "请选择",
+      clearable: true,
+      httpFn: basic_baseOrg_getOptionByJobNo,
+      label: "orgName",
+      value: "orgName",
+      includeKeyword: true,
+      filterFn: filterOtherHospitals,
+      defaults: form.transferSource ? [{ orgName: form.transferSource }] : []
+    })
   },
   {
     type: "input",
