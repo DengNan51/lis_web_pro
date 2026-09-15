@@ -391,8 +391,13 @@ const handleConfirmReview = async () => {
   contentConfirmVisible.value = true;
 };
 
-// 确认复检并立即处理，保存后跳转至血液退回页面。
-const handleConfirmReviewAndProcess = () => saveReview(true);
+// 确认复检并立即处理，阳性时先进入第二次确认弹窗。
+const handleConfirmReviewAndProcess = async () => {
+  reviewConfirmVisible.value = false;
+  if (!needPositiveConfirm()) return saveReview(true);
+  await nextTick();
+  contentConfirmVisible.value = true;
+};
 
 // 确认第二次弹窗内容并保存复检结果。
 const handleConfirmContent = () => saveReview();
