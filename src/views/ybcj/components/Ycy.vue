@@ -45,7 +45,7 @@
       <!-- 操作按钮组 -->
       <div class="flex items-center">
         <el-button type="danger" plain @click="handleStatusChange('cancel')">取消采样</el-button>
-        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
+        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006?.paramValue != '0'">打印回单</el-button>
         <el-button @click="handleStatusChange('print_tm')">重打条码</el-button>
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
         <!-- <el-button @click="handleStatusChange('apply')">申请单</el-button> -->
