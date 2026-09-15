@@ -9,7 +9,7 @@
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <!-- 左侧筛选条件 -->
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select v-model="query.visitType" placeholder="请选择" class="w-[100px]">
+        <el-select v-model="query.visitType" placeholder="请选择" class="w-[100px]" @change="handleSearch">
           <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
         </el-select>
         <el-input v-model="query.keyword" placeholder="请输入登记号/姓名/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />

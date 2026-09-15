@@ -13,6 +13,7 @@
           v-model="query.visitType"
           placeholder="请选择"
           class="w-[100px]"
+          @change="handleSearch"
         >
           <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
         </el-select>

@@ -21,8 +21,8 @@
         />
 
         <span class="text-sm text-gray-600">就诊类型</span>
-        <el-select v-model="query.visitType" placeholder="请选择" class="w-[180px]">
-          <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
+        <el-select v-model="query.visitType" placeholder="请选择" class="w-[180px]" clearable @change="handleSearch">
+          <el-option v-for="item in fixedDicts.VisitTypeEnum" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
 
         <span class="text-sm text-gray-600">送检机构</span>
@@ -94,7 +94,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, watch } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
@@ -106,7 +106,7 @@ import Dialog_thbb from "./Dialog_thbb.vue";
 import Dialog_qssb from "./Dialog_qssb.vue";
 import { ybqs_getTableListByStatus, ybqs_batchSignSample_plqs, ybqs_statisticsCount } from "@/api/server/ybqs/ybqs.js";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
-import { useDicts, useCurrentUserVisitTypes } from "@/hooks/useDicts";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 import { getPrintConfigApi, updatePrintStatusBeforeConfirm } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
@@ -117,7 +117,7 @@ import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 const { dicts } = useDicts([
   "dept" //科室下拉框
 ]);
-const { visitTypes, visitTypesReady } = useCurrentUserVisitTypes();
+const { fixedDicts } = useFixedDicts(["VisitTypeEnum"]);
 
 const tableRef = ref();
 const selectedRows = ref([]);
@@ -133,13 +133,6 @@ const query = reactive({
   receiveType: "",
   dept: ""
 });
-// 就诊类型加载完成后默认选择第一项
-watch(visitTypes, (newVisitTypes) => {
-  if (newVisitTypes.length > 0 && !query.visitType) {
-    query.visitType = newVisitTypes[0].code;
-  }
-}, { flush: "sync" });
-
 const tagCount = ref([]);
 
 const columns = [
@@ -365,8 +358,6 @@ const handelConfig = async (action) => {
 
 // 组件挂载时加载数据
 onMounted(async () => {
-  await visitTypesReady;
-
   handleSearch();
 });
 </script>
