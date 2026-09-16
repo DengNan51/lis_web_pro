@@ -349,13 +349,11 @@ const handelConfig = async (action) => {
     if (result instanceof Promise) {
       await result;
     }
-    handleSearch();
   } catch (error) {
     console.error(`${action}操作失败:`, error);
     // ElMessage.error(error?.message || "操作失败");
-    if (action === 'qrqs') {
-      handleSearch();
-    }
+  } finally {
+    handleSearch();
   }
 };
 

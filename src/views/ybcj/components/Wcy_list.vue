@@ -9,12 +9,7 @@
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <!-- 左侧筛选条件 -->
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select
-          v-model="query.visitType"
-          placeholder="请选择"
-          class="w-[100px]"
-          @change="handleSearch"
-        >
+        <el-select v-model="query.visitType" placeholder="请选择" class="w-[100px]" @change="handleSearch">
           <el-option v-for="item in visitTypes" :key="item.code" :label="item.name" :value="item.code" />
         </el-select>
         <el-input v-model="query.keyword" placeholder="登记号/条码号/就诊号/姓名" clearable class="w-[240px]" @keyup.enter="handleSearch" />
@@ -34,12 +29,30 @@
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
-          <SelectPinyin v-model="query.dept" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择科室" class="w-[200px] ml-2" clearable :disabled="isDeptDisabled" />
+          <SelectPinyin
+            v-model="query.dept"
+            :options="dicts.dept"
+            labelKey="name"
+            valueKey="value"
+            placeholder="请选择科室"
+            class="w-[200px] ml-2"
+            clearable
+            :disabled="isDeptDisabled"
+          />
         </div>
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">病区选择</span>
-          <SelectPinyin v-model="query.wardCode" :options="dicts.ward" labelKey="name" valueKey="value" placeholder="请选择病区" class="w-[200px] ml-2" clearable :disabled="isDeptDisabled" />
+          <SelectPinyin
+            v-model="query.wardCode"
+            :options="dicts.ward"
+            labelKey="name"
+            valueKey="value"
+            placeholder="请选择病区"
+            class="w-[200px] ml-2"
+            clearable
+            :disabled="isDeptDisabled"
+          />
         </div>
 
         <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -51,7 +64,13 @@
       <!-- 操作按钮组 -->
       <div class="flex items-center gap-[8px]">
         <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="['1', '2'].includes(getBusinessPermissionValueByVisitType(businessPermission?.qcl_001, query.visitType))">确认条码</el-button>
+        <el-button
+          type="primary"
+          @click="handleStatusChange('qrtm')"
+          v-if="['1', '2'].includes(getBusinessPermissionValueByVisitType(businessPermission?.qcl_001, query.visitType))"
+        >
+          确认条码
+        </el-button>
         <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
         <!--<el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>-->
         <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
@@ -78,7 +97,19 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :isLoading="true" :columns="columns" :pageSize="200" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :highlight-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+      <ShowTable
+        ref="tableRef"
+        :isLoading="true"
+        :columns="columns"
+        :pageSize="200"
+        :highlight-current-row="false"
+        :pagination-is-show="true"
+        :get-list-api="getListApi"
+        :is-show-selection="true"
+        :highlight-selection="true"
+        :row-style="getRowStyle"
+        @handleSelectionChange="handleSelectionChange"
+      >
         <template #printFlag="{ row }">
           <el-tag v-if="row.printFlag == 1" type="success">已打印</el-tag>
           <span v-else></span>
@@ -111,8 +142,20 @@ import { ref, reactive, onMounted, watch } from "vue";
 import { useRoute } from "vue-router";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import { ybcj_getTableListByStatus, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy, ybcj_statisticsCount, ybcj_getSampleCollectionInfo } from "@/api/server/ybcj/ybcj.js";
-import { getBusinessPermissionValueByVisitType, getCurrentUserVisitTypeDefault, useBusinessPermission, useCurrentUserVisitTypes, useDicts } from "@/hooks/useDicts";
+import {
+  ybcj_getTableListByStatus,
+  ybcj_confirmBarcode_qrtm,
+  ybcj_confirmSample_qrcy,
+  ybcj_statisticsCount,
+  ybcj_getSampleCollectionInfo
+} from "@/api/server/ybcj/ybcj.js";
+import {
+  getBusinessPermissionValueByVisitType,
+  getCurrentUserVisitTypeDefault,
+  useBusinessPermission,
+  useCurrentUserVisitTypes,
+  useDicts
+} from "@/hooks/useDicts";
 import Dialog_cyck from "./Dialog_cyck.vue";
 import Dialog_print_hd from "./Dialog_print_hd.vue";
 import Dialog_sqd from "./Dialog_sqd.vue";
@@ -133,7 +176,7 @@ const { businessPermission } = useBusinessPermission([
 ]);
 const { dicts } = useDicts([
   "dept", //科室
-  "ward", //病区
+  "ward" //病区
 ]);
 const { visitTypes, visitTypesReady } = useCurrentUserVisitTypes();
 const route = useRoute();
@@ -159,11 +202,15 @@ const query = reactive({
 });
 
 // 就诊类型加载完成后优先选择接口标记的默认项，没有默认项时选择第一项
-watch(visitTypes, (newVisitTypes) => {
-  if (newVisitTypes.length > 0 && !query.visitType) {
-    query.visitType = getCurrentUserVisitTypeDefault(newVisitTypes);
-  }
-}, { flush: "sync" });
+watch(
+  visitTypes,
+  (newVisitTypes) => {
+    if (newVisitTypes.length > 0 && !query.visitType) {
+      query.visitType = getCurrentUserVisitTypeDefault(newVisitTypes);
+    }
+  },
+  { flush: "sync" }
+);
 
 const columns = [
   { prop: "printFlag", label: "打印状态", minWidth: 100 },
@@ -490,6 +537,8 @@ const handleStatusChange = async (action) => {
   } catch (error) {
     console.error(`${action}操作失败:`, error);
     // ElMessage.error(error?.message || "操作失败");
+  } finally {
+    handleSearch();
   }
 };
 
