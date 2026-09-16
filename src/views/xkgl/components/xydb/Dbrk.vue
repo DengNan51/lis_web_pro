@@ -272,7 +272,7 @@ const loadOrderList = async () => {
     pageNum: orderPage.value,
     pageSize: orderPageSize.value,
     ...dateRangeParams,
-    transferInNo: query.value.transferInNo.trim()
+    keyword: query.value.transferInNo.trim()
   });
   orderList.value = res.data.records;
   orderTotal.value = res.data.total;
@@ -427,7 +427,7 @@ const handleExport = () => {
     pageNum: 1,
     pageSize: 999999,
     ...dateRangeParams,
-    transferInNo: query.value.transferInNo.trim()
+    keyword: query.value.transferInNo.trim()
   });
 };
 
