@@ -353,6 +353,9 @@ const handelConfig = async (action) => {
   } catch (error) {
     console.error(`${action}操作失败:`, error);
     // ElMessage.error(error?.message || "操作失败");
+    if (action === 'qrqs') {
+      handleSearch();
+    }
   }
 };
 
