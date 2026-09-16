@@ -33,7 +33,8 @@ const props = defineProps({
   },
   size: {
     type: String,
-    default: window.screen.width < 1920 || window.screen.height < 1080 ? "small" : "default"
+    // default: window.screen.width < 1920 || window.screen.height < 1080 ? "small" : "default"
+    default: "default"
   }
 });
 
