@@ -41,6 +41,7 @@ const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_product_u
 
 // 根据当前行数据生成编辑表单，保存时携带原记录主键。
 const createForm = (row) => ({
+  ...row,
   id: row.id,
   donationCode: row.donationCode || "",
   componentCode: row.componentCode || "",
@@ -83,7 +84,7 @@ const formConfig = computed(() => [
   },
   { type: "input", label: "血型码", prop: "bloodTypeCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true, maxlength: 100 } },
   { type: "input", label: "失效码", prop: "expiryCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true, maxlength: 100 } },
-  {
+  (data) => ({
     type: "search-select-val",
     label: "血液品种",
     prop: "bloodProduct",
@@ -97,9 +98,10 @@ const formConfig = computed(() => [
       listName: "records",
       pageSizeKey: "pageSize",
       pageKey: "pageNum",
-      sendData: { status: 1 }
+      sendData: { status: 1 },
+      defaults: [{ bloodProduct: data.bloodProductName, code: data.bloodProduct }]
     }
-  },
+  }),
   {
     type: "date",
     label: "失效时间",
