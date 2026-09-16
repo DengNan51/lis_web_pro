@@ -6,9 +6,9 @@
           <div class="flex gap-2 items-center">
             <el-input class="w-[260px] mr-1" v-model="query.keyword" placeholder="请输入名称查询" clearable @change="refreshTable(true)" />
           </div>
-          <div class="ml-auto flex gap-2 items-center">
+          <div class="ml-auto flex  items-center">
             <el-button type="primary" :disabled="isEdit" @click="handleEdit">编辑</el-button>
-            <zy-button type="primary" :disabled="!isEdit" @click="handleSave" class="margin_l">保存</zy-button>
+            <zy-button type="primary" :disabled="!isEdit" @click="handleSave" class="">保存</zy-button>
           </div>
         </div>
 
