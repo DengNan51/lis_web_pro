@@ -32,9 +32,9 @@
             :highlight-current-row="true"
             @handleCurrentChange="handleRowChange"
           >
-            <template #bloodName="{ row }">
+            <template #bloodProductName="{ row }">
               <div class="blood-name-cell">
-                <span>{{ row.bloodName }}</span>
+                <span>{{ row.bloodProductName }}</span>
               </div>
             </template>
           </ShowTable>
@@ -44,7 +44,7 @@
           <div class="review-summary">
             <div class="summary-item">
               <span>血液名称：</span>
-              <span class="summary-value">{{ selectedRow.bloodName }}</span>
+              <span class="summary-value">{{ selectedRow.bloodProductName }}</span>
             </div>
             <div class="summary-item">
               <span>献血码：</span>
@@ -182,7 +182,7 @@ const getNegativeAntibodyValue = () => antibodyOptions.value.find((item) => item
 const getOptionLabel = (options, value) => options.find((item) => item.value == value)?.label || value;
 
 const reviewColumns = [
-  { prop: "bloodName", label: "血液名称", minWidth: 280, showOverflowTooltip: false },
+  { prop: "bloodProductName", label: "血液名称", minWidth: 280, showOverflowTooltip: false },
   { prop: "bagCode", label: "献血码", minWidth: 150 },
   { prop: "componentCode", label: "产品码", minWidth: 110 },
   { prop: "bloodVolume", label: "血量", minWidth: 72 },

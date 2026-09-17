@@ -133,7 +133,7 @@ const handleRefuseSample = async () => {
             <span v-else>{{ getResultLabel(row) }}</span>
           </template>
           <template #remark="{ row }">
-            <el-input v-if="isReviewEditing" v-model="row.remark" size="small" placeholder="" />
+            <el-input v-if="isReviewEditing" v-model="row.remark" size="small" placeholder="" maxlength="500" show-word-limit />
             <span v-else>{{ row.remark }}</span>
           </template>
         </ShowTable>

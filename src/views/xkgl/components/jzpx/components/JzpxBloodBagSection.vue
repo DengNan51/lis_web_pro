@@ -617,7 +617,7 @@ onBeforeUnmount(() => {
           <span v-else>{{ row.crossResultName }}</span>
         </template>
         <template #remark="{ row }">
-          <el-input v-if="isBagEditing" v-model="row.remark" size="small" placeholder="" />
+          <el-input v-if="isBagEditing" v-model="row.remark" size="small" placeholder="" maxlength="500" show-word-limit />
           <span v-else>{{ row.remark }}</span>
         </template>
       </ShowTable>

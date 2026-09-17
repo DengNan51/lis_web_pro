@@ -6,6 +6,8 @@
       <el-button type="primary" :disabled="!hasEditingRow" @click="saveRows">保存</el-button>
       <el-button type="success" plain :disabled="!currentRow" @click="changeStatus(true)">启用</el-button>
       <el-button type="danger" plain :disabled="!currentRow" @click="changeStatus(false)">停用</el-button>
+      <el-button plain :disabled="!canMoveUp" @click="moveRow('up')">上移</el-button>
+      <el-button plain :disabled="!canMoveDown" @click="moveRow('down')">下移</el-button>
     </div>
 
     <div class="min-h-0 flex-1 px-[16px]">
@@ -79,6 +81,9 @@ const tableList = ref([]);
 const total = ref(0);
 
 const hasEditingRow = computed(() => tableList.value.some((item) => item.editing));
+const currentRowIndex = computed(() => (currentRow.value ? tableList.value.indexOf(currentRow.value) : -1));
+const canMoveUp = computed(() => currentRowIndex.value > 0);
+const canMoveDown = computed(() => currentRowIndex.value > -1 && currentRowIndex.value < tableList.value.length - 1);
 const handleCurrentChange = (row) => (currentRow.value = row || null);
 const handleRowClick = (row) => (currentRow.value = row);
 const syncProjectName = (row) => {
@@ -117,6 +122,16 @@ const addRow = () => {
 const editCurrentRow = () => {
   if (!currentRow.value) return;
   currentRow.value.editing = true;
+};
+// 按当前选中行调整复检项目顺序，列表序号会随表格数据自动更新。
+const moveRow = (direction) => {
+  const index = currentRowIndex.value;
+  const targetIndex = direction == "up" ? index - 1 : index + 1;
+  if (index < 0 || targetIndex < 0 || targetIndex >= tableList.value.length) return;
+
+  const list = [...tableList.value];
+  [list[index], list[targetIndex]] = [list[targetIndex], list[index]];
+  tableList.value = list;
 };
 const saveRows = async () => {
   const editingRows = tableList.value.filter((row) => row.editing);
