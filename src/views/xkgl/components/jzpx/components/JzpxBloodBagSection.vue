@@ -177,7 +177,8 @@ const issueFormConfig = computed(() => [
     rules: issueFormRules.issueOperatorName,
     attrs: {
       placeholder: "请输入",
-      clearable: true
+      clearable: true,
+      disabled: true
     }
   },
   {
