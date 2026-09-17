@@ -11,6 +11,7 @@ import {
   confirmForceCrossMatching,
   deleteCrossMatching,
   getCrossMatchingList,
+  addCrossMatchingBloodBags,
   outAndIssueCrossMatching,
   outCrossMatching,
   revokeIssueCrossMatching,
@@ -352,6 +353,21 @@ const handleStockImported = async () => {
   emits("sample-updated");
 };
 
+// 通过输入或扫码回车，将单个血袋引入当前交叉配血申请单。
+const handleScanImport = async () => {
+  const bagCode = stockKeyword.value.trim();
+  if (!bagCode) return;
+  if (!props.applyDetail.id) return ElMessage.warning("当前未选择输血申请单");
+
+  await addCrossMatchingBloodBags({
+    bloodApplyId: props.applyDetail.id,
+    bagCodes: [bagCode]
+  });
+  stockKeyword.value = "";
+  await handleStockImported();
+  ElMessage.success("成功引入 1 袋血液");
+};
+
 // 出库并发血弹窗关闭时仅收起界面。
 const handleIssueDialogClose = () => {
   issueDialogVisible.value = false;
@@ -531,7 +547,7 @@ onBeforeUnmount(() => {
         <button ref="toolbarHelpRef" type="button" class="toolbar-help" @click.stop="handleToggleHelpPopup">?</button>
       </div>
       <div class="toolbar-right">
-        <el-input v-model="stockKeyword" placeholder="请输入或扫描血袋号" clearable>
+        <el-input v-model="stockKeyword" placeholder="请输入或扫描血袋号" clearable @keyup.enter="handleScanImport">
           <template #suffix>
             <el-icon><Search /></el-icon>
           </template>
