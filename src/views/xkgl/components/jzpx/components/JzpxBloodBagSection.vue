@@ -104,8 +104,6 @@ const loadBloodBagRows = async () => {
   try {
     const res = await getCrossMatchingList({ bloodApplyId: props.applyDetail.id });
     bloodBagRows.value = res.data;
-    selectedBloodBagRows.value = [];
-    bloodBagTableRef.value?.elTableRef?.clearSelection?.();
   } finally {
     loading.value = false;
   }
@@ -579,6 +577,8 @@ onBeforeUnmount(() => {
         :pagination-is-show="false"
         :is-show-selection="true"
         :selection-width="40"
+        row-key="id"
+        :reserve-selection="true"
         :is-loading="false"
         @handle-selection-change="handleBloodBagSelectionChange"
       >

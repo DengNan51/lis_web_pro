@@ -71,6 +71,7 @@ const loadApplyDetail = async (id) => {
 
 // 按当前日期、状态和关键字查询交叉配血样本列表。
 const loadSampleList = async () => {
+  const previousSelectedSampleId = selectedSampleId.value;
   loading.value = true;
   try {
     const res = await getCrossMatchingSampleList({
@@ -82,7 +83,8 @@ const loadSampleList = async () => {
       status: statusFilter.value
     });
     sampleList.value = res.data;
-    selectedSampleId.value = sampleList.value[0]?.id || "";
+    const previousSelectedSample = sampleList.value.find((item) => item.id == previousSelectedSampleId);
+    selectedSampleId.value = previousSelectedSample?.id || sampleList.value[0]?.id || "";
     applyDetail.value = {};
     if (selectedSampleId.value) await loadApplyDetail(selectedSampleId.value);
   } finally {
