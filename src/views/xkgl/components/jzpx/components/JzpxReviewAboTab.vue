@@ -56,7 +56,8 @@ const handleReviewEdit = () => {
 
 // 取消复检结果编辑，恢复进入编辑状态前的数据。
 const handleReviewCancel = () => {
-  reviewRows.value = JSON.parse(JSON.stringify(originalReviewRows.value));
+  // 表格内部与 reviewRows 共用行对象，原地恢复可同步更新表格显示。
+  reviewRows.value.forEach((row, index) => Object.assign(row, originalReviewRows.value[index]));
   isReviewEditing.value = false;
 };
 

@@ -386,8 +386,8 @@ const getSampleTableRowStyle = ({ row }) => {
 
 .sample-panel {
   display: flex;
-  width: 387px;
-  min-width: 387px;
+  width: 427px;
+  min-width: 427px;
   flex-direction: column;
   gap: 12px;
   padding: 12px;

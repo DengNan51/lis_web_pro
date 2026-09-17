@@ -1,6 +1,6 @@
 <template>
   <div class="h-full w-full flex overflow-hidden">
-    <div class="h-full" style="width: 240px; background: #fff; border-right: 1px solid #e5e6eb">
+    <div class="h-full" style="width: 200px; background: #fff; border-right: 1px solid #e5e6eb">
       <Tree ref="treeRef" :tree-data="treeData" :props="defaultProps" node-key="path" @onClickNode="onTreeClick" />
     </div>
 
