@@ -38,6 +38,20 @@
           <template #sampleTubeName="{ row }">
             <el-tag class="w-full" :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
           </template>
+          <template #labApplyItems="{ row }">
+            <el-tooltip placement="top-start" trigger="hover" :popper-style="{ width: '300px' }" popper-class="lab-apply-items-popover">
+              <span class="block truncate">{{ row.labApplyItems || "-" }}</span>
+              <template #content>
+                <div v-if="Array.isArray(row.labApplyItemPrices) && row.labApplyItemPrices.length" class="flex flex-col gap-[4px]">
+                  <div v-for="(item, index) in row.labApplyItemPrices" :key="`${item.itemHisName || row.labApplyItems}-${index}`" class="w-full flex items-center justify-between gap-[16px]">
+                    <span>医嘱项目：{{ item.itemHisName || "-" }}</span>
+                    <span class="shrink-0 ml-3">金额：{{ item.amount ?? "-" }}</span>
+                  </div>
+                </div>
+                <span v-else>{{ row.labApplyItems || "-" }}</span>
+              </template>
+            </el-tooltip>
+          </template>
         </ShowTable>
       </div>
     </div>
@@ -72,7 +86,7 @@ const columns = [
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
-  { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true }
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: false }
 ];
 
 // 获取样本类型统计数据

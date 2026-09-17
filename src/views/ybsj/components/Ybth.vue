@@ -63,6 +63,20 @@
         <template #sampleGroupName="{ row }">
           <el-tag class="w-full" :color="row.color" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
         </template>
+        <template #labApplyItems="{ row }">
+          <el-tooltip placement="top-start" trigger="hover" :popper-style="{ width: '300px' }" popper-class="lab-apply-items-popover">
+            <span class="block truncate">{{ row.labApplyItems || "-" }}</span>
+            <template #content>
+              <div v-if="Array.isArray(row.labApplyItemPrices) && row.labApplyItemPrices.length" class="flex flex-col gap-[4px]">
+                <div v-for="(item, index) in row.labApplyItemPrices" :key="`${item.itemHisName || row.labApplyItems}-${index}`" class="w-full flex items-center justify-between gap-[16px]">
+                  <span>医嘱项目：{{ item.itemHisName || "-" }}</span>
+                  <span class="shrink-0 ml-3">金额：{{ item.amount ?? "-" }}</span>
+                </div>
+              </div>
+              <span v-else>{{ row.labApplyItems || "-" }}</span>
+            </template>
+          </el-tooltip>
+        </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" effect="dark" v-if="row.urgentFlag === 1">急</el-tag>
           <span v-else></span>
@@ -156,7 +170,7 @@ const columns = [
   { prop: "sampleGroupName", label: "管型", width: 100 },
   { prop: "barCode", label: "条码号", width: 140 },
   { prop: "applyItems", label: "检测项目", minWidth: 140, showOverflowTooltip: true },
-  { prop: "labApplyItems", label: "医嘱项目", minWidth: 140, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 140, showOverflowTooltip: false },
   { prop: "urgentFlag", label: "急", width: 80 },
   { prop: "wardName", label: "病区", minWidth: 80 },
   { prop: "applyTime", label: "申请时间", width: 160 },
