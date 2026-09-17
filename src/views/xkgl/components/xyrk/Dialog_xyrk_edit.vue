@@ -100,6 +100,9 @@ const formConfig = computed(() => [
       pageKey: "pageNum",
       sendData: { status: 1 },
       defaults: [{ bloodProduct: data.bloodProductName, code: data.bloodProduct }]
+    },
+    events: {
+      change: handleBloodProductChange
     }
   }),
   {
@@ -156,6 +159,11 @@ const open = (row) => {
 // 关闭编辑弹窗，不保存当前修改内容。
 const handleCancel = () => {
   visible.value = false;
+};
+
+// 选择血液品种后带入接口返回的血量单位，单位不允许手动修改。
+const handleBloodProductChange = (value, data) => {
+  form.value.bloodUnit = data?.unit || "";
 };
 
 // 校验编辑数据并保存当前入库记录。

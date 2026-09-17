@@ -38,8 +38,8 @@
 
     <div class="stored-table-wrap">
       <ShowTable ref="tableRef" class="" :columns="columns" :get-list-api="getListApi" :is-loading="true" :index-type="true" :pagination-is-show="true" row-key="id">
-        <template #rhdBloodType="{ row }">
-          <span :class="{ 'is-negative': getRhdBloodTypeName(row) == '阴性' }">{{ getRhdBloodTypeName(row) }}</span>
+        <template #rhdBloodTypeName="{ row }">
+          <span :class="{ 'is-negative': row.rhdBloodTypeName == '阴性' }">{{ row.rhdBloodTypeName }}</span>
         </template>
       </ShowTable>
     </div>
@@ -70,16 +70,8 @@ const getTodayDate = () => dayjs().format("YYYY-MM-DD");
 const dateRange = ref([getTodayDate(), getTodayDate()]);
 const keyword = ref("");
 
-// 根据字典编码获取列表展示名称。
-const getDictName = (dict, value) => dict.find((item) => item.value == value)?.name;
 // 将血量单位编码转换为列表展示名称。
-const getBloodUnitName = (row) => getDictName(props.dicts.blood_product_unit, row.bloodUnit);
-// 将 ABO 血型编码转换为列表展示名称。
-const getAboBloodTypeName = (row) => getDictName(props.dicts.blood_abo_type, row.aboBloodType);
-// 将 RhD 血型编码转换为列表展示名称。
-const getRhdBloodTypeName = (row) => getDictName(props.dicts.blood_rhd_type, row.rhdBloodType);
-// 将血液来源编码转换为列表展示名称。
-const getBloodSourceName = (row) => getDictName(props.dicts.blood_source, row.bloodSource);
+const getBloodUnitName = (row) => props.dicts.blood_product_unit.find((item) => item.value == row.bloodUnit)?.name;
 
 // 请求接口时将入库日期转换为完整的时分秒格式。
 const getDateRangeParams = () => {
@@ -140,8 +132,8 @@ const columns = [
   { prop: "bloodProductName", label: "血液成分", minWidth: 153 },
   { prop: "bloodVolume", label: "血量", minWidth: 63 },
   { prop: "bloodUnit", label: "单位", minWidth: 69, format: getBloodUnitName },
-  { prop: "aboBloodType", label: "ABO", minWidth: 100, format: getAboBloodTypeName },
-  { prop: "rhdBloodType", label: "RhD", minWidth: 100, format: getRhdBloodTypeName },
+  { prop: "aboBloodTypeName", label: "ABO", minWidth: 100 },
+  { prop: "rhdBloodTypeName", label: "RhD", minWidth: 100 },
   { prop: "price", label: "价格", minWidth: 100 },
   { prop: "bloodTypeCode", label: "血型码", minWidth: 100 },
   { prop: "expiryCode", label: "失效码", minWidth: 100 },
@@ -149,7 +141,7 @@ const columns = [
   { prop: "preparationTime", label: "制备时间", minWidth: 157 },
   // 表格展示时给血袋温度补充摄氏度单位。
   { prop: "bagTemperature", label: "血袋温度", minWidth: 100, format: (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "") },
-  { prop: "bloodSource", label: "血液来源", minWidth: 100, format: getBloodSourceName },
+  { prop: "bloodSourceName", label: "血液来源", minWidth: 100 },
   { prop: "inboundOperatorName", label: "入库人", minWidth: 100 },
   { prop: "inboundTime", label: "入库时间", minWidth: 157 },
   { prop: "remark", label: "备注", minWidth: 100 }

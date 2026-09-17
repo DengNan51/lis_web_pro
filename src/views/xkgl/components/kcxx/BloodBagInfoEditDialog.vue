@@ -81,7 +81,15 @@ const volumeUnitOptions = computed(() => getDictOptions(dicts.value.blood_produc
 const aboOptions = computed(() => getDictOptions(dicts.value.blood_abo_type));
 const rhdOptions = computed(() => getDictOptions(dicts.value.blood_rhd_type));
 const sourceOptions = computed(() => getDictOptions(dicts.value.blood_source));
-const bloodProductOptions = computed(() => bloodProducts.value.map((item) => ({ label: item.bloodProduct, value: item.code })));
+const bloodProductOptions = computed(() =>
+  bloodProducts.value.map((item) => ({ label: item.bloodProduct, value: item.code, unit: item.unit }))
+);
+
+// 修改血液品种后同步设置血量单位。
+const handleBloodProductChange = (value) => {
+  const selectedProduct = bloodProductOptions.value.find((item) => item.value == value);
+  form.value.bloodUnit = selectedProduct?.unit;
+};
 
 // 生成弹窗表单初始值，字段直接对应库存表数据。
 const createForm = (row = props.bloodData) => ({
@@ -158,7 +166,8 @@ const formConfig = computed(() => [
     prop: "bloodProduct",
     span: 5,
     options: bloodProductOptions.value,
-    attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "label" }
+    attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "label" },
+    events: { change: handleBloodProductChange }
   },
   {
     type: "date",
