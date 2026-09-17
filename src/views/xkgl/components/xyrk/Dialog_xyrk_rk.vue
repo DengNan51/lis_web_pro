@@ -105,6 +105,9 @@ const formConfig = computed(() => [
       pageSizeKey: "pageSize",
       pageKey: "pageNum",
       sendData: { status: 1 }
+    },
+    events: {
+      change: handleBloodProductChange
     }
   },
   {
@@ -168,6 +171,12 @@ const handleRefresh = () => {
 // 回车扫描后将扫描码填充到献血码字段。
 const handleScanCode = () => {
   form.value.donationCode = form.value.scanCode;
+};
+
+// 选择血液品种后带入接口返回的血量单位，单位不允许手动修改。
+const handleBloodProductChange = (value, data) => {
+  console.log(data);
+  form.value.bloodUnit = data?.unit || "";
 };
 
 // 保存前校验并组装入库登记接口参数。
