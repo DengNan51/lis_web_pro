@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
@@ -35,15 +35,12 @@ const selectedBloodBagRows = ref([]);
 const bloodBagTableRef = ref();
 const loading = ref(false);
 const issueDialogVisible = ref(false);
-const helpPopupVisible = ref(false);
 const { dicts } = useDicts(["blood_cross_match_method", "blood_cross_match_result"]);
 // 交叉配血结果下拉选项使用接口字典编码和值名称。
 const resultOptions = computed(() => dicts.value.blood_cross_match_result);
 // 交叉方法下拉选项使用接口字典编码和值名称。
 const crossMethodOptions = computed(() => dicts.value.blood_cross_match_method);
 const moreActionList = ref(["取消审核", "撤销出库及发血", "撤销出库", "撤销发血"]);
-const toolbarHelpRef = ref();
-const helpPopupRef = ref();
 const stockDialogRef = ref();
 const helpPopupColumns = ref([
   { key: "bloodType", label: "血型", className: "is-type" },
@@ -488,28 +485,6 @@ const handleMoreCommand = (command) => {
   if (command == "撤销发血") return handleRevokeIssue();
 };
 
-// 帮助图标点击后按设计稿展开血型相容性说明表。
-const handleToggleHelpPopup = () => {
-  helpPopupVisible.value = !helpPopupVisible.value;
-};
-
-// 点击帮助弹层外部时关闭悬浮窗口，保证交互和设计一致。
-const handleDocumentClick = (event) => {
-  if (!helpPopupVisible.value) return;
-  const helpTrigger = toolbarHelpRef.value;
-  const helpPopup = helpPopupRef.value;
-  const target = event.target;
-  if (helpTrigger?.contains(target) || helpPopup?.contains(target)) return;
-  helpPopupVisible.value = false;
-};
-
-onMounted(() => {
-  document.addEventListener("click", handleDocumentClick);
-});
-
-onBeforeUnmount(() => {
-  document.removeEventListener("click", handleDocumentClick);
-});
 </script>
 
 <template>
@@ -532,8 +507,7 @@ onBeforeUnmount(() => {
           </el-button>
           <template #dropdown>
             <el-dropdown-menu class="more-dropdown-menu">
-              <el-dropdown-item v-for="item in moreActionList" :key="item" :command="item" class="">
-                <!--<el-dropdown-item v-for="item in moreActionList" :key="item" :command="item" class="more-dropdown-item">-->
+              <el-dropdown-item v-for="item in moreActionList" :key="item" :command="item" class="more-dropdown-item">
                 {{ item }}
               </el-dropdown-item>
             </el-dropdown-menu>
@@ -542,7 +516,30 @@ onBeforeUnmount(() => {
         <span class="toolbar-divider"></span>
         <el-button size="small" class="plain-button">发血单打印</el-button>
         <el-button size="small" class="plain-button">条码打印</el-button>
-        <button ref="toolbarHelpRef" type="button" class="toolbar-help" @click.stop="handleToggleHelpPopup">?</button>
+        <el-popover
+          trigger="hover"
+          placement="top-end"
+          :width="600"
+          :show-arrow="false"
+          :teleported="true"
+          popper-class="jzpx-help-popover"
+        >
+          <template #reference>
+            <button type="button" class="toolbar-help">?</button>
+          </template>
+          <div class="help-popup-table">
+            <div class="help-popup-row is-head">
+              <div v-for="column in helpPopupColumns" :key="column.key" class="help-popup-cell" :class="column.className">
+                {{ column.label }}
+              </div>
+            </div>
+            <div v-for="(row, rowIndex) in helpPopupRows" :key="rowIndex" class="help-popup-row">
+              <div v-for="column in helpPopupColumns" :key="column.key" class="help-popup-cell" :class="column.className">
+                {{ row[column.key] }}
+              </div>
+            </div>
+          </div>
+        </el-popover>
       </div>
       <div class="toolbar-right">
         <el-input v-model="stockKeyword" placeholder="请输入或扫描血袋号" clearable @keyup.enter="handleScanImport">
@@ -551,21 +548,6 @@ onBeforeUnmount(() => {
           </template>
         </el-input>
         <el-button size="small" type="primary" @click="handleOpenStockDialog">库存</el-button>
-      </div>
-    </div>
-
-    <div v-if="helpPopupVisible" ref="helpPopupRef" class="toolbar-help-popup" @click.stop>
-      <div class="help-popup-table">
-        <div class="help-popup-row is-head">
-          <div v-for="column in helpPopupColumns" :key="column.key" class="help-popup-cell" :class="column.className">
-            {{ column.label }}
-          </div>
-        </div>
-        <div v-for="(row, rowIndex) in helpPopupRows" :key="rowIndex" class="help-popup-row">
-          <div v-for="column in helpPopupColumns" :key="column.key" class="help-popup-cell" :class="column.className">
-            {{ row[column.key] }}
-          </div>
-        </div>
       </div>
     </div>
 
@@ -694,18 +676,6 @@ onBeforeUnmount(() => {
   flex: 1;
 }
 
-.toolbar-help-popup {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 12px);
-  z-index: 20;
-  width: 600px;
-  padding: 8px;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.15);
-}
-
 .help-popup-table {
   overflow: hidden;
   border-radius: 8px;
@@ -780,8 +750,8 @@ onBeforeUnmount(() => {
 }
 
 .more-button {
-  color: rgba(0, 0, 0, 0.9);
-  border-color: rgba(0, 0, 0, 0.6);
+  color: #d54941;
+  border-color: #d54941;
   background: #fff;
 }
 
@@ -803,13 +773,20 @@ onBeforeUnmount(() => {
   height: 20px;
   align-items: center;
   justify-content: center;
-  border: 1px solid #3562ec;
+  border: 1px solid #d54941;
   border-radius: 50%;
   background: #fff;
-  color: #3562ec;
+  color: #d54941;
   font-size: 14px;
   line-height: 20px;
   cursor: pointer;
+}
+
+:deep(.jzpx-help-popover) {
+  padding: 8px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.15);
 }
 
 .more-icon {

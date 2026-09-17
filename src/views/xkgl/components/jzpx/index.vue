@@ -294,11 +294,11 @@ const getSampleTableRowStyle = ({ row }) => {
           <div class="card-product">{{ item.bloodName }}</div>
 
           <div class="card-footer">
-            <div class="footer-item">
+            <div class="footer-item is-barcode">
               <span class="footer-label">条码号</span>
               <span>{{ item.barCode || '-' }}</span>
             </div>
-            <div class="footer-item p-0 pl-3">
+            <div class="footer-item is-sampler p-0 pl-3">
               <span class="footer-label">采样人</span>
               <span>{{ item.sampleUser|| '-' }}</span>
             </div>
@@ -665,6 +665,11 @@ const getSampleTableRowStyle = ({ row }) => {
   padding-left: 12px;
 }
 
+/* 采样人字段较短，缩小其占用空间，给条码号和采样时间留出完整展示宽度。 */
+.footer-item.is-sampler {
+  flex: 0.6;
+}
+
 .footer-item span:last-child {
   min-width: 0;
   overflow: hidden;
@@ -672,6 +677,10 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .footer-item.is-time span:last-child {
+  white-space: nowrap;
+}
+
+.footer-item.is-barcode span:last-child {
   white-space: nowrap;
 }
 
