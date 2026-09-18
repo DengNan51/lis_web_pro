@@ -15,6 +15,7 @@
             clearable
             :httpFn="getBloodProductPage"
             :sendData="{ status: 1 }"
+            :defaults="bloodProductDefaults"
             label="bloodProduct"
             value="id"
             listName="records"
@@ -69,7 +70,7 @@
 </template>
 
 <script setup>
-import { nextTick, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -79,7 +80,9 @@ import { addCrossMatchingBloodBags, getCrossMatchingInventoryList } from "@/api/
 import { getBloodProductPage } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 
 const props = defineProps({
-  bloodApplyId: { type: [String, Number], default: "" }
+  bloodApplyId: { type: [String, Number], default: "" },
+  bloodProductId: { type: [String, Number], default: "" },
+  bloodProductName: { type: String, default: "" }
 });
 const emits = defineEmits(["imported"]);
 const visible = ref(false);
@@ -91,6 +94,12 @@ const rhPhenotype = ref("");
 const selectedRows = ref([]);
 const tableRef = ref();
 const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_rh_phenotype"]);
+
+// 为默认血液品种提供下拉选项，确保回显详情接口返回的品种名称。
+const bloodProductDefaults = computed(() => {
+  if (!props.bloodProductId) return [];
+  return [{ id: props.bloodProductId, bloodProduct: props.bloodProductName }];
+});
 
 const stockColumns = [
   { prop: "bagCode", label: "血袋号", minWidth: 150 },
@@ -155,7 +164,7 @@ const handleImport = async () => {
 // 打开库存弹窗并恢复默认筛选条件。
 const open = () => {
   keyword.value = "";
-  bloodProductId.value = "";
+  bloodProductId.value = props.bloodProductId;
   aboBloodType.value = "";
   rhdBloodType.value = "";
   rhPhenotype.value = "";

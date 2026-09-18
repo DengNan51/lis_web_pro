@@ -625,7 +625,13 @@ const handleMoreCommand = (command) => {
       </template>
     </el-dialog>
 
-    <JzpxStockDialog ref="stockDialogRef" :blood-apply-id="props.applyDetail.id" @imported="handleStockImported" />
+    <JzpxStockDialog
+      ref="stockDialogRef"
+      :blood-apply-id="props.applyDetail.id"
+      :blood-product-id="props.applyDetail.bloodProductId"
+      :blood-product-name="props.applyDetail.bloodProductName"
+      @imported="handleStockImported"
+    />
   </section>
 </template>
 
