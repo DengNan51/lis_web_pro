@@ -574,6 +574,9 @@ const handleMoreCommand = (command) => {
             </span>
           </div>
         </template>
+        <template #bloodVolume="{ row }">
+          {{ row.bloodVolume }}{{ row.bloodUnitName }}
+        </template>
         <template #crossMethod="{ row }">
           <el-select v-if="isBagEditing" v-model="row.crossMethod" size="small" placeholder="请选择" multiple collapse-tags>
             <el-option v-for="item in crossMethodOptions" :key="item.value" :label="item.name" :value="item.value" />
