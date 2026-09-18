@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import {
@@ -8,6 +8,7 @@ import {
   relCrossMatchingSample,
   saveCrossMatchingRechckResult
 } from "@/api/server/xkgl/bloodCrossMatching";
+import { useDicts } from "@/hooks/useDicts";
 
 const props = defineProps({
   applyDetail: { type: Object, default: () => ({}) }
@@ -18,6 +19,7 @@ const isReviewEditing = ref(false);
 const tableRef = ref();
 const reviewRows = ref([]);
 const originalReviewRows = ref([]);
+const { dicts } = useDicts(["blood_anti_rbc_antibody_result"]);
 const reviewColumns = [
   { prop: "itemName", label: "项目名称", minWidth: 260 },
   { prop: "nameShort", label: "简称", minWidth: 100 },
@@ -63,8 +65,19 @@ const handleReviewCancel = () => {
 
 // 根据结果编码匹配复检结果显示名称。
 const getResultLabel = (row) => {
-  const resultPhrase = Array.isArray(row.resultPhrase) ? row.resultPhrase : [];
+  const resultPhrase = getResultOptions(row);
   return resultPhrase.find((item) => item.code == row.result)?.name;
+};
+
+// 抗体筛查结果使用血库字典，其余复检项目使用接口返回的结果选项。
+const antibodyResultOptions = computed(() =>
+  dicts.value.blood_anti_rbc_antibody_result.map((item) => ({ id: item.value, code: item.value, name: item.name }))
+);
+
+// 根据项目名称选择结果选项。
+const getResultOptions = (row) => {
+  if (row.itemName == "红细胞抗体筛查" || row.itemCode == "6692") return antibodyResultOptions.value;
+  return Array.isArray(row.resultPhrase) ? row.resultPhrase : [];
 };
 
 // 保存后退出编辑状态。
@@ -129,7 +142,7 @@ const handleRefuseSample = async () => {
         <ShowTable ref="tableRef" :columns="reviewColumns" :get-list-api="getListApi" :pagination-is-show="false" :index-type="true" :border="true">
           <template #result="{ row }">
             <el-select v-if="isReviewEditing" v-model="row.result" size="small" placeholder="请选择">
-              <el-option v-for="item in row.resultPhrase" :key="item.id" :label="item.name" :value="item.code" />
+              <el-option v-for="item in getResultOptions(row)" :key="item.id" :label="item.name" :value="item.code" />
             </el-select>
             <span v-else>{{ getResultLabel(row) }}</span>
           </template>
