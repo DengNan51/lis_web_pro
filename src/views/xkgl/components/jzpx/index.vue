@@ -452,6 +452,11 @@ const getSampleTableRowStyle = ({ row }) => {
   cursor: pointer;
 }
 
+.view-button:not(.is-active) .view-icon {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
 .view-button.is-active {
   background: #fff;
   color: #3562ec;
