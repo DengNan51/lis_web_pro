@@ -9,7 +9,6 @@ import JzpxBloodBagSection from "./components/JzpxBloodBagSection.vue";
 import JzpxCheckTab from "./components/JzpxCheckTab.vue";
 import JzpxIssueTab from "./components/JzpxIssueTab.vue";
 import JzpxReviewAboTab from "./components/JzpxReviewAboTab.vue";
-import gridIcon from "./icons/grid.svg";
 import listIcon from "./icons/list.svg";
 
 const activeTab = ref("abo");
@@ -214,10 +213,10 @@ const getSampleTableRowStyle = ({ row }) => {
         </div>
         <div class="view-switch">
           <button class="view-button" :class="{ 'is-active': cardView == 'grid' }" @click="cardView = 'grid'">
-            <img class="view-icon" :src="gridIcon" alt="" />
+            <span class="view-icon view-icon-grid" aria-hidden="true"></span>
           </button>
           <button class="view-button" :class="{ 'is-active': cardView == 'list' }" @click="cardView = 'list'">
-            <img class="view-icon" :src="listIcon" alt="" />
+            <span class="view-icon view-icon-list" aria-hidden="true"></span>
           </button>
         </div>
       </div>
@@ -452,11 +451,6 @@ const getSampleTableRowStyle = ({ row }) => {
   cursor: pointer;
 }
 
-.view-button:not(.is-active) .view-icon {
-  filter: grayscale(1);
-  opacity: 0.45;
-}
-
 .view-button.is-active {
   background: #fff;
   color: #3562ec;
@@ -466,7 +460,22 @@ const getSampleTableRowStyle = ({ row }) => {
 .view-icon {
   width: 16px;
   height: 16px;
-  object-fit: contain;
+  background: #9aa2b1;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.view-button.is-active .view-icon {
+  background: #3562ec;
+}
+
+.view-icon-grid {
+  mask-image: url("./icons/grid.svg");
+}
+
+.view-icon-list {
+  mask-image: url("./icons/list.svg");
 }
 
 .filter-select {
