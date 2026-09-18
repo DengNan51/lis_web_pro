@@ -1,4 +1,4 @@
-﻿<template>
+<template>
  <div class="h-full w-full sqsh-page flex flex-col">
     <!-- ========== 顶部：按钮 + 查询筛选 同一行左右布局 ========== -->
     <div class="top-btn-group flex items-start">
@@ -203,13 +203,16 @@
       <el-form-item label="驳回原因">
         <el-select
           v-model="rejectReason"
-          placeholder="全部"
+          placeholder="请选择驳回原因"
           filterable
-          allow-create
-          default-first-option
           style="width: 100%"
         >
-          <el-option v-for="r in rejectReasonOptions" :key="r" :label="r" :value="r" />
+          <el-option
+            v-for="item in dicts.blood_apply_reject_reason"
+            :key="item.value"
+            :label="item.name"
+            :value="item.name"
+          />
         </el-select>
       </el-form-item>
     </el-form>
@@ -226,6 +229,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Search, WarningFilled } from '@element-plus/icons-vue'
 import ShowTable from '@/components/showTable/index.vue'
+import { useDicts } from '@/hooks/useDicts'
 import {
   getBloodApplyPage,
   getBloodApplyDetail,
@@ -247,8 +251,9 @@ const mainTableRef = ref(null)
 const detailDialogVisible = ref(false)
 const detailData = ref({})
 const rejectDialogVisible = ref(false)
-const rejectReason = ref('全部')
-const rejectReasonOptions = ['全部', '已审核', '未审核', '驳回', '取消审核']
+const rejectReason = ref('')
+// 驳回原因取业务字典「申请驳回原因」，提交时传字典项名称
+const { dicts } = useDicts(['blood_apply_reject_reason'])
 
 const queryForm = reactive({
   status: '',
@@ -882,7 +887,7 @@ const handleAuditReject = () => {
     ElMessage.warning('请先选择需要驳回的申请')
     return
   }
-  rejectReason.value = '全部'
+  rejectReason.value = ''
   rejectDialogVisible.value = true
 }
 
