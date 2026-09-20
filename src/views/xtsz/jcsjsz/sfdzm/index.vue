@@ -33,12 +33,12 @@
                 <el-table-column prop="itemName" label="LIS名称" min-width="220">
                   <template #default="{ row }">
                     <searchSelectVal
-                      v-model="row.itemName"
+                      v-model="row.code"
                       placeholder=""
                       :httpFn="getLisOptions"
                       :sendData="{ type: query.type }"
                       label="name"
-                      value="name"
+                      value="code"
                       listName="records"
                       pageSizeKey="pageSize"
                       pageKey="pageNum"
