@@ -61,13 +61,13 @@ const emits = defineEmits(["success"]);
 const form = reactive({
   invalidReason: "", // 作废原因
   effluentDispose: "", // 废液处理方式
-  processor: "" // 处理人
+  invalidUser: "" // 处理人
 });
 
 // 表单验证规则
 const formRules = {
   invalidReason: [{ required: true, message: "请选择作废原因", trigger: "change" }],
-  processor: [{ required: true, message: "请选择或输入处理人", trigger: "blur" }]
+  invalidUser: [{ required: true, message: "请选择或输入处理人", trigger: "blur" }]
 };
 
 // 表单配置
@@ -141,7 +141,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "请选择或输入处理人",
         labelKey: "name",
-        valueKey: "name",
+        valueKey: "username",
         filterable: true,
         allowCreate: true
       }
@@ -197,7 +197,7 @@ const openDialog = async (rows, type) => {
   // 重置表单
   form.invalidReason = "";
   form.effluentDispose = "";
-  form.processor = "";
+  form.invalidUser = "";
   selectedRows.value = [];
 
   getUserList();

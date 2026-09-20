@@ -124,7 +124,7 @@ const formConfig = computed(() => [
     attrs: {
       placeholder: "请选择或输入处理人",
       labelKey: "name",
-      valueKey: "name",
+      valueKey: "username",
       filterable: true,
       allowCreate: true
     }
