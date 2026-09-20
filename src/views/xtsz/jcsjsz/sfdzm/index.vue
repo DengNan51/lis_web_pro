@@ -52,12 +52,12 @@
                 <el-table-column prop="tname" label="集成平台名称" min-width="240">
                   <template #default="{ row }">
                     <searchSelectVal
-                      v-model="row.tname"
+                      v-model="row.matchCode1"
                       placeholder=""
                       :httpFn="getPlatformOptions"
                       :sendData="{ type: query.type }"
                       label="name"
-                      value="name"
+                      value="code"
                       listName="records"
                       pageSizeKey="pageSize"
                       pageKey="pageNum"
