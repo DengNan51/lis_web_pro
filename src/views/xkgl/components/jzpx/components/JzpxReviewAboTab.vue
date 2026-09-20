@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import {
   getCrossMatchingRechckResultList,
@@ -115,6 +115,13 @@ const handleRefuseSample = async () => {
     ElMessage.warning("请输入条码号");
     return;
   }
+  const confirmed = await ElMessageBox.confirm("确认拒收当前样本吗？", "拒收确认", {
+    confirmButtonText: "确认",
+    cancelButtonText: "取消",
+    type: "warning"
+  }).catch(() => false);
+  if (confirmed == false) return;
+
   await refuseCrossMatchingSample({ bloodApplyId: props.applyDetail.id, barCode: receiveCode.value });
   ElMessage.success("样本拒收成功");
   emits("sample-updated");
