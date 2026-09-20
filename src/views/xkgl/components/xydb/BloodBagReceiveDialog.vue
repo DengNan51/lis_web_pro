@@ -78,7 +78,7 @@ const formConfig = computed(() => [
   { type: "input", label: "失效码", prop: "expiryCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true, maxlength: 100 } },
   {
     type: "search-select-val",
-    label: "血液品种",
+    label: "血液成分",
     prop: "bloodProduct",
     span: 5,
     attrs: {
@@ -114,7 +114,7 @@ const formRules = {
   rhdBloodType: [{ required: true, message: "请选择RhD血型", trigger: "change" }],
   bloodTypeCode: [{ required: true, message: "请输入血型码", trigger: "blur" }],
   expiryCode: [{ required: true, message: "请输入失效码", trigger: "blur" }],
-  bloodProduct: [{ required: true, message: "请选择血液品种", trigger: "change" }],
+  bloodProduct: [{ required: true, message: "请选择血液成分", trigger: "change" }],
   expiryTime: [{ required: true, message: "请选择失效时间", trigger: "change" }],
   preparationTime: [{ required: true, message: "请选择制备时间", trigger: "change" }],
   bagTemperature: [{ required: true, message: "请输入血袋温度", trigger: "blur" }],
