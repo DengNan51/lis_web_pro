@@ -246,7 +246,7 @@ const getSampleTableRowStyle = ({ row }) => {
       </div>
 
       <div class="sample-search-bar">
-        <el-select v-model="statusFilter" class="filter-select">
+        <el-select v-model="statusFilter" class="filter-select" :empty-values="[null, undefined]">
           <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
         <el-input
