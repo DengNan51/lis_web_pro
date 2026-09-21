@@ -1,6 +1,6 @@
 <template>
   <div class="h-full w-full flex overflow-hidden">
-    <div class="h-full" style="width: 200px; background: #fff; border-right: 1px solid #e5e6eb">
+    <div class="h-full" style="width: 185px; background: #fff; border-right: 1px solid #e5e6eb">
       <Tree ref="treeRef" :tree-data="treeData" :props="defaultProps" node-key="path" @onClickNode="onTreeClick" />
     </div>
 
@@ -172,4 +172,9 @@ onMounted(async () => {
 });
 </script>
 
-<style scoped lang="scss"></style>
+<style scoped lang="scss">
+:deep(.el-tree) {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+</style>
