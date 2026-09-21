@@ -22,8 +22,6 @@ const issueColumns = [
   { prop: "crossMatchTime", label: "配血时间", minWidth: 160 },
   { prop: "auditOperatorName", label: "审核人", minWidth: 110 },
   { prop: "auditTime", label: "审核时间", minWidth: 160 },
-  { prop: "outOperatorName", label: "出库人", minWidth: 110 },
-  { prop: "outTime", label: "出库时间", minWidth: 160 },
   { prop: "issueOperatorName", label: "发血人", minWidth: 110 },
   { prop: "issueTime", label: "发血时间", minWidth: 160 }
 ];
