@@ -555,7 +555,7 @@ const handleMoreCommand = (command) => {
       <ShowTable
         ref="bloodBagTableRef"
         :data="bloodBagRows"
-        :columns="bloodBagColumns"`
+        :columns="bloodBagColumns"
         :pagination-is-show="false"
         :is-show-selection="true"
         :selection-width="40"
