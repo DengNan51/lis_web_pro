@@ -18,6 +18,14 @@ const dialogTitle = computed(() => (mode.value == "receive" ? "样本接收" : "
 // 已拒收样本不允许再次发起拒收操作。
 const rejectDisabled = computed(() => sampleInfo.value.relSampleStatus == "2" || sampleInfo.value.isRefuseSample == 1);
 
+// 将样本接收状态编码转换为弹窗显示文本。
+const sampleStatusName = computed(() => {
+  if (sampleInfo.value.relSampleStatus == "0") return "未接收";
+  if (sampleInfo.value.relSampleStatus == "1") return "已接收";
+  if (sampleInfo.value.relSampleStatus == "2") return "已拒收";
+  return sampleInfo.value.relSampleStatusName;
+});
+
 // 查询当前弹窗对应的样本信息。
 const loadSampleInfo = async () => {
   if (!visible.value) {
@@ -142,7 +150,7 @@ const handleReject = async () => {
       </div>
       <div class="sample-info-row">
         <div class="sample-info-label">当前状态：</div>
-          <div class="sample-info-value" :class="{ 'is-rejected': rejectDisabled }">{{ sampleInfo.relSampleStatusName }}</div>
+          <div class="sample-info-value" :class="{ 'is-received': sampleInfo.relSampleStatus == '1', 'is-rejected': rejectDisabled }">{{ sampleStatusName }}</div>
         </div>
       </div>
     </div>
@@ -222,6 +230,10 @@ const handleReject = async () => {
 
 .sample-info-value.is-rejected {
   color: #d54941;
+}
+
+.sample-info-value.is-received {
+  color: #67c23a;
 }
 
 .sample-dialog-footer {
