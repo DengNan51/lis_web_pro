@@ -765,9 +765,9 @@ const handleMoreCommand = (command) => {
 }
 
 .plain-button {
-  color: rgba(0, 0, 0, 0.9);
-  border-color: rgba(0, 0, 0, 0.6);
-  background: #fff;
+  color: #3562ec;
+  border-color: #d9e2ff;
+  background: #eef4ff;
 }
 
 .toolbar-right :deep(.el-input) {
@@ -782,10 +782,10 @@ const handleMoreCommand = (command) => {
   height: 20px;
   align-items: center;
   justify-content: center;
-  border: 1px solid #d54941;
+  border: 1px solid #3562ec;
   border-radius: 50%;
-  background: #fff;
-  color: #d54941;
+  background: #eef4ff;
+  color: #3562ec;
   font-size: 14px;
   line-height: 20px;
   cursor: pointer;
