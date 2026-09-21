@@ -138,14 +138,14 @@ const handleSampleUpdated = () => {
           <el-button v-if="!isReviewEditing" size="small" type="primary" @click="handleReviewEdit">编辑</el-button>
           <el-button v-else size="small" type="primary" @click="handleReviewCancel">取消</el-button>
           <el-button size="small" type="primary" :disabled="!isReviewEditing" @click="handleReviewSave">保存</el-button>
-          <el-button size="small" plain>计抗筛费</el-button>
-          <el-button size="small" plain>撤销计费</el-button>
+          <el-button size="small" type="primary" plain>计抗筛费</el-button>
+          <el-button size="small" type="danger" plain>撤销计费</el-button>
         </div>
         <div class="toolbar-right">
           <span v-if="!props.applyDetail.barCode" class="sample-warning">当前患者输血申请单未关联样本,请先接收样本</span>
           <el-input v-model="receiveCode" size="small" class="toolbar-input" placeholder="请输入/扫描条码号" clearable @keyup.enter="handleRelSample" />
           <el-button size="small" type="primary" :disabled="!props.applyDetail.id" @click="handleRelSample">样本接收</el-button>
-          <el-button size="small" :disabled="!props.applyDetail.id || !props.applyDetail.barCode" @click="handleSampleInfo">样本信息</el-button>
+          <el-button size="small" type="primary" plain :disabled="!props.applyDetail.id || !props.applyDetail.barCode" @click="handleSampleInfo">样本信息</el-button>
         </div>
       </div>
 
@@ -235,18 +235,6 @@ const handleSampleUpdated = () => {
   border-radius: 4px;
   font-size: 14px;
   line-height: 22px;
-}
-
-.toolbar-actions :deep(.el-button--primary),
-.toolbar-right :deep(.el-button--primary) {
-  background: #3562ec;
-  border-color: #3562ec;
-}
-
-.toolbar-actions :deep(.el-button--primary.is-disabled) {
-  color: rgba(255, 255, 255, 0.9);
-  background: #9fb5f7;
-  border-color: #9fb5f7;
 }
 
 :deep(.el-input__wrapper),

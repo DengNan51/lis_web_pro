@@ -493,13 +493,13 @@ const handleMoreCommand = (command) => {
       <div class="toolbar-actions flex gap-2">
         <el-button v-if="!isBagEditing" size="small" type="primary" @click="handleBagEdit">编辑</el-button>
         <el-button v-else size="small" type="primary" @click="handleBagCancel">取消</el-button>
-        <el-button size="small" type="primary" :disabled="!isBagEditing" @click="handleBagSave">保存</el-button>
         <el-button size="small" class="danger-button" @click="handleDeleteMatch">删除</el-button>
+        <el-button size="small" type="primary" :disabled="!isBagEditing" @click="handleBagSave">保存</el-button>
         <span class="toolbar-divider"></span>
         <el-button size="small" type="primary" @click="handleConfirmMatch">确认配血</el-button>
         <el-button size="small" type="primary" @click="handleAuditMatch">审核</el-button>
-        <el-button size="small" type="primary" @click="handleOutMatch">出库</el-button>
-        <el-button size="small" type="primary" @click="handleOpenIssueDialog">出库并发血</el-button>
+        <el-button size="small" type="success" @click="handleOutMatch">出库</el-button>
+        <el-button size="small" type="success" @click="handleOpenIssueDialog">出库并发血</el-button>
         <el-dropdown trigger="click" @command="handleMoreCommand">
           <el-button size="small" class="more-button">
             <span>更多</span>
@@ -784,7 +784,7 @@ const handleMoreCommand = (command) => {
   justify-content: center;
   border: 1px solid #3562ec;
   border-radius: 50%;
-  background: #eef4ff;
+  background: #fff;
   color: #3562ec;
   font-size: 14px;
   line-height: 20px;
