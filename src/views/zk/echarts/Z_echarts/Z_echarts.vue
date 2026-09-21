@@ -476,57 +476,6 @@ const initChart = () => {
     return seriesColor || dataItem.color || "#5470c6";
   };
 
-  // 统一提取点的 y 值（兼容 value/measuredValue 两种结构）
-  const getPointYValue = (point) => {
-    if (!point) return undefined;
-    if (point.measuredValue !== undefined) return Number(point.measuredValue);
-    if (Array.isArray(point.value)) return Number(point.value[1]);
-    if (point.value !== undefined) return Number(point.value);
-    return undefined;
-  };
-
-  // 统一提取点的 x 轴索引（兼容 index/value[0]）
-  const getPointXIndex = (point) => {
-    if (!point) return undefined;
-    if (point.index !== undefined) return Number(point.index);
-    if (Array.isArray(point.value)) return Number(point.value[0]);
-    return undefined;
-  };
-
-  // 按当前 hovered 点坐标聚合同坐标重复点，确保 tooltip 能同时展示
-  const collectSamePositionPoints = (currentPoint, currentSeriesName) => {
-    const xIndex = getPointXIndex(currentPoint);
-    const yValue = getPointYValue(currentPoint);
-    if (xIndex === undefined || yValue === undefined) return [];
-
-    const result = [];
-    const yTolerance = 1; // 设置允许的 Y 轴误差范围
-
-    seriesProcessedData.forEach((seriesItem) => {
-      if (seriesItem.seriesName == "_markLineCarrier_") return;
-
-      const allPoints = [...(seriesItem.normalData || []), ...(seriesItem.excludedData || [])];
-      allPoints.forEach((pointItem) => {
-        const pointX = getPointXIndex(pointItem);
-        const pointY = getPointYValue(pointItem);
-        if (pointX === undefined || pointY === undefined) return;
-        if (pointX == xIndex && Math.abs(pointY - yValue) <= yTolerance) {
-          result.push({
-            seriesName: seriesItem.seriesName,
-            item: pointItem
-          });
-        }
-      });
-    });
-
-    // 当前系列优先展示在最上方，便于和鼠标指向保持一致
-    return result.sort((a, b) => {
-      if (a.seriesName == currentSeriesName && b.seriesName != currentSeriesName) return -1;
-      if (a.seriesName != currentSeriesName && b.seriesName == currentSeriesName) return 1;
-      return 0;
-    });
-  };
-
   // 生成散点图里的单个点数据
   const createScatterPoint = (dataItem, seriesColor) => {
     let processedValue = dataItem.value;
@@ -608,61 +557,28 @@ const initChart = () => {
         };
 
         let html = '<div style="text-align:left;line-height:1.8;">';
-        const samePositionPoints = collectSamePositionPoints(item, param.seriesName);
-
-        if (samePositionPoints.length > 1) {
-          html += `<div style="margin-bottom:8px;font-weight:600;">重复点(${samePositionPoints.length})</div>`;
-          samePositionPoints.forEach((pointInfo) => {
-            const pointItem = pointInfo.item;
-            const qcStatus = getText(getQcStatusLabel(pointItem.qcStatus));
-            html += `<div style="margin-top:4px;padding-top:4px;border-top:1px solid #f0f0f0;">`;
-            html += `<div>系列: <strong>${getText(pointInfo.seriesName)}</strong></div>`;
-            html += `<div>检验仪器: <strong>${getText(pointItem.instrumentName)}</strong></div>`;
-            html += `<div>质控物: <strong>${getText(pointItem.qcName)}</strong></div>`;
-            html += `<div>质控物批号: <strong>${getText(pointItem.batchName)}</strong></div>`;
-            html += `<div>检验项目: <strong>${getText(pointItem.itemName)}</strong></div>`;
-            html += `<div>试剂: <strong>${getText(pointItem.reagentName)}</strong></div>`;
-            html += `<div>试剂批号: <strong>${getText(pointItem.reagentBatchNo)}</strong></div>`;
-            html += `<div>校准液: <strong>${getText(pointItem.calibratorName)}</strong></div>`;
-            html += `<div>校准液批号: <strong>${getText(pointItem.calibratorBatchNo)}</strong></div>`;
-            html += `<div>靶值: <strong>${getText(pointItem.targetValue)}</strong></div>`;
-            html += `<div>标准差: <strong>${getText(pointItem.stdDev)}</strong></div>`;
-            html += `<div>检验日期: <strong>${getText(pointItem.instrumentTime)}</strong></div>`;
-            html += `<div>批次: <strong>${getText(pointItem.batch)}</strong></div>`;
-            html += `<div>检验结果: <strong>${getText(pointItem.measuredValue)}</strong></div>`;
-            html += `<div>失控判定: <strong style="color: ${qcStatus == "失控" ? "#E53935" : qcStatus == "警告" ? "#FF9933" : qcStatus == "在控" ? "#6CB542" : "#000"};">${qcStatus}</strong></div>`;
-            html += `<div>违反规则: <strong>${getText(pointItem.ruleName || pointItem.ruleIds)}</strong></div>`;
-            html += `<div>原始结果: <strong>${getText(pointItem.originalInstrumentResult)}</strong></div>`;
-            html += `<div>检验方法: <strong>${getText(pointItem.testMethod)}</strong></div>`;
-            html += `<div>结果单位: <strong>${getText(pointItem.resultUnit)}</strong></div>`;
-            html += `<div>备注: <strong>${getText(pointItem.remark)}</strong></div>`;
-            html += `<div>操作者: <strong>${getText(pointItem.operator)}</strong></div>`;
-            html += `</div>`;
-          });
-        } else {
-          const qcStatus = getText(getQcStatusLabel(item.qcStatus));
-          html += `<div style="margin-bottom:8px;font-weight:600;">${getText(param.seriesName)}</div>`;
-          html += `<div>检验仪器: <strong>${getText(item.instrumentName)}</strong></div>`;
-          html += `<div>质控物: <strong>${getText(item.qcName)}</strong></div>`;
-          html += `<div>质控物批号: <strong>${getText(item.batchName)}</strong></div>`;
-          html += `<div>检验项目: <strong>${getText(item.itemName)}</strong></div>`;
-          html += `<div>试剂: <strong>${getText(item.reagentName)}</strong></div>`;
-          html += `<div>试剂批号: <strong>${getText(item.reagentBatchNo)}</strong></div>`;
-          html += `<div>校准液: <strong>${getText(item.calibratorName)}</strong></div>`;
-          html += `<div>校准液批号: <strong>${getText(item.calibratorBatchNo)}</strong></div>`;
-          html += `<div>靶值: <strong>${getText(item.targetValue)}</strong></div>`;
-          html += `<div>标准差: <strong>${getText(item.stdDev)}</strong></div>`;
-          html += `<div>检验日期: <strong>${getText(item.instrumentTime)}</strong></div>`;
-          html += `<div>批次: <strong>${getText(item.batch)}</strong></div>`;
-          html += `<div>检验结果: <strong>${getText(item.measuredValue)}</strong></div>`;
-          html += `<div>失控判定: <strong style="color: ${qcStatus == "失控" ? "#E53935" : qcStatus == "警告" ? "#FF9933" : qcStatus == "在控" ? "#6CB542" : "#000"};">${qcStatus}</strong></div>`;
-          html += `<div>违反规则: <strong>${getText(item.ruleName || item.ruleIds)}</strong></div>`;
-          html += `<div>原始结果: <strong>${getText(item.originalInstrumentResult)}</strong></div>`;
-          html += `<div>检验方法: <strong>${getText(item.testMethod)}</strong></div>`;
-          html += `<div>结果单位: <strong>${getText(item.resultUnit)}</strong></div>`;
-          html += `<div>备注: <strong>${getText(item.remark)}</strong></div>`;
-          html += `<div>操作者: <strong>${getText(item.operator)}</strong></div>`;
-        }
+        const qcStatus = getText(getQcStatusLabel(item.qcStatus));
+        html += `<div style="margin-bottom:8px;font-weight:600;">${getText(param.seriesName)}</div>`;
+        html += `<div>检验仪器: <strong>${getText(item.instrumentName)}</strong></div>`;
+        html += `<div>质控物: <strong>${getText(item.qcName)}</strong></div>`;
+        html += `<div>质控物批号: <strong>${getText(item.batchName)}</strong></div>`;
+        html += `<div>检验项目: <strong>${getText(item.itemName)}</strong></div>`;
+        html += `<div>试剂: <strong>${getText(item.reagentName)}</strong></div>`;
+        html += `<div>试剂批号: <strong>${getText(item.reagentBatchNo)}</strong></div>`;
+        html += `<div>校准液: <strong>${getText(item.calibratorName)}</strong></div>`;
+        html += `<div>校准液批号: <strong>${getText(item.calibratorBatchNo)}</strong></div>`;
+        html += `<div>靶值: <strong>${getText(item.targetValue)}</strong></div>`;
+        html += `<div>标准差: <strong>${getText(item.stdDev)}</strong></div>`;
+        html += `<div>检验日期: <strong>${getText(item.instrumentTime)}</strong></div>`;
+        html += `<div>批次: <strong>${getText(item.batch)}</strong></div>`;
+        html += `<div>检验结果: <strong>${getText(item.measuredValue)}</strong></div>`;
+        html += `<div>失控判定: <strong style="color: ${qcStatus == "失控" ? "#E53935" : qcStatus == "警告" ? "#FF9933" : qcStatus == "在控" ? "#6CB542" : "#000"};">${qcStatus}</strong></div>`;
+        html += `<div>违反规则: <strong>${getText(item.ruleName || item.ruleIds)}</strong></div>`;
+        html += `<div>原始结果: <strong>${getText(item.originalInstrumentResult)}</strong></div>`;
+        html += `<div>检验方法: <strong>${getText(item.testMethod)}</strong></div>`;
+        html += `<div>结果单位: <strong>${getText(item.resultUnit)}</strong></div>`;
+        html += `<div>备注: <strong>${getText(item.remark)}</strong></div>`;
+        html += `<div>操作者: <strong>${getText(item.operator)}</strong></div>`;
 
         html += "</div>";
         return html;
