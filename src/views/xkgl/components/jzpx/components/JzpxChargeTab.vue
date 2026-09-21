@@ -8,11 +8,9 @@ const props = defineProps({
 });
 const tableRef = ref();
 const chargeColumns = [
-  { prop: "bloodName", label: "血液名称", minWidth: 260 },
-  { prop: "bagCode", label: "血袋号", minWidth: 140 },
-  { prop: "productCode", label: "产品码", minWidth: 120 },
-  { prop: "bloodVolume", label: "血量", minWidth: 80 },
-  { prop: "unit", label: "单位", minWidth: 80 },
+  { prop: "chargeStatusName", label: "状态", minWidth: 160 },
+  { prop: "chargeItem", label: "计费项目", minWidth: 360 },
+  { prop: "quantity", label: "数量", minWidth: 100 },
   { prop: "price", label: "价格", minWidth: 120 },
   { prop: "chargeTime", label: "计费时间", minWidth: 180 }
 ];

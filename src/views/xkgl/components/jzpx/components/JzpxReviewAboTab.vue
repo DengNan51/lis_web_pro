@@ -138,6 +138,8 @@ const handleSampleUpdated = () => {
           <el-button v-if="!isReviewEditing" size="small" type="primary" @click="handleReviewEdit">编辑</el-button>
           <el-button v-else size="small" type="primary" @click="handleReviewCancel">取消</el-button>
           <el-button size="small" type="primary" :disabled="!isReviewEditing" @click="handleReviewSave">保存</el-button>
+          <el-button size="small" plain>计抗筛费</el-button>
+          <el-button size="small" plain>撤销计费</el-button>
         </div>
         <div class="toolbar-right">
           <span v-if="!props.applyDetail.barCode" class="sample-warning">当前患者输血申请单未关联样本,请先接收样本</span>
