@@ -10,6 +10,16 @@ export const getCrossMatchingApplyDetail = (data) => {
   return http.request("post", "/blood/crossMatching/applyDetail", { data });
 };
 
+// 查询样本接收弹窗信息。
+export const getCrossMatchingSampleRelInfo = (data) => {
+  return http.request("post", "/blood/crossMatching/sampleRelInfo", { data });
+};
+
+// 查询当前申请单样本信息。
+export const getCrossMatchingSampleInfo = (data) => {
+  return http.request("post", "/blood/crossMatching/sampleInfo", { data });
+};
+
 // 查询复检结果。
 export const getCrossMatchingRechckResultList = (data) => {
   return http.request("post", "/blood/crossMatching/rechckResult/list", { data });

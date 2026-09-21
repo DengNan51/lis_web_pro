@@ -1,20 +1,20 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import {
   getCrossMatchingRechckResultList,
-  refuseCrossMatchingSample,
-  relCrossMatchingSample,
   saveCrossMatchingRechckResult
 } from "@/api/server/xkgl/bloodCrossMatching";
 import { useDicts } from "@/hooks/useDicts";
+import JzpxSampleDialog from "./JzpxSampleDialog.vue";
 
 const props = defineProps({
   applyDetail: { type: Object, default: () => ({}) }
 });
 const emits = defineEmits(["sample-updated"]);
 const receiveCode = ref("");
+const sampleDialogRef = ref();
 const isReviewEditing = ref(false);
 const tableRef = ref();
 const reviewRows = ref([]);
@@ -39,6 +39,8 @@ const getListApi = async () => {
 const refreshTable = () => {
   isReviewEditing.value = false;
   originalReviewRows.value = [];
+  sampleDialogRef.value?.close?.();
+  receiveCode.value = "";
   if (!props.applyDetail.id) {
     reviewRows.value = [];
     return;
@@ -98,34 +100,34 @@ const handleReviewSave = async () => {
   await refreshTable();
 };
 
-// 接受当前申请单样本。
-const handleRelSample = async () => {
-  if (!receiveCode.value) {
+// 设置接收条码并打开样本接收弹窗，由弹窗组件查询样本信息。
+const handleRelSample = () => {
+  if (!props.applyDetail.id) return;
+  const barCode = receiveCode.value.trim();
+  if (!barCode) {
     ElMessage.warning("请输入条码号");
     return;
   }
-  await relCrossMatchingSample({ bloodApplyId: props.applyDetail.id, barCode: receiveCode.value });
-  ElMessage.success("样本接收成功");
+  sampleDialogRef.value?.open({ mode: "receive", bloodApplyId: props.applyDetail.id, barCode });
+};
+
+// 设置当前样本条码并打开样本信息弹窗，由弹窗组件查询样本信息。
+const handleSampleInfo = () => {
+  if (!props.applyDetail.id || !props.applyDetail.barCode) return;
+  sampleDialogRef.value?.open({ mode: "info", bloodApplyId: props.applyDetail.id, barCode: props.applyDetail.barCode });
+};
+
+// 接收成功后清空输入框并刷新父页面数据。
+const handleSampleReceived = () => {
+  receiveCode.value = "";
   emits("sample-updated");
 };
 
-// 拒收当前申请单样本。
-const handleRefuseSample = async () => {
-  if (!receiveCode.value) {
-    ElMessage.warning("请输入条码号");
-    return;
-  }
-  const confirmed = await ElMessageBox.confirm("确认拒收当前样本吗？", "拒收确认", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning"
-  }).catch(() => false);
-  if (confirmed == false) return;
-
-  await refuseCrossMatchingSample({ bloodApplyId: props.applyDetail.id, barCode: receiveCode.value });
-  ElMessage.success("样本拒收成功");
+// 拒收成功后刷新父页面数据。
+const handleSampleUpdated = () => {
   emits("sample-updated");
 };
+
 </script>
 
 <template>
@@ -141,7 +143,7 @@ const handleRefuseSample = async () => {
           <span v-if="!props.applyDetail.barCode" class="sample-warning">当前患者输血申请单未关联样本,请先接收样本</span>
           <el-input v-model="receiveCode" size="small" class="toolbar-input" placeholder="请输入/扫描条码号" clearable @keyup.enter="handleRelSample" />
           <el-button size="small" type="primary" :disabled="!props.applyDetail.id" @click="handleRelSample">样本接收</el-button>
-          <el-button size="small" class="reject-button" :disabled="!props.applyDetail.id" @click="handleRefuseSample">拒收</el-button>
+          <el-button size="small" :disabled="!props.applyDetail.id || !props.applyDetail.barCode" @click="handleSampleInfo">样本信息</el-button>
         </div>
       </div>
 
@@ -160,6 +162,12 @@ const handleRefuseSample = async () => {
         </ShowTable>
       </div>
     </section>
+
+    <JzpxSampleDialog
+      ref="sampleDialogRef"
+      @sample-received="handleSampleReceived"
+      @sample-updated="handleSampleUpdated"
+    />
   </div>
 </template>
 
@@ -216,12 +224,6 @@ const handleRefuseSample = async () => {
   min-height: 0;
   flex: 1;
   overflow: hidden;
-}
-
-.reject-button {
-  color: #d54941;
-  border-color: #d54941;
-  background: #fff;
 }
 
 .toolbar-actions :deep(.el-button),
