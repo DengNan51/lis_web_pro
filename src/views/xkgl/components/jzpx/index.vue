@@ -13,6 +13,8 @@ import listIcon from "./icons/list.svg";
 
 const activeTab = ref("abo");
 const cardView = ref("grid");
+const isSamplePanelCollapsed = ref(false);
+const isSamplePanelContentVisible = ref(true);
 const weekFilter = ref("近一周");
 const statusFilter = ref("");
 const keyword = ref("");
@@ -56,6 +58,25 @@ const tabList = [
 const sampleList = ref([]);
 const selectedSampleId = ref("");
 const applyDetail = ref({});
+
+// 切换左侧配血样本列表的展开和收起状态。
+const toggleSamplePanel = () => {
+  if (isSamplePanelCollapsed.value) {
+    isSamplePanelContentVisible.value = false;
+    isSamplePanelCollapsed.value = false;
+    return;
+  }
+
+  isSamplePanelContentVisible.value = false;
+  isSamplePanelCollapsed.value = !isSamplePanelCollapsed.value;
+};
+
+// 宽度动画结束后再显示面板内容，避免展开过程中内容被压缩成竖排。
+const handleSamplePanelTransitionEnd = (event) => {
+  if (event.target != event.currentTarget || event.propertyName != "width") return;
+
+  if (!isSamplePanelCollapsed.value) isSamplePanelContentVisible.value = true;
+};
 
 // 根据申请单 id 查询右侧患者信息卡详情。
 const loadApplyDetail = async (id) => {
@@ -205,13 +226,26 @@ const getSampleTableRowStyle = ({ row }) => {
 
 <template>
   <div class="jzpx-page">
-    <aside v-loading="loading" class="sample-panel">
+    <aside
+      v-loading="loading"
+      class="sample-panel"
+      :class="{ 'is-collapsed': isSamplePanelCollapsed }"
+      @transitionend="handleSamplePanelTransitionEnd"
+    >
       <div class="sample-header">
         <div class="sample-title-row">
-          <div class="sample-title">配血样本列表</div>
-          <img class="title-icon-image" :src="listIcon" alt="" />
+          <div v-if="isSamplePanelContentVisible" class="sample-title">配血样本列表</div>
+          <button
+            type="button"
+            class="title-icon-button"
+            :aria-label="isSamplePanelCollapsed ? '展开配血样本列表' : '收起配血样本列表'"
+            :aria-expanded="!isSamplePanelCollapsed"
+            @click="toggleSamplePanel"
+          >
+            <img class="title-icon-image" :src="listIcon" alt="" />
+          </button>
         </div>
-        <div class="view-switch">
+        <div v-if="isSamplePanelContentVisible" class="view-switch">
           <button class="view-button" :class="{ 'is-active': cardView == 'grid' }" @click="cardView = 'grid'">
             <span class="view-icon view-icon-grid" aria-hidden="true"></span>
           </button>
@@ -221,7 +255,7 @@ const getSampleTableRowStyle = ({ row }) => {
         </div>
       </div>
 
-      <div class="sample-filter-bar">
+      <div v-show="isSamplePanelContentVisible" class="sample-filter-bar">
         <el-select v-model="weekFilter" class="filter-select" popper-class="jzpx-week-filter-popper" @change="handleWeekFilterChange">
           <el-option label="近一周" value="近一周" />
           <el-option label="近一月" value="近一月" />
@@ -245,7 +279,7 @@ const getSampleTableRowStyle = ({ row }) => {
         />
       </div>
 
-      <div class="sample-search-bar">
+      <div v-show="isSamplePanelContentVisible" class="sample-search-bar">
         <el-select v-model="statusFilter" class="filter-select" :empty-values="[null, undefined]">
           <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
@@ -259,7 +293,7 @@ const getSampleTableRowStyle = ({ row }) => {
         />
       </div>
 
-      <div v-if="cardView == 'grid'" class="sample-list">
+      <div v-if="cardView == 'grid'" v-show="isSamplePanelContentVisible" class="sample-list">
         <el-empty v-if="visibleSampleList.length == 0" description="暂无数据" />
         <template v-else>
           <div
@@ -310,7 +344,7 @@ const getSampleTableRowStyle = ({ row }) => {
         </template>
       </div>
 
-      <div v-else class="sample-list sample-table-wrap">
+      <div v-else v-show="isSamplePanelContentVisible" class="sample-list sample-table-wrap">
         <ShowTable
           class="sample-table"
           :columns="sampleTableColumns"
@@ -392,6 +426,26 @@ const getSampleTableRowStyle = ({ row }) => {
   padding: 12px;
   border-right: 1px solid #e7e7e7;
   background: #fff;
+  overflow: hidden;
+  transition:
+    width 0.2s ease,
+    min-width 0.2s ease,
+    padding 0.2s ease;
+}
+
+.sample-panel.is-collapsed {
+  width: 40px;
+  min-width: 40px;
+  gap: 0;
+  padding: 12px 6px;
+}
+
+.sample-panel.is-collapsed .sample-header {
+  justify-content: center;
+}
+
+.sample-panel.is-collapsed > :not(.sample-header) {
+  display: none;
 }
 
 .sample-header,
@@ -426,6 +480,23 @@ const getSampleTableRowStyle = ({ row }) => {
   width: 16px;
   height: 16px;
   object-fit: contain;
+}
+
+.title-icon-button {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.title-icon-button:hover {
+  border-radius: 4px;
+  background: #f1f5fe;
 }
 
 .view-switch {
