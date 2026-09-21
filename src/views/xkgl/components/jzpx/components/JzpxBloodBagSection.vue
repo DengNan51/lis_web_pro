@@ -65,18 +65,18 @@ const getResultName = (value) => resultOptions.value.find((item) => item.value =
 
 // 血袋列表列配置，编辑态通过列 prop 对应插槽渲染控件。
 const bloodBagColumns = [
-  { prop: "auditStatusName", label: "审核状态", minWidth: 110, fixed: "left" },
+  { prop: "auditStatusName", label: "审核状态", minWidth: 80, fixed: "left" },
   { prop: "outStatusName", label: "出库状态", minWidth: 170, fixed: "left" },
-  { prop: "bagCode", label: "血袋号", minWidth: 160 },
-  { prop: "aboBloodTypeName", label: "ABO", minWidth: 92, align: "center" },
-  { prop: "rhdBloodTypeName", label: "RhD", minWidth: 92, align: "center" },
+  { prop: "bagCode", label: "血袋号", minWidth: 120 },
+  { prop: "aboBloodTypeName", label: "ABO", minWidth: 60, align: "center" },
+  { prop: "rhdBloodTypeName", label: "RhD", minWidth: 60, align: "center" },
   { prop: "bloodProductName", label: "血液品种", minWidth: 180 },
-  { prop: "bloodVolume", label: "血量", minWidth: 92, align: "center" },
-  { prop: "price", label: "价格", minWidth: 96, align: "center" },
+  { prop: "bloodVolume", label: "血量", minWidth: 60, align: "center" },
+  { prop: "price", label: "价格", minWidth: 60, align: "center" },
   { prop: "crossMethod", label: "交叉方法", minWidth: 180 },
-  { prop: "majorSideResult", label: "主侧结果", minWidth: 170 },
-  { prop: "minorSideResult", label: "次侧结果", minWidth: 170 },
-  { prop: "crossResult", label: "配血结果", minWidth: 150 },
+  { prop: "majorSideResult", label: "主侧结果", minWidth: 120 },
+  { prop: "minorSideResult", label: "次侧结果", minWidth: 120 },
+  { prop: "crossResult", label: "配血结果", minWidth: 120 },
   { prop: "remark", label: "备注", minWidth: 160 },
   { prop: "crossMatchOperatorName", label: "配血人", minWidth: 100 },
   { prop: "crossMatchTime", label: "配血时间", minWidth: 170 },
@@ -555,10 +555,12 @@ const handleMoreCommand = (command) => {
       <ShowTable
         ref="bloodBagTableRef"
         :data="bloodBagRows"
-        :columns="bloodBagColumns"
+        :columns="bloodBagColumns"`
         :pagination-is-show="false"
         :is-show-selection="true"
         :selection-width="40"
+        :index-type="true"
+        :index-fixed="true"
         row-key="id"
         :reserve-selection="true"
         :is-loading="false"

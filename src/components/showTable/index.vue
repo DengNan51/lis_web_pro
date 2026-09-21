@@ -59,7 +59,7 @@ const columns = [
         <!-- 多选 -->
         <el-table-column v-if="props.isShowSelection" fixed type="selection" :width="props.selectionWidth" :selectable="props.selectable" :reserve-selection="props.reserveSelection" />
         <!-- 序号 -->
-        <el-table-column v-if="props.indexType" type="index" label="序号" width="55" align="center">
+        <el-table-column v-if="props.indexType" type="index" label="序号" width="55" align="center" :fixed="props.indexFixed ? 'left' : false">
           <template #default="{ $index }">
             {{ (currentPage - 1) * pageSize + $index + 1 }}
           </template>
@@ -112,6 +112,7 @@ const props = defineProps({
   keyboardArrowSelect: { type: Boolean, default: false }, //是否支持上下方向键切换当前选中行
   isShowOperate: { type: Boolean, default: false }, //是否展示table操作列
   indexType: { type: Boolean, default: true }, //是否展示序号
+  indexFixed: { type: Boolean, default: false }, //序号是否固定在左侧
   pageOrgin: { type: String, default: "" }, //来自哪个页面
   spanMethod: { type: Function, default: null }, //合并行或列的方法
   headerCellStyle: { type: Function, default: null }, //表头单元格样式
