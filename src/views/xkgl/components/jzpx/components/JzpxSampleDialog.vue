@@ -28,11 +28,7 @@ const sampleStatusName = computed(() => {
 
 // 查询当前弹窗对应的样本信息。
 const loadSampleInfo = async () => {
-  if (!visible.value) {
-    sampleInfo.value = {};
-    return;
-  }
-  if (!bloodApplyId.value || !barCode.value || queryLoading.value) return;
+  if (!bloodApplyId.value || !barCode.value || queryLoading.value) return false;
 
   queryLoading.value = true;
   try {
@@ -40,12 +36,12 @@ const loadSampleInfo = async () => {
     const res = await queryApi({ bloodApplyId: bloodApplyId.value, barCode: barCode.value });
     if (!res.data) {
       ElMessage.warning(mode.value == "receive" ? "未查询到条码对应的样本" : "暂无样本信息");
-      closeDialog();
-      return;
+      return false;
     }
     sampleInfo.value = res.data;
+    return true;
   } catch {
-    closeDialog();
+    return false;
   } finally {
     queryLoading.value = false;
   }
@@ -57,13 +53,14 @@ const closeDialog = () => {
 };
 
 // 打开样本弹窗并查询对应条码信息。
-const open = (options) => {
+const open = async (options) => {
   mode.value = options.mode;
   bloodApplyId.value = options.bloodApplyId;
   barCode.value = options.barCode;
   sampleInfo.value = {};
-  visible.value = true;
-  loadSampleInfo();
+  visible.value = false;
+  const loaded = await loadSampleInfo();
+  if (loaded) visible.value = true;
 };
 
 defineExpose({ open, close: closeDialog });
@@ -78,7 +75,6 @@ const handleConfirmReceive = async () => {
     ElMessage.success("样本接收成功");
     emits("sample-received");
   } catch {
-    closeDialog();
   } finally {
     actionLoading.value = false;
   }
