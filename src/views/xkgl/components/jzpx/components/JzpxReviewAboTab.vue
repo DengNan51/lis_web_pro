@@ -113,7 +113,7 @@ const handleRelSample = () => {
 
 // 设置当前样本条码并打开样本信息弹窗，由弹窗组件查询样本信息。
 const handleSampleInfo = () => {
-  if (!props.applyDetail.id || !props.applyDetail.barCode) return;
+  if (!props.applyDetail.id || !props.applyDetail.barCode || props.applyDetail.relSampleStatus == "0") return;
   sampleDialogRef.value?.open({ mode: "info", bloodApplyId: props.applyDetail.id, barCode: props.applyDetail.barCode });
 };
 
@@ -145,7 +145,7 @@ const handleSampleUpdated = () => {
           <span v-if="!props.applyDetail.barCode" class="sample-warning">当前患者输血申请单未关联样本,请先接收样本</span>
           <el-input v-model="receiveCode" size="small" class="toolbar-input" placeholder="请输入/扫描条码号" clearable @keyup.enter="handleRelSample" />
           <el-button size="small" type="primary" :disabled="!props.applyDetail.id" @click="handleRelSample">样本接收</el-button>
-          <el-button size="small" type="primary" plain :disabled="!props.applyDetail.id || !props.applyDetail.barCode" @click="handleSampleInfo">样本信息</el-button>
+          <el-button size="small" type="primary" plain :disabled="!props.applyDetail.id || !props.applyDetail.barCode || props.applyDetail.relSampleStatus == '0'" @click="handleSampleInfo">样本信息</el-button>
         </div>
       </div>
 
