@@ -339,7 +339,13 @@ const handleOpenIssueDialog = () => {
 
 // 打开库存列表弹窗。
 const handleOpenStockDialog = () => {
-  stockDialogRef.value?.open?.();
+  stockDialogRef.value?.open?.({
+    bloodApplyId: props.applyDetail.id,
+    bloodProductId: props.applyDetail.bloodProductId,
+    bloodProductName: props.applyDetail.bloodProductName,
+    aboBloodType: props.applyDetail.aboBloodType,
+    rhdBloodType: props.applyDetail.rhdBloodType
+  });
 };
 
 // 库存血袋引入成功后刷新当前申请单的交叉配血记录。
@@ -629,9 +635,6 @@ const handleMoreCommand = (command) => {
 
     <JzpxStockDialog
       ref="stockDialogRef"
-      :blood-apply-id="props.applyDetail.id"
-      :blood-product-id="props.applyDetail.bloodProductId"
-      :blood-product-name="props.applyDetail.bloodProductName"
       @imported="handleStockImported"
     />
   </section>

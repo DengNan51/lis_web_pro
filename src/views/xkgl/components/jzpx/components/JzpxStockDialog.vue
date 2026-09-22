@@ -79,15 +79,12 @@ import { useDicts } from "@/hooks/useDicts";
 import { addCrossMatchingBloodBags, getCrossMatchingInventoryList } from "@/api/server/xkgl/bloodCrossMatching";
 import { getBloodProductPage } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 
-const props = defineProps({
-  bloodApplyId: { type: [String, Number], default: "" },
-  bloodProductId: { type: [String, Number], default: "" },
-  bloodProductName: { type: String, default: "" }
-});
 const emits = defineEmits(["imported"]);
 const visible = ref(false);
 const keyword = ref("");
+const bloodApplyId = ref("");
 const bloodProductId = ref("");
+const bloodProductName = ref("");
 const aboBloodType = ref("");
 const rhdBloodType = ref("");
 const rhPhenotype = ref("");
@@ -97,8 +94,8 @@ const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_rh_phenot
 
 // 为默认血液品种提供下拉选项，确保回显详情接口返回的品种名称。
 const bloodProductDefaults = computed(() => {
-  if (!props.bloodProductId) return [];
-  return [{ id: props.bloodProductId, bloodProduct: props.bloodProductName }];
+  if (!bloodProductId.value) return [];
+  return [{ id: bloodProductId.value, bloodProduct: bloodProductName.value }];
 });
 
 const stockColumns = [
@@ -149,10 +146,10 @@ const handleSelectionChange = (rows) => {
 // 提交选中血袋号，将库存血袋引入当前交叉配血申请单。
 const handleImport = async () => {
   if (!selectedRows.value.length) return ElMessage.warning("请选择要引入的血袋");
-  if (!props.bloodApplyId) return ElMessage.warning("当前未选择输血申请单");
+  if (!bloodApplyId.value) return ElMessage.warning("当前未选择输血申请单");
 
   await addCrossMatchingBloodBags({
-    bloodApplyId: props.bloodApplyId,
+    bloodApplyId: bloodApplyId.value,
     bagCodes: selectedRows.value.map((row) => row.bagCode)
   });
 
@@ -161,12 +158,14 @@ const handleImport = async () => {
   visible.value = false;
 };
 
-// 打开库存弹窗并恢复默认筛选条件。
-const open = () => {
+// 打开库存弹窗并根据当前患者信息初始化筛选条件。
+const open = (options) => {
   keyword.value = "";
-  bloodProductId.value = props.bloodProductId;
-  aboBloodType.value = "";
-  rhdBloodType.value = "";
+  bloodApplyId.value = options.bloodApplyId;
+  bloodProductId.value = options.bloodProductId;
+  bloodProductName.value = options.bloodProductName;
+  aboBloodType.value = options.aboBloodType;
+  rhdBloodType.value = options.rhdBloodType;
   rhPhenotype.value = "";
   selectedRows.value = [];
   visible.value = true;
