@@ -280,7 +280,12 @@ const getSampleTableRowStyle = ({ row }) => {
       </div>
 
       <div v-show="isSamplePanelContentVisible" class="sample-search-bar">
-        <el-select v-model="statusFilter" class="filter-select" :empty-values="[null, undefined]">
+        <el-select
+          v-model="statusFilter"
+          class="filter-select"
+          popper-class="jzpx-status-filter-popper"
+          :empty-values="[null, undefined]"
+        >
           <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
         <el-input
@@ -1040,6 +1045,11 @@ const getSampleTableRowStyle = ({ row }) => {
 
 .sample-panel :deep(.jzpx-week-filter-popper .el-select-dropdown__item) {
   font-size: 13px;
+}
+
+// 状态筛选下拉最大高度。
+:global(.jzpx-status-filter-popper .el-select-dropdown__wrap) {
+  max-height: 350px;
 }
 
 .detail-tabs :deep(.el-tabs__header) {
