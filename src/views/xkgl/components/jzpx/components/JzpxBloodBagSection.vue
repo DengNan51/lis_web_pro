@@ -67,7 +67,7 @@ const getResultName = (value) => resultOptions.value.find((item) => item.value =
 const bloodBagColumns = [
   { prop: "auditStatusName", label: "审核状态", minWidth: 80, fixed: "left" },
   { prop: "outStatusName", label: "出库状态", minWidth: 170, fixed: "left" },
-  { prop: "bagCode", label: "血袋号", minWidth: 120 },
+  { prop: "bagCode", label: "血袋号", minWidth: 60 },
   { prop: "aboBloodTypeName", label: "ABO", minWidth: 60, align: "center" },
   { prop: "rhdBloodTypeName", label: "RhD", minWidth: 60, align: "center" },
   { prop: "bloodProductName", label: "血液品种", minWidth: 180 },
@@ -77,7 +77,7 @@ const bloodBagColumns = [
   { prop: "majorSideResult", label: "主侧结果", minWidth: 120 },
   { prop: "minorSideResult", label: "次侧结果", minWidth: 120 },
   { prop: "crossResult", label: "配血结果", minWidth: 120 },
-  { prop: "remark", label: "备注", minWidth: 160 },
+  { prop: "remark", label: "备注", minWidth: 280 },
   { prop: "crossMatchOperatorName", label: "配血人", minWidth: 100 },
   { prop: "crossMatchTime", label: "配血时间", minWidth: 170 },
   { prop: "auditOperatorName", label: "审核人", minWidth: 100 },
