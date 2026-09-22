@@ -1,20 +1,29 @@
 <script setup>
 import { onMounted, ref, watch } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
+import { useDicts } from "@/hooks/useDicts";
 import { getCrossMatchingIssueRecordList } from "@/api/server/xkgl/bloodCrossMatching";
 
 const props = defineProps({
   applyDetail: { type: Object, default: () => ({}) }
 });
 const tableRef = ref();
+const { dicts } = useDicts(["blood_product_unit", "blood_cross_match_method"]);
+
+// 根据字典编码获取展示名称。
+const getDictName = (dict, value) => dict.find((item) => item.value == value)?.name;
+
+// 转换发血记录的单位名称。
+const getUnitName = (row) => getDictName(dicts.value.blood_product_unit, row.unit);
+
 const issueColumns = [
   { prop: "bagCode", label: "血袋号", minWidth: 130 },
   { prop: "bloodProductName", label: "血液品种", minWidth: 180 },
   { prop: "aboBloodTypeName", label: "ABO", minWidth: 70, align: "center" },
   { prop: "rhdBloodTypeName", label: "RhD", minWidth: 70, align: "center" },
   { prop: "bloodVolume", label: "血量", minWidth: 70 },
-  { prop: "unit", label: "单位", minWidth: 60 },
-  { prop: "crossMethodName", label: "交叉方法", minWidth: 230 },
+  { prop: "unit", label: "单位", minWidth: 60, format: getUnitName },
+  { prop: "crossMethod", label: "交叉方法", minWidth: 230 },
   { prop: "majorSideResultName", label: "主侧结果", minWidth: 120 },
   { prop: "minorSideResultName", label: "次侧结果", minWidth: 120 },
   { prop: "crossResultName", label: "配血结果", minWidth: 120 },
