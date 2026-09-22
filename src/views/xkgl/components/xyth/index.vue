@@ -249,6 +249,13 @@ const handleVoid = async () => {
     return;
   }
   if (row.returnStatus == 0) {
+    // 待审批记录撤销前需二次确认。
+    const confirmed = await ElMessageBox.confirm("作废后血袋将回库,请确认是否作废?", "提示", {
+      type: "warning",
+      confirmButtonText: "确定",
+      cancelButtonText: "取消"
+    }).catch(() => false);
+    if (!confirmed) return;
     await cancelBloodReturnOut({ ids: [row.id] });
     ElMessage.success("撤销成功");
   } else if (row.returnStatus == 2) {
