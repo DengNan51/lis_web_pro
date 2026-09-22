@@ -1,8 +1,10 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import {
+  antiScreenCharge,
+  antiScreenChargeRevoke,
   getCrossMatchingRechckResultList,
   saveCrossMatchingRechckResult
 } from "@/api/server/xkgl/bloodCrossMatching";
@@ -82,6 +84,34 @@ const getResultOptions = (row) => {
   return Array.isArray(row.resultPhrase) ? row.resultPhrase : [];
 };
 
+// 获取抗筛复检行，计费状态只由该行的 isCharged 决定。
+const antiScreenRow = computed(() => reviewRows.value.find((row) => row.itemName == "红细胞抗体筛查" || row.itemCode == "6692"));
+const isAntiScreenCharged = computed(() => antiScreenRow.value?.isCharged == 1);
+const isAntiScreenUncharged = computed(() => antiScreenRow.value?.isCharged == 0);
+
+// 计抗筛费成功后重新查询复检结果，使用接口返回的 isCharged 更新按钮状态。
+const handleAntiScreenCharge = async () => {
+  if (isReviewEditing.value || !isAntiScreenUncharged.value) return;
+  await antiScreenCharge({ bloodApplyId: props.applyDetail.id });
+  await refreshTable();
+  ElMessage.success("计抗筛费成功");
+};
+
+// 撤销计费需要确认，成功后重新查询复检结果状态。
+const handleAntiScreenChargeRevoke = async () => {
+  if (isReviewEditing.value || !isAntiScreenCharged.value) return;
+  const confirmed = await ElMessageBox.confirm("确认撤销抗筛计费吗？", "撤销计费确认", {
+    confirmButtonText: "确认",
+    cancelButtonText: "取消",
+    type: "warning"
+  }).catch(() => false);
+  if (confirmed == false || isReviewEditing.value || !isAntiScreenCharged.value) return;
+
+  await antiScreenChargeRevoke({ bloodApplyId: props.applyDetail.id });
+  await refreshTable();
+  ElMessage.success("撤销计费成功");
+};
+
 // 保存后退出编辑状态。
 const handleReviewSave = async () => {
   await saveCrossMatchingRechckResult(
@@ -138,8 +168,8 @@ const handleSampleUpdated = () => {
           <el-button v-if="!isReviewEditing" size="small" type="primary" @click="handleReviewEdit">编辑</el-button>
           <el-button v-else size="small" type="primary" @click="handleReviewCancel">取消</el-button>
           <el-button size="small" type="primary" :disabled="!isReviewEditing" @click="handleReviewSave">保存</el-button>
-          <el-button size="small" type="primary" plain>计抗筛费</el-button>
-          <el-button size="small" type="danger" plain>撤销计费</el-button>
+          <el-button size="small" type="primary" plain :disabled="isReviewEditing || !isAntiScreenUncharged" @click="handleAntiScreenCharge">计抗筛费</el-button>
+          <el-button size="small" type="danger" plain :disabled="isReviewEditing || !isAntiScreenCharged" @click="handleAntiScreenChargeRevoke">撤销计费</el-button>
         </div>
         <div class="toolbar-right">
           <span v-if="!props.applyDetail.barCode" class="sample-warning">当前患者输血申请单未关联样本,请先接收样本</span>

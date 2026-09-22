@@ -30,6 +30,16 @@ export const saveCrossMatchingRechckResult = (data) => {
   return http.request("post", "/blood/crossMatching/rechckResult/saveOrUpdate", { data });
 };
 
+// 计抗筛费。
+export const antiScreenCharge = (data) => {
+  return http.request("post", "/blood/crossMatching/antiScreenCharge", { data });
+};
+
+// 撤销抗筛计费。
+export const antiScreenChargeRevoke = (data) => {
+  return http.request("post", "/blood/crossMatching/antiScreenChargeRevoke", { data });
+};
+
 // 接受样本。
 export const relCrossMatchingSample = (data) => {
   return http.request("post", "/blood/crossMatching/relSample", { data });

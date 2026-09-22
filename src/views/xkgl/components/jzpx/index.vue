@@ -534,6 +534,7 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .view-icon {
+  display: inline-block;
   width: 16px;
   height: 16px;
   background: #9aa2b1;
