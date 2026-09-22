@@ -353,16 +353,20 @@ const getMismatchItems = () => {
 // 判断 抗红细胞抗体 是否为阳性。
 const needPositiveConfirm = () => getOptionLabel(antibodyOptions.value, reviewForm.value.antiRbcAntibody) == "阳性";
 
-// 保存复检结果，立即处理时通知上层切换到血液退回页面。
+// 保存复检结果后刷新待复检列表，立即处理时通知上层切换到血液退回页面。
 const saveReview = async (immediate = false) => {
   await saveBloodRecheck(pendingReviewData.value);
   reviewConfirmVisible.value = false;
   contentConfirmVisible.value = false;
-  visible.value = false;
   editing.value = false;
+  await reviewTableRef.value?.getList?.({}, true);
+  selectFirstRow();
   ElMessage.success("血型复检保存成功");
   emit("saved");
-  if (immediate) emit("go-return");
+  if (immediate) {
+    visible.value = false;
+    emit("go-return");
+  }
 };
 
 // 校验复检表单并根据复检结果决定是否需要二次确认。
