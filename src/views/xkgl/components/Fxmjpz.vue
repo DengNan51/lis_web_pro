@@ -11,7 +11,7 @@
     </div>
 
     <div class="min-h-0 flex-1 px-[16px]">
-      <el-table :data="tableList" height="100%" border highlight-current-row @current-change="handleCurrentChange" @row-click="handleRowClick">
+      <el-table ref="tableRef" :data="tableList" height="100%" border highlight-current-row @current-change="handleCurrentChange" @row-click="handleRowClick">
         <el-table-column type="index" label="序号" width="90" align="center" />
         <el-table-column label="项目编码" min-width="180">
           <template #default="{ row }">
@@ -64,7 +64,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
   deleteRecheckItem,
@@ -76,6 +76,7 @@ import {
 } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 
 const currentRow = ref(null);
+const tableRef = ref(null);
 const projectOptions = ref([]);
 const tableList = ref([]);
 const total = ref(0);
@@ -102,6 +103,7 @@ const searchProjects = (keyword = "") => {
   }, 300);
 };
 const loadTable = async () => {
+  const selectedRow = currentRow.value;
   const res = await getRecheckItemPage({ pageNum: 1, pageSize: 20 });
   tableList.value = (res.data?.records || []).map((item) => ({
     ...item,
@@ -112,6 +114,12 @@ const loadTable = async () => {
     editing: false
   }));
   total.value = res.data?.total || 0;
+  if (selectedRow) {
+    // 刷新后用新列表中的行恢复选中，避免编辑按钮仍引用旧行。
+    const row = tableList.value.find((item) => selectedRow.id ? item.id == selectedRow.id : item.itemId == selectedRow.itemId);
+    await nextTick();
+    tableRef.value.setCurrentRow(row || null);
+  }
 };
 const addRow = () => {
   const row = { id: null, itemId: "", projectCode: "", projectName: "", shortName: "", enabled: true, editing: true };
