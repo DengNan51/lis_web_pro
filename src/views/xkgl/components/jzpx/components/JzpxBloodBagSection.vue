@@ -51,11 +51,11 @@ const helpPopupColumns = ref([
 ]);
 const helpPopupRows = ref([
   { bloodType: "O−", crossSame: "O−", crossCompatible: "O−", nonCrossSame: "O", nonCrossCompatible: "任何" },
-  { bloodType: "O−", crossSame: "O+", crossCompatible: "O+,O−", nonCrossSame: "O", nonCrossCompatible: "任何" },
-  { bloodType: "0+", crossSame: "A−", crossCompatible: "A−,O−", nonCrossSame: "A", nonCrossCompatible: "A, AB" },
-  { bloodType: "A−", crossSame: "A+", crossCompatible: "A+,A−,O+,O−", nonCrossSame: "A", nonCrossCompatible: "A, AB" },
-  { bloodType: "A+", crossSame: "B−", crossCompatible: "B−,O−", nonCrossSame: "B", nonCrossCompatible: "B, AB" },
-  { bloodType: "B−", crossSame: "B+", crossCompatible: "B+,B−,O+,O−", nonCrossSame: "B", nonCrossCompatible: "B, AB" },
+  { bloodType: "O+", crossSame: "O+", crossCompatible: "O+,O−", nonCrossSame: "O", nonCrossCompatible: "任何" },
+  { bloodType: "A−", crossSame: "A−", crossCompatible: "A−,O−", nonCrossSame: "A", nonCrossCompatible: "A, AB" },
+  { bloodType: "A+", crossSame: "A+", crossCompatible: "A+,A−,O+,O−", nonCrossSame: "A", nonCrossCompatible: "A, AB" },
+  { bloodType: "B−", crossSame: "B−", crossCompatible: "B−,O−", nonCrossSame: "B", nonCrossCompatible: "B, AB" },
+  { bloodType: "B+", crossSame: "B+", crossCompatible: "B+,B−,O+,O−", nonCrossSame: "B", nonCrossCompatible: "B, AB" },
   { bloodType: "AB−", crossSame: "AB−", crossCompatible: "AB−, A−, B−,O−", nonCrossSame: "AB", nonCrossCompatible: "仅AB" },
   { bloodType: "AB+", crossSame: "AB+", crossCompatible: "全部8种", nonCrossSame: "AB", nonCrossCompatible: "仅AB" }
 ]);
