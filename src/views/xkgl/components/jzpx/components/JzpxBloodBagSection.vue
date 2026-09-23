@@ -287,7 +287,7 @@ const handleConfirmMatch = async () => {
 
   const confirmList = res.data.confirmList.join("、");
   const confirmed = await ElMessageBox.confirm(
-    `以下血袋仅符合相容性原则：${confirmList}，是否强制确认配血？`,
+    confirmList,
     "确认配血",
     { confirmButtonText: "确认", cancelButtonText: "取消", type: "warning" }
   ).catch(() => false);
