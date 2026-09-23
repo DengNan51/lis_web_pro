@@ -102,7 +102,7 @@ const stockColumns = [
   { prop: "bagCode", label: "血袋号", minWidth: 150 },
   { prop: "componentCode", label: "产品码", minWidth: 120 },
   { prop: "bloodName", label: "血液名称", minWidth: 260, showOverflowTooltip: false },
-  { prop: "rhPhenotype", label: "Rh表型", minWidth: 100 },
+  { prop: "rhPhenotypeName", label: "Rh表型", minWidth: 100 },
   { prop: "aboBloodTypeName", label: "ABO", minWidth: 80 },
   { prop: "rhdBloodTypeName", label: "RhD", minWidth: 80 },
   { prop: "price", label: "价格", minWidth: 90 },
@@ -110,9 +110,22 @@ const stockColumns = [
   { prop: "bloodUnitName", label: "单位", minWidth: 80 },
   { prop: "expiryTime", label: "失效时间", minWidth: 160 },
   { prop: "preparationTime", label: "制备时间", minWidth: 160 },
-  { prop: "bagTemperature", label: "血袋温度", minWidth: 100 },
+  {
+    prop: "bagTemperature",
+    label: "血袋温度",
+    minWidth: 100,
+    format: (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "")
+  },
   { prop: "bloodSourceName", label: "血液来源", minWidth: 130 },
-  { prop: "aboRecheck", label: "ABO血型复检", minWidth: 130 }
+  { prop: "aboRecheckName", label: "ABO血型复检", minWidth: 130 },
+  { prop: "rhdRecheckName", label: "RhD血型复检", minWidth: 130 },
+  { prop: "antiRbcAntibodyName", label: "抗红细胞抗体", minWidth: 140 },
+  { prop: "recheckOperatorName", label: "复检人", minWidth: 100 },
+  { prop: "recheckTime", label: "复检时间", minWidth: 160 },
+  { prop: "inboundNo", label: "入库单号", minWidth: 130 },
+  { prop: "inboundOperatorName", label: "入库人", minWidth: 100 },
+  { prop: "inboundTime", label: "入库时间", minWidth: 160 },
+  { prop: "remark", label: "备注", minWidth: 120 }
 ];
 
 // 按接口字段查询库存，血袋号和产品码仅对接口返回结果做本地检索。
