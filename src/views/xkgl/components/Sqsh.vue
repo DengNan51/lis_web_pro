@@ -101,8 +101,8 @@
           <template #applyType="{ row }">
             <span :style="{ color: row.applyType === '紧急' ? '#F56C6C' : '' }">{{ row.applyType }}</span>
           </template>
-          <template #rhTypeName="{ row }">
-            <span :style="{ color: row.rhTypeName === '阴性' ? '#F56C6C' : '' }">{{ row.rhTypeName }}</span>
+          <template #rhDName="{ row }">
+            <span :style="{ color: row.rhDName == '阴性' ? '#F56C6C' : '' }">{{ row.rhDName }}</span>
           </template>
         </ShowTable>
       </div>
@@ -566,10 +566,10 @@ const mainColumns = [
   { prop: 'age', label: '年龄', width: 64, align: 'center' },
   { prop: 'applyType', label: '申请类型', width: 90, align: 'center' },
   { prop: 'bloodName', label: '血液名称', minWidth: 357 },
-  { prop: 'aboTypeName', label: 'ABO血型', width: 69, align: 'center' },
-  { prop: 'rhTypeName', label: 'RhD血型', width: 83, align: 'center' },
+  { prop: 'aboName', label: 'ABO血型', width: 69, align: 'center' },
+  { prop: 'rhDName', label: 'RhD血型', width: 83, align: 'center' },
   { prop: 'antibodyScreenFlagName', label: '抗筛', width: 115, align: 'center' },
-  { prop: 'largeAmount', label: '是否大量用血', width: 163, align: 'center' },
+  { prop: 'massiveTransfusionFlagName', label: '是否大量用血', width: 163, align: 'center' },
   { prop: 'plannedTransfusionTime', label: '拟用血时间', width: 108 },
   { prop: 'applyUser', label: '申请医生', width: 132 },
   { prop: 'applyDept', label: '申请科室', width: 143 },
@@ -660,7 +660,6 @@ const getList = async () => {
         age: item.age,
         applyType: item.applyType,
         bloodName: formatBloodName(item),
-        largeAmount: item.isLargeAmountName,
         applyUser: item.applyDoctorName,
         applyDept: item.applyDeptName,
         inhospitalNo: item.inpatientNo,
