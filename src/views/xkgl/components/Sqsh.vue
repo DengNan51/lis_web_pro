@@ -133,7 +133,7 @@
       <div class="tab-table-wrap" v-loading="tabLoading">
         <div class="tab-table-inner">
           <ShowTable
-            :columns="tabColumns"
+            :columns="activeTab == 'history' ? historyColumns : tabColumns"
             :data="tabTableData"
             :pagination-is-show="false"
             :index-type="false"
@@ -595,6 +595,18 @@ const tabColumns = [
   { prop: 'auditTime', label: '审核时间', minWidth: 130 }
 ]
 
+// 历史申请明细直接使用 history 接口字段。
+const historyColumns = [
+  { prop: 'applyTime', label: '申请时间', minWidth: 130 },
+  { prop: 'bloodProduct', label: '血液品种', minWidth: 160 },
+  { prop: 'aboType', label: '申请ABO', minWidth: 90, align: 'center' },
+  { prop: 'rhType', label: '申请Rh', minWidth: 90, align: 'center' },
+  { prop: 'applyAmount', label: '申请量', minWidth: 90, align: 'center' },
+  { prop: 'unit', label: '单位', minWidth: 80, align: 'center' },
+  { prop: 'applyNo', label: '申请单号', minWidth: 140 },
+  { prop: 'auditTime', label: '审核时间', minWidth: 130 }
+]
+
 // 状态映射（接口 auditStatus -> 前端 tag 类型）
 const statusMap = {
   0: { text: '未审核', tag: 'warning' },
@@ -721,41 +733,10 @@ const getTabData = async () => {
         auditTime: detail.auditTime
       }))
     } else if (activeTab.value === 'history') {
-      // 汇总当前表格中所有"已审核"状态的申请明细
-      const history = tableData.value.filter(r => String(r.auditStatus) === '1' || r.statusText === '已审核')
-      const rows = []
-      history.forEach(r => {
-        const dl = r.detailList || []
-        if (dl.length > 0) {
-          dl.forEach(d => {
-            const parsed = parseBloodProductName(d.bloodProductName)
-            rows.push({
-              applyTime: r.applyTime,
-              bloodKind: parsed.name,
-              applyABO: d.aboType,
-              applyRh: d.rhType,
-              applyCount: d.applyAmount || parsed.amount,
-              unit: d.unit || parsed.unit,
-              applyNo: r.applyNo,
-              auditTime: r.auditTime
-            })
-          })
-        } else {
-          // 后端未返回 detailList 时的兜底：用主表 bloodName 拼一条
-          const parsed = parseBloodProductName(r.bloodName)
-          rows.push({
-            applyTime: r.applyTime,
-            bloodKind: parsed.name,
-            applyABO: r.aboTypeName || '',
-            applyRh: r.rhTypeName || '',
-            applyCount: parsed.amount,
-            unit: parsed.unit,
-            applyNo: r.applyNo,
-            auditTime: r.auditTime
-          })
-        }
-      })
-      tabTableData.value = rows
+      tabTableData.value = []
+      const res = await getBloodApplyHistory(selectedRow.value.inpatientNo)
+      if (requestId != tabRequestId.value) return
+      tabTableData.value = res.data
     }
   } catch (error) {
     console.error(error)
