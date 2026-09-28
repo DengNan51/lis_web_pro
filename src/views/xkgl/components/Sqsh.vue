@@ -9,6 +9,7 @@
         <el-button type="danger" plain @click="handleCancelAudit">取消审核</el-button>
         <el-button @click="handleViewApply">查看申请</el-button>
         <el-button @click="handleRefresh">刷新</el-button>
+        <el-button :loading="syncLoading" @click="handleSync">同步</el-button>
 
         <!-- 右侧统计信息，放在按钮组后面 -->
         <div class="statistics-info flex items-center gap-3 text-sm text-gray-600 flex-shrink-0">
@@ -196,6 +197,7 @@ import SqshApplyDialog from './SqshApplyDialog.vue'
 import { useDicts } from '@/hooks/useDicts'
 import {
   getBloodApplyPage,
+  pullBloodApply,
   getBloodApplyDetail,
   auditBloodApply,
   rejectBloodApply,
@@ -207,6 +209,7 @@ import {
 //  1. 状态定义
 // ============================================================
 const loading = ref(false)
+const syncLoading = ref(false)
 const tabLoading = ref(false)
 const activeTab = ref('item')
 const multipleSelection = ref([])
@@ -872,6 +875,30 @@ const handleViewApply = () => {
 const handleRefresh = () => {
   ElMessage.success('刷新成功')
   getList()
+}
+
+// 按当前申请时间同步 HIS 待审核申请，并刷新列表
+const handleSync = async () => {
+  if (!queryForm.dateRange?.[0] || !queryForm.dateRange?.[1]) {
+    ElMessage.warning('请选择申请时间')
+    return
+  }
+  syncLoading.value = true
+  try {
+    const res = await pullBloodApply({
+      startTime: `${queryForm.dateRange[0].replace(/\//g, '-')} 00:00:00`,
+      endTime: `${queryForm.dateRange[1].replace(/\//g, '-')} 23:59:59`,
+      applyStatus: 0
+    })
+    if (res.data.failedCount > 0) {
+      ElMessage.warning(`同步完成：成功 ${res.data.persistedCount} 条，失败 ${res.data.failedCount} 条`)
+    } else {
+      ElMessage.success(`同步成功：${res.data.persistedCount} 条`)
+    }
+    getList()
+  } finally {
+    syncLoading.value = false
+  }
 }
 
 // 行操作
