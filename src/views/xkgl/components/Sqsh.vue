@@ -101,8 +101,8 @@
           <template #applyType="{ row }">
             <span :style="{ color: row.applyType === '紧急' ? '#F56C6C' : '' }">{{ row.applyType }}</span>
           </template>
-          <template #rhd="{ row }">
-            <span :style="{ color: row.rhd === '阴性' ? '#F56C6C' : '' }">{{ row.rhd }}</span>
+          <template #rhTypeName="{ row }">
+            <span :style="{ color: row.rhTypeName === '阴性' ? '#F56C6C' : '' }">{{ row.rhTypeName }}</span>
           </template>
         </ShowTable>
       </div>
@@ -592,8 +592,9 @@ const tabMockData = {
 // ============================================================
 const tableData = ref([])
 const tabTableData = ref([])
+const tabRequestId = ref(0)
 
-// 主表格列配置（使用 ShowTable 默认样式，超出自动 show-overflow-tooltip）
+// 主表格列配置：血型、抗筛和拟用血时间直接绑定列表接口字段
 const mainColumns = [
   { prop: 'seq', label: '序号', width: 50, align: 'center', fixed: 'left' },
   { prop: 'statusText', label: '状态', width: 86, align: 'center', fixed: 'left' },
@@ -602,11 +603,11 @@ const mainColumns = [
   { prop: 'age', label: '年龄', width: 64, align: 'center' },
   { prop: 'applyType', label: '申请类型', width: 90, align: 'center' },
   { prop: 'bloodName', label: '血液名称', minWidth: 357 },
-  { prop: 'abo', label: 'ABO血型', width: 69, align: 'center' },
-  { prop: 'rhd', label: 'RhD血型', width: 83, align: 'center' },
-  { prop: 'antibody', label: '抗筛', width: 115, align: 'center' },
+  { prop: 'aboTypeName', label: 'ABO血型', width: 69, align: 'center' },
+  { prop: 'rhTypeName', label: 'RhD血型', width: 83, align: 'center' },
+  { prop: 'antibodyScreenFlagName', label: '抗筛', width: 115, align: 'center' },
   { prop: 'largeAmount', label: '是否大量用血', width: 163, align: 'center' },
-  { prop: 'useTime', label: '拟用血时间', width: 108 },
+  { prop: 'plannedTransfusionTime', label: '拟用血时间', width: 108 },
   { prop: 'applyUser', label: '申请医生', width: 132 },
   { prop: 'applyDept', label: '申请科室', width: 143 },
   { prop: 'inhospitalNo', label: '住院号', width: 175 },
@@ -685,7 +686,6 @@ const getList = async () => {
     page.total = res.data?.total || 0
     tableData.value = records.map((item, index) => {
       const status = statusMap[item.auditStatus] || { text: item.auditStatusName || '', tag: '' }
-      const firstDetail = item.detailList && item.detailList[0] ? item.detailList[0] : {}
       return {
         ...item,
         seq: (page.pageNum - 1) * page.pageSize + index + 1,
@@ -697,11 +697,7 @@ const getList = async () => {
         age: item.age,
         applyType: item.applyType,
         bloodName: formatBloodName(item),
-        abo: item.aboType || '',
-        rhd: item.rhType || '',
-        antibody: firstDetail.irregularAntibody || '',
         largeAmount: item.isLargeAmountName,
-        useTime: firstDetail.useBloodTime || '',
         applyUser: item.applyDoctorName,
         applyDept: item.applyDeptName,
         inhospitalNo: item.inpatientNo,
@@ -721,10 +717,12 @@ const getList = async () => {
       statistics.stockCurrent = formatInventory(selectedRow.value)
       getTabData()
     } else {
+      ++tabRequestId.value
       selectedRow.value = null
       statistics.applyTotal = ''
       statistics.stockCurrent = ''
       tabTableData.value = []
+      tabLoading.value = false
     }
   } catch (error) {
     console.error(error)
@@ -736,6 +734,7 @@ const getList = async () => {
 
 // 获取 Tab 表格数据
 const getTabData = async () => {
+  const requestId = ++tabRequestId.value
   if (!selectedRow.value) {
     tabTableData.value = []
     return
@@ -744,35 +743,21 @@ const getTabData = async () => {
   try {
     if (activeTab.value === 'item') {
       const row = selectedRow.value
-      const list = row?.detailList || []
-      if (list.length > 0) {
-        tabTableData.value = list.map(d => {
-          const parsed = parseBloodProductName(d.bloodProductName)
-          return {
-            applyTime: row.applyTime,
-            bloodKind: parsed.name,
-            applyABO: d.aboType,
-            applyRh: d.rhType,
-            applyCount: d.applyAmount || parsed.amount,
-            unit: d.unit || parsed.unit,
-            applyNo: row.applyNo,
-            auditTime: row.auditTime
-          }
-        })
-      } else {
-        // 后端未返回 detailList 时的兜底：用主表 bloodName 拼一条
-        const parsed = parseBloodProductName(row.bloodName)
-        tabTableData.value = [{
-          applyTime: row.applyTime,
-          bloodKind: parsed.name,
-          applyABO: row.abo || '',
-          applyRh: row.rhd || '',
-          applyCount: parsed.amount,
-          unit: parsed.unit,
-          applyNo: row.applyNo,
-          auditTime: row.auditTime
-        }]
-      }
+      tabTableData.value = []
+      const res = await getBloodApplyDetail(row.id)
+      if (requestId != tabRequestId.value) return
+      const detail = res.data
+      // 时间和申请单号取详情外层，其余列取详情明细行
+      tabTableData.value = detail.detailList.map(d => ({
+        applyTime: detail.applyTime,
+        bloodKind: d.hisBloodProductName,
+        applyABO: d.applyAboName,
+        applyRh: d.applyRhDName,
+        applyCount: d.applyAmount,
+        unit: d.hisUnit,
+        applyNo: detail.applyNo,
+        auditTime: detail.auditTime
+      }))
     } else if (activeTab.value === 'history') {
       // 汇总当前表格中所有"已审核"状态的申请明细
       const history = tableData.value.filter(r => String(r.auditStatus) === '1' || r.statusText === '已审核')
@@ -799,8 +784,8 @@ const getTabData = async () => {
           rows.push({
             applyTime: r.applyTime,
             bloodKind: parsed.name,
-            applyABO: r.abo || '',
-            applyRh: r.rhd || '',
+            applyABO: r.aboTypeName || '',
+            applyRh: r.rhTypeName || '',
             applyCount: parsed.amount,
             unit: parsed.unit,
             applyNo: r.applyNo,
@@ -812,9 +797,9 @@ const getTabData = async () => {
     }
   } catch (error) {
     console.error(error)
-    tabTableData.value = []
+    if (requestId == tabRequestId.value) tabTableData.value = []
   } finally {
-    tabLoading.value = false
+    if (requestId == tabRequestId.value) tabLoading.value = false
   }
 }
 
