@@ -58,7 +58,7 @@
         <div class="card-head">
           <span class="title-lg">临床用血统计</span>
           <div class="bar-tools">
-            <el-select v-model="bloodProduct" class="yxzy-select" placeholder="请选择" clearable>
+            <el-select v-model="bloodProduct" class="yxzy-select" placeholder="请选择">
               <el-option
                 v-for="item in bloodProductOptions"
                 :key="item.code"
@@ -330,10 +330,11 @@ const loadExpiryAlerts = async () => {
   expiryRows.value = res.data;
 };
 
-// 加载已启用血液品种，显示名称并使用编码筛选。
+// 加载已启用血液品种，默认选择第一个并使用编码筛选。
 const loadBloodProductOptions = async () => {
   const res = await getEnabledBloodProductList();
   bloodProductOptions.value = res.data;
+  if (bloodProductOptions.value.length) bloodProduct.value = bloodProductOptions.value[0].code;
 };
 
 watch(peiPeriod, loadCrossMatchStats);
@@ -354,7 +355,6 @@ onMounted(async () => {
     loadSummary(),
     loadCrossMatchStats(),
     loadInventoryAlerts(),
-    loadClinicalUsage(),
     loadExpiryAlerts(),
     loadBloodProductOptions()
   ]);
