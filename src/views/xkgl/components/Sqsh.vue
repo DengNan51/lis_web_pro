@@ -145,45 +145,8 @@
 
   </div>
 
-  <!-- ========== 申请详情弹窗 ========== -->
-  <el-dialog
-    v-model="detailDialogVisible"
-    title="申请详情"
-    width="900px"
-    :close-on-click-modal="false"
-    destroy-on-close
-  >
-    <el-descriptions v-if="detailData" :column="3" border>
-      <el-descriptions-item label="申请单号">{{ detailData.applyNo }}</el-descriptions-item>
-      <el-descriptions-item label="患者姓名">{{ detailData.patientName }}</el-descriptions-item>
-      <el-descriptions-item label="性别">{{ detailData.genderName }}</el-descriptions-item>
-      <el-descriptions-item label="年龄">{{ detailData.age }}</el-descriptions-item>
-      <el-descriptions-item label="住院号">{{ detailData.inpatientNo }}</el-descriptions-item>
-      <el-descriptions-item label="申请科室">{{ detailData.applyDeptName }}</el-descriptions-item>
-      <el-descriptions-item label="申请医生">{{ detailData.applyDoctorName }}</el-descriptions-item>
-      <el-descriptions-item label="申请类型">{{ detailData.applyType }}</el-descriptions-item>
-      <el-descriptions-item label="是否紧急">{{ detailData.isUrgentName }}</el-descriptions-item>
-      <el-descriptions-item label="申请时间">{{ detailData.applyTime }}</el-descriptions-item>
-      <el-descriptions-item label="审核状态">{{ detailData.auditStatusName }}</el-descriptions-item>
-      <el-descriptions-item label="输血目的">{{ detailData.transfusionPurpose }}</el-descriptions-item>
-    </el-descriptions>
-
-    <div class="detail-table mt-4">
-      <div class="text-sm font-medium mb-2">申请明细</div>
-      <el-table :data="detailData.detailList || []" border style="width: 100%">
-        <el-table-column prop="bloodProductName" label="血液品种" min-width="140" show-overflow-tooltip />
-        <el-table-column prop="aboType" label="ABO血型" align="center" />
-        <el-table-column prop="rhType" label="Rh血型" align="center" />
-        <el-table-column prop="applyAmount" label="申请量" align="center" />
-        <el-table-column prop="unit" label="单位" align="center" />
-        <el-table-column label="库存量" align="center">
-          <template #default="{ row }">
-            {{ row.inventoryTotalVolume }}{{ row.inventoryUnit }}
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
-  </el-dialog>
+  <!-- 查看申请直接展示列表接口返回的申请及明细。 -->
+  <SqshApplyDialog ref="applyDialogRef" />
 
   <!-- ========== 申请驳回弹窗 ========== -->
   <el-dialog
@@ -229,6 +192,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Search, WarningFilled } from '@element-plus/icons-vue'
 import ShowTable from '@/components/showTable/index.vue'
+import SqshApplyDialog from './SqshApplyDialog.vue'
 import { useDicts } from '@/hooks/useDicts'
 import {
   getBloodApplyPage,
@@ -248,8 +212,7 @@ const activeTab = ref('item')
 const multipleSelection = ref([])
 const selectedRow = ref(null)
 const mainTableRef = ref(null)
-const detailDialogVisible = ref(false)
-const detailData = ref({})
+const applyDialogRef = ref(null)
 const rejectDialogVisible = ref(false)
 const rejectReason = ref('')
 // 驳回原因取业务字典「申请驳回原因」，提交时传字典项名称
@@ -914,7 +877,7 @@ const handleCancelAudit = async () => {
   } catch {}
 }
 
-const handleViewApply = async () => {
+const handleViewApply = () => {
   if (multipleSelection.value.length === 0) {
     ElMessage.warning('请先选择一条申请')
     return
@@ -923,13 +886,7 @@ const handleViewApply = async () => {
     ElMessage.warning('请只选择一条申请查看')
     return
   }
-  try {
-    const res = await getBloodApplyDetail(multipleSelection.value[0].id)
-    detailData.value = res.data || {}
-    detailDialogVisible.value = true
-  } catch (error) {
-    console.error(error)
-  }
+  applyDialogRef.value.open(multipleSelection.value[0])
 }
 
 const handleRefresh = () => {
