@@ -33,6 +33,11 @@
           <template #sendStatusName="{ row }">
             <span class="status-tag status-tag-danger">{{ row.sendStatusName }}</span>
           </template>
+          <!-- 仅急查样本显示急查标志 -->
+          <template #urgentFlag="{ row }">
+            <el-tag v-if="row.urgentFlag == 1" type="danger" effect="dark" size="small">急</el-tag>
+            <span v-else></span>
+          </template>
         </ShowTable>
       </div>
     </div>
