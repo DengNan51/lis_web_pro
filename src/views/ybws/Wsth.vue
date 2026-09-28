@@ -17,6 +17,7 @@
     <div class="px-[12px] py-[12px] flex-1 overflow-hidden flex flex-col">
       <div class="h-[44px] flex-shrink-0 flex items-start justify-between">
         <div class="flex items-center gap-[12px]">
+          <el-button @click="handlePrintPackageBarcode">包裹码打印</el-button>
           <el-button @click="handlePrintBarcode">重打条码</el-button>
           <el-button class="danger-outline-btn" @click="handleReturnSample">退回样本</el-button>
         </div>
@@ -83,7 +84,7 @@ const tableRef = ref();
 const dialogThbbRef = ref();
 const sampleNumMap = ref({});
 const selectedSampleRows = ref([]);
-const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printPdf, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
   onReady: handlePdfReady,
@@ -159,6 +160,36 @@ const handleSearch = () => {
 const handleReset = () => {
   queryForm.value = getDefaultQueryForm();
   tableRef.value.getList();
+};
+
+// 按勾选样本的包裹号去重并逐个打印包裹码
+const handlePrintPackageBarcode = async () => {
+  if (!selectedSampleRows.value.length) {
+    ElMessage.warning("请选择要打印包裹码的样本");
+    return;
+  }
+  const packageNos = [...new Set(selectedSampleRows.value.map((row) => row.packageNo).filter(Boolean))];
+  if (!packageNos.length) {
+    ElMessage.warning("所选样本没有包裹号");
+    return;
+  }
+
+  try {
+    const res = await getPrintConfigApi();
+    for (const packageNo of packageNos) {
+      await printPdf({
+        serverUrl: res.serverUrl,
+        token: res.token,
+        projectCode: res.projectCode,
+        templateId: res.templatePrintId,
+        forceRemount: true,
+        waitForReady: true,
+        queryParams: { barcode: packageNo }
+      });
+    }
+  } catch (error) {
+    console.error("包裹码打印失败:", error);
+  }
 };
 
 // 重打当前勾选样本的条码

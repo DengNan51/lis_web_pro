@@ -25,6 +25,7 @@
           <el-button v-if="queryForm.isSend == 0" type="primary" @click="handleOutbound">外送</el-button>
           <el-button v-if="queryForm.isSend == 1" class="danger-outline-btn" @click="handleCancelDelivery">取消外送</el-button>
           <el-button class="danger-outline-btn" @click="handleReturnSample">退回样本</el-button>
+          <el-button @click="handlePrintPackageBarcode">包裹码打印</el-button>
           <el-button @click="handlePrintBarcode">重打条码</el-button>
           <el-button @click="handleViewDeliveryOrder">查看运送单</el-button>
         </div>
@@ -188,7 +189,7 @@ const sampleColumns = ref([
 ]);
 
 // 使用通用的 PDF 打印 Hook
-const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printPdf, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
@@ -422,6 +423,32 @@ const printSelectedBarcodes = async (rows = selectedSampleRows.value) => {
 
   const printResult = await printBarcodeByVisitType(rows, baseConfig);
   return !!printResult;
+};
+
+// 按表格勾选样本的包裹号去重并逐个打印
+const handlePrintPackageBarcode = async () => {
+  const packageNos = [...new Set(selectedSampleRows.value.map((row) => row.packageNo).filter(Boolean))];
+  if (!packageNos.length) {
+    ElMessage.warning("请选择有包裹号的样本");
+    return;
+  }
+
+  try {
+    const res = await getPrintConfigApi();
+    for (const packageNo of packageNos) {
+      await printPdf({
+        serverUrl: res.serverUrl,
+        token: res.token,
+        projectCode: res.projectCode,
+        templateId: res.templatePrintId,
+        forceRemount: true,
+        waitForReady: true,
+        queryParams: { barcode: packageNo }
+      });
+    }
+  } catch (error) {
+    console.error("包裹码打印失败:", error);
+  }
 };
 
 // 重打条码按钮事件
