@@ -69,7 +69,8 @@
               <span>未外送 {{ getPackageUndeliveredCount(packageItem) }}</span>
             </div>
             <div class="package-card-actions">
-              <el-button v-if="packageItem.sendStatus == 0" class="w-[88px]" @click.stop="handleCancelPack(packageItem.packageNo)">取消打包</el-button>
+              <!-- 已打包且未外送或已取消外送的包裹可以取消打包 -->
+              <el-button v-if="packageItem.packageNo && (packageItem.sendStatus == 0 || packageItem.sendStatus == 2)" class="w-[88px]" @click.stop="handleCancelPack(packageItem.packageNo)">取消打包</el-button>
               <el-button v-if="packageItem.sendStatus == 0" type="primary" class="w-[102px]" @click.stop="handleOutboundOnePackage(packageItem.packageNo)">外送</el-button>
             </div>
           </div>
@@ -452,8 +453,8 @@ const handleReturnSample = () => {
 // 确认后取消指定包裹的打包状态
 const handleCancelPack = async (packageNo) => {
   const packageItem = packageList.value.find((item) => item.packageNo == packageNo);
-  if (packageItem.sendStatus == 1) {
-    ElMessage.warning("已外送的包裹不能取消打包");
+  if (packageItem.sendStatus != 0 && packageItem.sendStatus != 2) {
+    ElMessage.warning("当前状态的包裹不能取消打包");
     return;
   }
   try {
