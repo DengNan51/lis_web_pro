@@ -43,8 +43,11 @@ defineExpose({ open })
           <div>不良反应：{{ apply.adverseReactionFlagName }}</div>
           <div>不良反应说明：{{ apply.adverseReactionDescription }}</div>
           <div>孕产史：{{ apply.pregnancyHistoryFlagName }}</div>
-          <div>孕次：{{ apply.pregnancyCount }}</div>
-          <div>产次：{{ apply.parityCount }}</div>
+          <!-- 孕次和产次共用一列，保持后续字段按四列对齐。 -->
+          <div class="history-counts">
+            <span>孕次：{{ apply.pregnancyCount }}</span>
+            <span>产次：{{ apply.parityCount }}</span>
+          </div>
           <div>特殊药物：{{ apply.specialDrugFlagName }}</div>
           <div>详细说明：{{ apply.specialDrugDescription }}</div>
           <div>骨髓移植：{{ apply.boneMarrowTransplantFlagName }}</div>
@@ -147,6 +150,20 @@ defineExpose({ open })
   padding: 8px 10px;
   border-right: 1px solid #ebeef5;
   border-bottom: 1px solid #ebeef5;
+}
+
+.history-grid > .history-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0;
+}
+
+.history-counts > span {
+  padding: 8px 10px;
+}
+
+.history-counts > span + span {
+  border-left: 1px solid #ebeef5;
 }
 
 .apply-detail-table {
