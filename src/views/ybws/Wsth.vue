@@ -180,14 +180,18 @@ const handlePrintPackageBarcode = async () => {
   try {
     const res = await getPrintConfigApi();
     for (const packageNo of packageNos) {
+      const sampleItem = selectedSampleRows.value.find((item) => item.packageNo == packageNo);
       await printPdf({
         serverUrl: res.serverUrl,
         token: res.token,
         projectCode: res.projectCode,
-        templateId: res.templatePrintId,
+        templateId: sampleItem.packagePrintTemplate,
+        mode: "realtime",
+        printMode: "auto",
+        headless: true,
         forceRemount: true,
         waitForReady: true,
-        queryParams: { barcode: packageNo }
+        queryParams: { barcode: sampleItem.barCode }
       });
     }
   } catch (error) {

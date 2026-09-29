@@ -451,10 +451,8 @@ export function useDataProcessor(props, templateLoader, emit) {
         return
       }
 
-      const dataSetCode = datasetIds[0]
-
       const response = await axios.post(
-        `${props.serverUrl}/${props.projectCode}/dataSetMap/${dataSetCode}`,
+        `${props.serverUrl}/${props.projectCode}/dataSetMap/${datasetIds[0]}`,
         null,
         {
           params: queryParams,
