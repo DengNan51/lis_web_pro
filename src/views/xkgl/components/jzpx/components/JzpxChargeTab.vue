@@ -16,8 +16,9 @@ const chargeColumns = [
 ];
 
 // 提供给 ShowTable 的计费明细查询接口。
-const getListApi = () => {
-  return getCrossMatchingChargeDetailList({ bloodApplyId: props.applyDetail.id });
+const getListApi = async () => {
+  const res = await getCrossMatchingChargeDetailList({ bloodApplyId: props.applyDetail.id });
+  return { ...res, data: res.data.list };
 };
 
 // 当前申请单变化后刷新计费明细表格。
