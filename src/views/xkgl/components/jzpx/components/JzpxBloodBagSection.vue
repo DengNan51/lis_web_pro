@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
+import PdfPreviewDialog from "@/components/PdfPreviewDialog/index.vue";
 import {
   auditCrossMatching,
   cancelAuditCrossMatching,
@@ -33,6 +34,7 @@ const originalBloodBagRows = ref([]);
 const bloodBagRows = ref([]);
 const selectedBloodBagRows = ref([]);
 const bloodBagTableRef = ref();
+const pdfPreviewRef = ref();
 const loading = ref(false);
 const issueDialogVisible = ref(false);
 const { dicts } = useDicts(["blood_cross_match_method", "blood_cross_match_result"]);
@@ -269,6 +271,18 @@ const handleBagSave = async () => {
 // 记录当前选中的血袋，供确认配血提交主键数组。
 const handleBloodBagSelectionChange = (rows) => {
   selectedBloodBagRows.value = rows;
+};
+
+// 使用所选配血记录的发血单地址打开 PDF 预览。
+const handleIssueOrderPrint = () => {
+  if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要打印发血单的血袋");
+  if (selectedBloodBagRows.value.some((row) => !row.reportUrl)) return ElMessage.warning("所选血袋中存在没有发血单的记录");
+
+  pdfPreviewRef.value.open({
+    pdfUrls: selectedBloodBagRows.value.map((row) => row.reportUrl),
+    title: "发血单预览",
+    showPrintBtn: true
+  });
 };
 
 // 确认配血，根据接口返回结果决定是否需要强制确认。
@@ -520,7 +534,7 @@ const handleMoreCommand = (command) => {
           </template>
         </el-dropdown>
         <span class="toolbar-divider"></span>
-        <el-button size="small" class="plain-button">发血单打印</el-button>
+        <el-button size="small" class="plain-button" @click="handleIssueOrderPrint">发血单打印</el-button>
         <el-button size="small" class="plain-button">条码打印</el-button>
         <el-popover
           trigger="hover"
@@ -637,6 +651,7 @@ const handleMoreCommand = (command) => {
       ref="stockDialogRef"
       @imported="handleStockImported"
     />
+    <PdfPreviewDialog ref="pdfPreviewRef" />
   </section>
 </template>
 
