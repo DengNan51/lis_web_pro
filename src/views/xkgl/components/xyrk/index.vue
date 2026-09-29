@@ -6,7 +6,7 @@
         <el-tab-pane label="已入库" name="stored" />
       </el-tabs>
 
-      <XyrkUnstored v-if="activeTab == 'notStored'" :dicts="dicts" />
+      <XyrkUnstored v-if="activeTab == 'notStored'" :dicts="dicts" @changed="getDetailGroups" />
       <XyrkStored v-if="activeTab == 'stored'" :dicts="dicts" />
     </section>
 
@@ -28,7 +28,7 @@
         <strong class="spec-total">共{{ detailTotal }}条</strong>
       </div>
 
-      <div class="spec-table-wrap">
+      <div v-loading="detailLoading" class="spec-table-wrap">
         <el-table class="spec-table" :data="detailTableRows" :default-expand-all="true" :row-class-name="detailRowClassName" :row-key="detailRowKey" :tree-props="{ children: 'children' }" border height="100%">
           <el-table-column prop="bloodName" label="血液名称" min-width="197">
             <template #default="{ row }">
@@ -79,6 +79,8 @@ const expandSpec = () => {
 // 规格分组接口返回的数据。
 const detailGroups = ref([]);
 const detailTotal = ref(0);
+// 规格分组请求时显示表格加载状态。
+const detailLoading = ref(false);
 
 // 右侧规格表格按树表结构展开成分码与明细行。
 const detailTableRows = computed(() =>
@@ -98,9 +100,14 @@ const detailTableRows = computed(() =>
 
 // 加载按成分码分组的血液产品规格。
 const getDetailGroups = async () => {
-  const res = await getBloodProductSpecGroups();
-  detailGroups.value = res.data.groups;
-  detailTotal.value = res.data.totalCount;
+  detailLoading.value = true;
+  try {
+    const res = await getBloodProductSpecGroups();
+    detailGroups.value = res.data.groups;
+    detailTotal.value = res.data.totalCount;
+  } finally {
+    detailLoading.value = false;
+  }
 };
 
 // 规格表使用稳定主键，保证树节点展开状态稳定。
