@@ -43,7 +43,6 @@
       </div>
     </div>
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
-    <DialogThbb ref="dialogThbbRef" @refresh="handleSearch" />
   </div>
 </template>
 
@@ -52,13 +51,13 @@ import { ref, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
-import DialogThbb from "../ybqs/components/Dialog_thbb.vue";
 import { Search } from "@element-plus/icons-vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import dayjs from "dayjs";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 import { getPrintConfigApi } from "@/api/server/print";
 import { ybws_getDeliveryList } from "@/api/server/ybws/ybws";
+import { ybjy_left_ybjs } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 
 // 获取当天查询时间范围
@@ -81,7 +80,6 @@ const getDefaultQueryForm = () => {
 
 const queryForm = ref(getDefaultQueryForm());
 const tableRef = ref();
-const dialogThbbRef = ref();
 const sampleNumMap = ref({});
 const selectedSampleRows = ref([]);
 const { pdfViewerRef: printViewerRef, pdfPrintConfig, printPdf, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
@@ -90,6 +88,11 @@ const pdfPrintMethods = {
   onReady: handlePdfReady,
   onError: handlePdfError
 };
+// 配送方式显示值与运送单弹窗的选项保持一致
+const deliveryWayOptions = [
+  { label: "快递配送", value: "1" },
+  { label: "自行配送", value: "2" }
+];
 const returnColumns = ref([
   { prop: "deliveryReturnTime", label: "退回时间", width: 160 },
   { prop: "deliveryReturnType", label: "退回类型", width: 120 },
@@ -106,7 +109,7 @@ const returnColumns = ref([
   { prop: "sampleTypeName", label: "样本类型", width: 98 },
   { prop: "urgentFlag", label: "急", width: 46, align: "center" },
   { prop: "deliveryCode", label: "外送单号", width: 98 },
-  { prop: "deliveryWayName", label: "配送方式", width: 98 },
+  { prop: "deliveryWayName", label: "配送方式", width: 98, format: (row) => deliveryWayOptions.find((option) => option.value == row.deliveryWay)?.label },
   { prop: "deliveryCompany", label: "快递公司", width: 98 },
   { prop: "sendOrgName", label: "送检机构", width: 98 },
   { prop: "inspectUserName", label: "送检人", width: 98 },
@@ -211,13 +214,25 @@ const handlePrintBarcode = async () => {
   }
 };
 
-// 退回样本按钮事件
-const handleReturnSample = () => {
+// 二次确认后退回当前勾选的样本
+const handleReturnSample = async () => {
   if (!selectedSampleRows.value.length) {
     ElMessage.warning("请选择要退回的样本");
     return;
   }
-  dialogThbbRef.value.open(selectedSampleRows.value);
+  const labApplyIds = selectedSampleRows.value.map((row) => row.labApplyId);
+  try {
+    await ElMessageBox.confirm("确认退回选中的样本？", "提示", {
+      type: "warning",
+      confirmButtonText: "确定",
+      cancelButtonText: "取消"
+    });
+  } catch {
+    return;
+  }
+  await ybjy_left_ybjs({ labApplyIds });
+  ElMessage.success("退回成功");
+  handleSearch();
 };
 // 组件初始化
 // 首次进入页面主动触发表格查询

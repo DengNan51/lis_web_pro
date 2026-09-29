@@ -9,6 +9,7 @@
         <el-button type="danger" plain @click="handleCancelAudit">取消审核</el-button>
         <el-button @click="handleViewApply">查看申请</el-button>
         <el-button @click="handleRefresh">刷新</el-button>
+        <el-button :loading="syncLoading" @click="handleSync">同步</el-button>
 
         <!-- 右侧统计信息，放在按钮组后面 -->
         <div class="statistics-info flex items-center gap-3 text-sm text-gray-600 flex-shrink-0">
@@ -101,8 +102,8 @@
           <template #applyType="{ row }">
             <span :style="{ color: row.applyType === '紧急' ? '#F56C6C' : '' }">{{ row.applyType }}</span>
           </template>
-          <template #rhd="{ row }">
-            <span :style="{ color: row.rhd === '阴性' ? '#F56C6C' : '' }">{{ row.rhd }}</span>
+          <template #rhDName="{ row }">
+            <span :style="{ color: row.rhDName == '阴性' ? '#F56C6C' : '' }">{{ row.rhDName }}</span>
           </template>
         </ShowTable>
       </div>
@@ -133,7 +134,7 @@
       <div class="tab-table-wrap" v-loading="tabLoading">
         <div class="tab-table-inner">
           <ShowTable
-            :columns="tabColumns"
+            :columns="activeTab == 'history' ? historyColumns : tabColumns"
             :data="tabTableData"
             :pagination-is-show="false"
             :index-type="false"
@@ -145,45 +146,8 @@
 
   </div>
 
-  <!-- ========== 申请详情弹窗 ========== -->
-  <el-dialog
-    v-model="detailDialogVisible"
-    title="申请详情"
-    width="900px"
-    :close-on-click-modal="false"
-    destroy-on-close
-  >
-    <el-descriptions v-if="detailData" :column="3" border>
-      <el-descriptions-item label="申请单号">{{ detailData.applyNo }}</el-descriptions-item>
-      <el-descriptions-item label="患者姓名">{{ detailData.patientName }}</el-descriptions-item>
-      <el-descriptions-item label="性别">{{ detailData.genderName }}</el-descriptions-item>
-      <el-descriptions-item label="年龄">{{ detailData.age }}</el-descriptions-item>
-      <el-descriptions-item label="住院号">{{ detailData.inpatientNo }}</el-descriptions-item>
-      <el-descriptions-item label="申请科室">{{ detailData.applyDeptName }}</el-descriptions-item>
-      <el-descriptions-item label="申请医生">{{ detailData.applyDoctorName }}</el-descriptions-item>
-      <el-descriptions-item label="申请类型">{{ detailData.applyType }}</el-descriptions-item>
-      <el-descriptions-item label="是否紧急">{{ detailData.isUrgentName }}</el-descriptions-item>
-      <el-descriptions-item label="申请时间">{{ detailData.applyTime }}</el-descriptions-item>
-      <el-descriptions-item label="审核状态">{{ detailData.auditStatusName }}</el-descriptions-item>
-      <el-descriptions-item label="输血目的">{{ detailData.transfusionPurpose }}</el-descriptions-item>
-    </el-descriptions>
-
-    <div class="detail-table mt-4">
-      <div class="text-sm font-medium mb-2">申请明细</div>
-      <el-table :data="detailData.detailList || []" border style="width: 100%">
-        <el-table-column prop="bloodProductName" label="血液品种" min-width="140" show-overflow-tooltip />
-        <el-table-column prop="aboType" label="ABO血型" align="center" />
-        <el-table-column prop="rhType" label="Rh血型" align="center" />
-        <el-table-column prop="applyAmount" label="申请量" align="center" />
-        <el-table-column prop="unit" label="单位" align="center" />
-        <el-table-column label="库存量" align="center">
-          <template #default="{ row }">
-            {{ row.inventoryTotalVolume }}{{ row.inventoryUnit }}
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
-  </el-dialog>
+  <!-- 查看申请直接展示列表接口返回的申请及明细。 -->
+  <SqshApplyDialog ref="applyDialogRef" />
 
   <!-- ========== 申请驳回弹窗 ========== -->
   <el-dialog
@@ -229,9 +193,11 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Search, WarningFilled } from '@element-plus/icons-vue'
 import ShowTable from '@/components/showTable/index.vue'
+import SqshApplyDialog from './SqshApplyDialog.vue'
 import { useDicts } from '@/hooks/useDicts'
 import {
   getBloodApplyPage,
+  pullBloodApply,
   getBloodApplyDetail,
   auditBloodApply,
   rejectBloodApply,
@@ -243,13 +209,13 @@ import {
 //  1. 状态定义
 // ============================================================
 const loading = ref(false)
+const syncLoading = ref(false)
 const tabLoading = ref(false)
 const activeTab = ref('item')
 const multipleSelection = ref([])
 const selectedRow = ref(null)
 const mainTableRef = ref(null)
-const detailDialogVisible = ref(false)
-const detailData = ref({})
+const applyDialogRef = ref(null)
 const rejectDialogVisible = ref(false)
 const rejectReason = ref('')
 // 驳回原因取业务字典「申请驳回原因」，提交时传字典项名称
@@ -592,8 +558,9 @@ const tabMockData = {
 // ============================================================
 const tableData = ref([])
 const tabTableData = ref([])
+const tabRequestId = ref(0)
 
-// 主表格列配置（使用 ShowTable 默认样式，超出自动 show-overflow-tooltip）
+// 主表格列配置：血型、抗筛和拟用血时间直接绑定列表接口字段
 const mainColumns = [
   { prop: 'seq', label: '序号', width: 50, align: 'center', fixed: 'left' },
   { prop: 'statusText', label: '状态', width: 86, align: 'center', fixed: 'left' },
@@ -602,11 +569,11 @@ const mainColumns = [
   { prop: 'age', label: '年龄', width: 64, align: 'center' },
   { prop: 'applyType', label: '申请类型', width: 90, align: 'center' },
   { prop: 'bloodName', label: '血液名称', minWidth: 357 },
-  { prop: 'abo', label: 'ABO血型', width: 69, align: 'center' },
-  { prop: 'rhd', label: 'RhD血型', width: 83, align: 'center' },
-  { prop: 'antibody', label: '抗筛', width: 115, align: 'center' },
-  { prop: 'largeAmount', label: '是否大量用血', width: 163, align: 'center' },
-  { prop: 'useTime', label: '拟用血时间', width: 108 },
+  { prop: 'aboName', label: 'ABO血型', width: 69, align: 'center' },
+  { prop: 'rhDName', label: 'RhD血型', width: 83, align: 'center' },
+  { prop: 'antibodyScreenFlagName', label: '抗筛', width: 115, align: 'center' },
+  { prop: 'massiveTransfusionFlagName', label: '是否大量用血', width: 163, align: 'center' },
+  { prop: 'plannedTransfusionTime', label: '拟用血时间', width: 108 },
   { prop: 'applyUser', label: '申请医生', width: 132 },
   { prop: 'applyDept', label: '申请科室', width: 143 },
   { prop: 'inhospitalNo', label: '住院号', width: 175 },
@@ -626,6 +593,18 @@ const tabColumns = [
   { prop: 'applyABO', label: '申请ABO', minWidth: 90, align: 'center' },
   { prop: 'applyRh', label: '申请Rh', minWidth: 90, align: 'center' },
   { prop: 'applyCount', label: '申请量', minWidth: 90, align: 'center' },
+  { prop: 'unit', label: '单位', minWidth: 80, align: 'center' },
+  { prop: 'applyNo', label: '申请单号', minWidth: 140 },
+  { prop: 'auditTime', label: '审核时间', minWidth: 130 }
+]
+
+// 历史申请明细直接使用 history 接口字段。
+const historyColumns = [
+  { prop: 'applyTime', label: '申请时间', minWidth: 130 },
+  { prop: 'bloodProduct', label: '血液品种', minWidth: 160 },
+  { prop: 'aboType', label: '申请ABO', minWidth: 90, align: 'center' },
+  { prop: 'rhType', label: '申请Rh', minWidth: 90, align: 'center' },
+  { prop: 'applyAmount', label: '申请量', minWidth: 90, align: 'center' },
   { prop: 'unit', label: '单位', minWidth: 80, align: 'center' },
   { prop: 'applyNo', label: '申请单号', minWidth: 140 },
   { prop: 'auditTime', label: '审核时间', minWidth: 130 }
@@ -685,7 +664,6 @@ const getList = async () => {
     page.total = res.data?.total || 0
     tableData.value = records.map((item, index) => {
       const status = statusMap[item.auditStatus] || { text: item.auditStatusName || '', tag: '' }
-      const firstDetail = item.detailList && item.detailList[0] ? item.detailList[0] : {}
       return {
         ...item,
         seq: (page.pageNum - 1) * page.pageSize + index + 1,
@@ -697,11 +675,6 @@ const getList = async () => {
         age: item.age,
         applyType: item.applyType,
         bloodName: formatBloodName(item),
-        abo: item.aboType || '',
-        rhd: item.rhType || '',
-        antibody: firstDetail.irregularAntibody || '',
-        largeAmount: item.isLargeAmountName,
-        useTime: firstDetail.useBloodTime || '',
         applyUser: item.applyDoctorName,
         applyDept: item.applyDeptName,
         inhospitalNo: item.inpatientNo,
@@ -721,10 +694,12 @@ const getList = async () => {
       statistics.stockCurrent = formatInventory(selectedRow.value)
       getTabData()
     } else {
+      ++tabRequestId.value
       selectedRow.value = null
       statistics.applyTotal = ''
       statistics.stockCurrent = ''
       tabTableData.value = []
+      tabLoading.value = false
     }
   } catch (error) {
     console.error(error)
@@ -736,6 +711,7 @@ const getList = async () => {
 
 // 获取 Tab 表格数据
 const getTabData = async () => {
+  const requestId = ++tabRequestId.value
   if (!selectedRow.value) {
     tabTableData.value = []
     return
@@ -744,77 +720,32 @@ const getTabData = async () => {
   try {
     if (activeTab.value === 'item') {
       const row = selectedRow.value
-      const list = row?.detailList || []
-      if (list.length > 0) {
-        tabTableData.value = list.map(d => {
-          const parsed = parseBloodProductName(d.bloodProductName)
-          return {
-            applyTime: row.applyTime,
-            bloodKind: parsed.name,
-            applyABO: d.aboType,
-            applyRh: d.rhType,
-            applyCount: d.applyAmount || parsed.amount,
-            unit: d.unit || parsed.unit,
-            applyNo: row.applyNo,
-            auditTime: row.auditTime
-          }
-        })
-      } else {
-        // 后端未返回 detailList 时的兜底：用主表 bloodName 拼一条
-        const parsed = parseBloodProductName(row.bloodName)
-        tabTableData.value = [{
-          applyTime: row.applyTime,
-          bloodKind: parsed.name,
-          applyABO: row.abo || '',
-          applyRh: row.rhd || '',
-          applyCount: parsed.amount,
-          unit: parsed.unit,
-          applyNo: row.applyNo,
-          auditTime: row.auditTime
-        }]
-      }
+      tabTableData.value = []
+      const res = await getBloodApplyDetail(row.id)
+      if (requestId != tabRequestId.value) return
+      const detail = res.data
+      // 时间和申请单号取详情外层，其余列取详情明细行
+      tabTableData.value = detail.detailList.map(d => ({
+        applyTime: detail.applyTime,
+        bloodKind: d.hisBloodProductName,
+        applyABO: d.applyAboName,
+        applyRh: d.applyRhDName,
+        applyCount: d.applyAmount,
+        unit: d.hisUnit,
+        applyNo: detail.applyNo,
+        auditTime: detail.auditTime
+      }))
     } else if (activeTab.value === 'history') {
-      // 汇总当前表格中所有"已审核"状态的申请明细
-      const history = tableData.value.filter(r => String(r.auditStatus) === '1' || r.statusText === '已审核')
-      const rows = []
-      history.forEach(r => {
-        const dl = r.detailList || []
-        if (dl.length > 0) {
-          dl.forEach(d => {
-            const parsed = parseBloodProductName(d.bloodProductName)
-            rows.push({
-              applyTime: r.applyTime,
-              bloodKind: parsed.name,
-              applyABO: d.aboType,
-              applyRh: d.rhType,
-              applyCount: d.applyAmount || parsed.amount,
-              unit: d.unit || parsed.unit,
-              applyNo: r.applyNo,
-              auditTime: r.auditTime
-            })
-          })
-        } else {
-          // 后端未返回 detailList 时的兜底：用主表 bloodName 拼一条
-          const parsed = parseBloodProductName(r.bloodName)
-          rows.push({
-            applyTime: r.applyTime,
-            bloodKind: parsed.name,
-            applyABO: r.abo || '',
-            applyRh: r.rhd || '',
-            applyCount: parsed.amount,
-            unit: parsed.unit,
-            applyNo: r.applyNo,
-            auditTime: r.auditTime
-          })
-        }
-      })
-      tabTableData.value = rows
+      tabTableData.value = []
+      const res = await getBloodApplyHistory(selectedRow.value.inpatientNo)
+      if (requestId != tabRequestId.value) return
+      tabTableData.value = res.data
     }
   } catch (error) {
     console.error(error)
-    tabTableData.value = []
+    if (requestId == tabRequestId.value) tabTableData.value = []
   } finally {
-    tabLoading.value = false
+    if (requestId == tabRequestId.value) tabLoading.value = false
   }
 }
 
@@ -929,7 +860,7 @@ const handleCancelAudit = async () => {
   } catch {}
 }
 
-const handleViewApply = async () => {
+const handleViewApply = () => {
   if (multipleSelection.value.length === 0) {
     ElMessage.warning('请先选择一条申请')
     return
@@ -938,18 +869,36 @@ const handleViewApply = async () => {
     ElMessage.warning('请只选择一条申请查看')
     return
   }
-  try {
-    const res = await getBloodApplyDetail(multipleSelection.value[0].id)
-    detailData.value = res.data || {}
-    detailDialogVisible.value = true
-  } catch (error) {
-    console.error(error)
-  }
+  applyDialogRef.value.open(multipleSelection.value[0])
 }
 
 const handleRefresh = () => {
   ElMessage.success('刷新成功')
   getList()
+}
+
+// 按当前申请时间同步 HIS 待审核申请，并刷新列表
+const handleSync = async () => {
+  if (!queryForm.dateRange?.[0] || !queryForm.dateRange?.[1]) {
+    ElMessage.warning('请选择申请时间')
+    return
+  }
+  syncLoading.value = true
+  try {
+    const res = await pullBloodApply({
+      startTime: `${queryForm.dateRange[0].replace(/\//g, '-')} 00:00:00`,
+      endTime: `${queryForm.dateRange[1].replace(/\//g, '-')} 23:59:59`,
+      applyStatus: 0
+    })
+    if (res.data.failedCount > 0) {
+      ElMessage.warning(`同步完成：成功 ${res.data.persistedCount} 条，失败 ${res.data.failedCount} 条`)
+    } else {
+      ElMessage.success(`同步成功：${res.data.persistedCount} 条`)
+    }
+    getList()
+  } finally {
+    syncLoading.value = false
+  }
 }
 
 // 行操作
