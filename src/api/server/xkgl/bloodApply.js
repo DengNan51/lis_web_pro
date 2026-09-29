@@ -5,6 +5,11 @@ export const getBloodApplyPage = (data) => {
   return http.request("post", "/blood/apply/page", { data });
 };
 
+// 按申请时间和状态从 HIS 同步用血申请
+export const pullBloodApply = (data) => {
+  return http.request("post", "/blood/apply/pull", { data });
+};
+
 // 查询用血申请审核明细
 export const getBloodApplyDetail = (id) => {
   return http.request("get", `/blood/apply/detail/${id}`);
