@@ -42,7 +42,7 @@
     </div>
 
     <DialogXyrkRk ref="entryDialogRef" @saved="refreshTable" />
-    <DialogXyrkEdit ref="editDialogRef" @saved="refreshTable" />
+    <DialogXyrkEdit ref="editDialogRef" @saved="handleEditSaved" />
     <DictImport v-model="showImportDialog" model-name="导入" @import="handleImport" />
   </div>
 </template>
@@ -69,6 +69,7 @@ const props = defineProps({
     required: true
   }
 });
+const emit = defineEmits(["changed"]);
 
 const tableRef = ref(null);
 const entryDialogRef = ref(null);
@@ -98,6 +99,12 @@ const refreshTable = (reset = false) => {
   selectedRows.value = [];
 };
 
+// 编辑保存后刷新未入库列表和右侧规格。
+const handleEditSaved = () => {
+  refreshTable();
+  emit("changed");
+};
+
 // 保存当前选中的未入库记录。
 const handleSelectionChange = (rows) => {
   selectedRows.value = rows || [];
@@ -124,6 +131,7 @@ const handleConfirmInbound = async () => {
   }
   await confirmBloodInbound({ ids: selectedRows.value.map((row) => row.id) });
   ElMessage.success("确认入库成功");
+  emit("changed");
   tableRef.value?.elTableRef?.clearSelection?.();
   refreshTable(true);
 };
