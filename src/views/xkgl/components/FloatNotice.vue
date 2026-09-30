@@ -24,7 +24,8 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Close } from '@element-plus/icons-vue'
 
-const showFloatWin = ref(true)
+// 暂时隐藏整个输血申请通知弹窗
+const showFloatWin = ref(false)
 
 const floatData = ref({
   name: '张明',
