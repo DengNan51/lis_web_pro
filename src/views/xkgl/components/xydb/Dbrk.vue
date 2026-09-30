@@ -12,6 +12,7 @@
             start-placeholder="开始日期"
             end-placeholder="结束日期"
             clearable
+            @change="handleSearch"
           />
         </el-form-item>
         <el-form-item label="入库单号">
@@ -40,6 +41,7 @@
 
       <ShowTable
         ref="orderTableRef"
+        v-loading="orderLoading"
         class="data-table"
         :data="orderList"
         :columns="orderColumns"
@@ -48,7 +50,9 @@
         :highlight-current-row="true"
         empty-description="暂无调拨入库单"
         @handleCurrentChange="handleOrderChange"
-      />
+      >
+        <template #empty>暂无调拨入库单</template>
+      </ShowTable>
 
       <div class="pagination-row">
         <span>共 {{ orderTotal }} 条</span>
@@ -79,6 +83,7 @@
       </div>
 
       <ShowTable
+        v-loading="bagLoading"
         class="data-table"
         :data="bagList"
         :columns="bagColumns"
@@ -94,6 +99,7 @@
         <template #rhdBloodType="{ row }">
           <span :class="{ 'is-negative': getRhdBloodTypeName(row) == '阴性' }">{{ getRhdBloodTypeName(row) }}</span>
         </template>
+        <template #empty>请选择入库单查看血袋</template>
       </ShowTable>
     </section>
 
@@ -136,6 +142,9 @@ import BloodBagReceiveDialog from "./BloodBagReceiveDialog.vue";
 const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_product_unit"]);
 const orderList = ref([]);
 const orderTotal = ref(0);
+// 单据和血袋明细分别展示各自请求的加载状态。
+const orderLoading = ref(false);
+const bagLoading = ref(false);
 
 // 获取当天日期范围，作为查询默认值。
 const getDefaultDateRange = () => {
@@ -201,8 +210,8 @@ const bagColumns = [
 
 // 将日期筛选转换为接口要求的完整时间范围。
 const getDateRangeParams = () => ({
-  startDate: query.value.dateRange[0] ? dayjs(query.value.dateRange[0]).startOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined,
-  endDate: query.value.dateRange[1] ? dayjs(query.value.dateRange[1]).endOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined
+  startDate: query.value.dateRange?.[0] ? dayjs(query.value.dateRange[0]).startOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined,
+  endDate: query.value.dateRange?.[1] ? dayjs(query.value.dateRange[1]).endOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined
 });
 
 // 计算弹窗标题，区分新增和编辑状态。
@@ -261,19 +270,30 @@ const formConfig = computed(() => [
 
 // 请求当前调拨入库单的血袋明细。
 const loadBagList = async (transferInId) => {
-  const res = await getBloodTransferInDetail(transferInId);
-  bagList.value = res.data;
+  bagLoading.value = true;
+  try {
+    const res = await getBloodTransferInDetail(transferInId);
+    bagList.value = res.data;
+  } finally {
+    bagLoading.value = false;
+  }
 };
 
 // 请求调拨入库单分页列表，并同步当前单据和明细。
 const loadOrderList = async () => {
   const dateRangeParams = getDateRangeParams();
-  const res = await getBloodTransferInPage({
-    pageNum: orderPage.value,
-    pageSize: orderPageSize.value,
-    ...dateRangeParams,
-    keyword: query.value.transferInNo.trim()
-  });
+  orderLoading.value = true;
+  let res;
+  try {
+    res = await getBloodTransferInPage({
+      pageNum: orderPage.value,
+      pageSize: orderPageSize.value,
+      ...dateRangeParams,
+      keyword: query.value.transferInNo.trim()
+    });
+  } finally {
+    orderLoading.value = false;
+  }
   orderList.value = res.data.records;
   orderTotal.value = res.data.total;
   selectedOrder.value = orderList.value[0];

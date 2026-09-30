@@ -3,7 +3,7 @@
     <div class="query-panel">
       <el-form :model="query" inline @submit.prevent>
         <el-form-item label="创建时间">
-          <el-date-picker v-model="query.dateRange" type="daterange" value-format="YYYY-MM-DD" format="YYYY-MM-DD" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" clearable />
+          <el-date-picker v-model="query.dateRange" type="daterange" value-format="YYYY-MM-DD" format="YYYY-MM-DD" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" clearable @change="handleSearch" />
         </el-form-item>
         <el-form-item label="出库单号">
           <el-input v-model="query.transferOutNo" placeholder="请输入调拨出库单号" clearable :prefix-icon="Search" @keyup.enter="handleSearch" />
@@ -29,7 +29,7 @@
         </div>
       </div>
 
-      <el-table ref="orderTableRef" class="data-table" :data="orderList" row-key="id" height="100%" border highlight-current-row empty-text="暂无调拨出库单" @current-change="handleOrderChange">
+      <el-table ref="orderTableRef" v-loading="orderLoading" class="data-table" :data="orderList" row-key="id" height="100%" border highlight-current-row empty-text="暂无调拨出库单" @current-change="handleOrderChange">
         <el-table-column type="index" label="序号" width="64" align="center" />
         <el-table-column prop="transferOutNo" label="调拨出库单号" min-width="150" show-overflow-tooltip />
         <el-table-column prop="operatorName" label="操作人" min-width="120" show-overflow-tooltip />
@@ -64,7 +64,7 @@
         </div>
       </div>
 
-      <el-table class="data-table" :data="filteredBags" row-key="id" height="100%" border empty-text="请选择出库单查看血袋" @selection-change="handleBagSelectionChange">
+      <el-table v-loading="bagLoading" class="data-table" :data="filteredBags" row-key="id" height="100%" border empty-text="请选择出库单查看血袋" @selection-change="handleBagSelectionChange">
         <el-table-column type="selection" width="48" align="center" />
         <el-table-column type="index" label="序号" width="64" align="center" />
         <el-table-column prop="outStatus" label="出库状态" min-width="100">
@@ -140,6 +140,9 @@ import {
 
 const orderList = ref([]);
 const orderTotal = ref(0);
+// 单据和血袋明细分别展示各自请求的加载状态。
+const orderLoading = ref(false);
+const bagLoading = ref(false);
 // 获取创建时间默认值，按当天范围查询。
 const getTodayDate = () => dayjs().format("YYYY-MM-DD");
 const query = ref({ dateRange: [getTodayDate(), getTodayDate()], transferOutNo: "" });
@@ -172,8 +175,8 @@ const getRhdBloodTypeName = (row) => getDictName(dicts.value.blood_rhd_type, row
 
 // 将日期筛选转换为接口要求的完整时间范围。
 const getDateRangeParams = () => ({
-  startDate: query.value.dateRange[0] ? dayjs(query.value.dateRange[0]).startOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined,
-  endDate: query.value.dateRange[1] ? dayjs(query.value.dateRange[1]).endOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined
+  startDate: query.value.dateRange?.[0] ? dayjs(query.value.dateRange[0]).startOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined,
+  endDate: query.value.dateRange?.[1] ? dayjs(query.value.dateRange[1]).endOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined
 });
 
 // 根据血袋号或产品码过滤当前单据明细。
@@ -230,19 +233,30 @@ const formConfig = computed(() => [
 
 // 请求当前调拨出库单的血袋明细。
 const loadBagList = async (transferOutId) => {
-  const res = await getBloodTransferOutDetail(transferOutId);
-  bagList.value = res.data;
+  bagLoading.value = true;
+  try {
+    const res = await getBloodTransferOutDetail(transferOutId);
+    bagList.value = res.data;
+  } finally {
+    bagLoading.value = false;
+  }
 };
 
 // 请求调拨出库单分页列表，并默认选中第一条单据。
 const loadOrderList = async () => {
   const dateRangeParams = getDateRangeParams();
-  const res = await getBloodTransferOutPage({
-    pageNum: orderPage.value,
-    pageSize: orderPageSize.value,
-    ...dateRangeParams,
-    keyword: query.value.transferOutNo.trim()
-  });
+  orderLoading.value = true;
+  let res;
+  try {
+    res = await getBloodTransferOutPage({
+      pageNum: orderPage.value,
+      pageSize: orderPageSize.value,
+      ...dateRangeParams,
+      keyword: query.value.transferOutNo.trim()
+    });
+  } finally {
+    orderLoading.value = false;
+  }
   orderList.value = res.data.records;
   orderTotal.value = res.data.total;
   selectedOrder.value = orderList.value[0];
