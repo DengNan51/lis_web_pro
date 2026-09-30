@@ -126,8 +126,8 @@ const getBloodTypeParts = (aboType, rhType) => {
   };
 };
 
-// 将接口年龄格式化为页面展示文案。
-const getAgeText = (age) => (age ? `${age}岁` : "");
+// 接口年龄已包含单位，直接展示接口文案。
+const getAgeText = (age) => age;
 
 // 头部患者卡分组字段，按设计稿的六列信息组织展示。
 const patientInfoGroupList = computed(() => {
