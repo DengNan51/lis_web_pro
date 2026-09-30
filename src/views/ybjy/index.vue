@@ -602,8 +602,8 @@ const openDialog = (dialogKeyName, data, objProps = {}) => {
 
 // 清空左侧表格高亮和勾选，避免刷新后保留旧选择
 const clearLeftTableSelection = () => {
-  leftCompRef.value?.tableRef?.elTableRef?.setCurrentRow();
-  leftCompRef.value?.tableRef?.elTableRef?.clearSelection?.();
+  leftCompRef.value?.tableRef?.setCurrentRow();
+  leftCompRef.value?.tableRef?.clearSelection();
 };
 
 // Socket 推送刷新左侧列表（保留当前选中）
