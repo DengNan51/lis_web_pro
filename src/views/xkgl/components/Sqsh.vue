@@ -94,7 +94,7 @@
           :highlight-current-row="true"
           :is-loading="false"
           @handleSelectionChange="handleSelectionChange"
-          @handleRowDblClick="handleCurrentChange"
+          @handleCurrentChange="handleCurrentChange"
         >
           <template #statusText="{ row }">
             <el-tag :type="row.statusTag" size="small" class="figma-status-tag" effect="light">{{ row.statusText }}</el-tag>
@@ -637,13 +637,21 @@ const formatBloodName = (row) => {
     const parsed = parseBloodProductName(d.bloodProductName)
     const amount = d.applyAmount || parsed.amount
     const unit = d.unit || parsed.unit
-    return `${parsed.name || ''} ${d.aboType || ''}${d.rhType || ''} ${amount || ''}${unit || ''}`.trim()
+    // return `${parsed.name || ''} ${d.aboType || ''}${d.rhType || ''} ${amount || ''}${unit || ''}`.trim()
+    return `${parsed.name || ''} ${amount || ''}${unit || ''}`.trim()
   }).join(' / ') || row.bloodName || ''
 }
 
+// 顶部申请量按明细中的申请量和单位展示
+const formatApplyAmount = (row) => {
+  const list = row.detailList || []
+  return list.filter(d => Number.isFinite(d.applyAmount) && d.unit).map(d => `${d.applyAmount}${d.unit}`).join(' / ')
+}
+
+// 顶部库存量按明细中的库存总量和单位名称展示
 const formatInventory = (row) => {
   const list = row.detailList || []
-  return list.map(d => `${d.inventoryTotalVolume || ''}${d.inventoryUnit || ''}`).filter(Boolean).join(' / ') || ''
+  return list.filter(d => Number.isFinite(d.inventoryTotalVolume) && d.inventoryUnitName).map(d => `${d.inventoryTotalVolume}${d.inventoryUnitName}`).join(' / ')
 }
 
 // 获取主列表数据
@@ -689,7 +697,7 @@ const getList = async () => {
     })
     if (tableData.value.length > 0) {
       selectedRow.value = tableData.value[0]
-      statistics.applyTotal = formatBloodName(selectedRow.value)
+      statistics.applyTotal = formatApplyAmount(selectedRow.value)
       statistics.stockCurrent = formatInventory(selectedRow.value)
       getTabData()
     } else {
@@ -782,7 +790,7 @@ const handleSelectionChange = (selection) => {
 
 const handleCurrentChange = (row) => {
   selectedRow.value = row
-  statistics.applyTotal = row ? formatBloodName(row) : ''
+  statistics.applyTotal = row ? formatApplyAmount(row) : ''
   statistics.stockCurrent = row ? formatInventory(row) : ''
   getTabData()
 }
