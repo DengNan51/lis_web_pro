@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
+import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import PdfPreviewDialog from "@/components/PdfPreviewDialog/index.vue";
 import {
   auditCrossMatching,
@@ -21,7 +22,9 @@ import {
   saveCrossMatching
 } from "@/api/server/xkgl/bloodCrossMatching";
 import { useDicts } from "@/hooks/useDicts";
+import { getPrintConfigApi } from "@/api/server/print";
 import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl";
+import { useSso } from "@/stores/sso";
 import JzpxStockDialog from "./JzpxStockDialog.vue";
 
 const props = defineProps({
@@ -35,6 +38,12 @@ const bloodBagRows = ref([]);
 const selectedBloodBagRows = ref([]);
 const bloodBagTableRef = ref();
 const pdfPreviewRef = ref();
+const barcodePrintViewerRef = ref();
+const barcodePrintConfig = ref({ show: false });
+const isBarcodePrinting = ref(false);
+const ssoStore = useSso();
+let resolveBarcodePrint;
+let rejectBarcodePrint;
 const loading = ref(false);
 const issueDialogVisible = ref(false);
 const { dicts } = useDicts(["blood_cross_match_method", "blood_cross_match_result"]);
@@ -241,8 +250,8 @@ const handleBagCancel = () => {
   isBagEditing.value = false;
 };
 
-// 组装接口要求的交叉配血行数据并保存。
-const handleBagSave = async () => {
+// 组装接口要求的交叉配血行数据并保存，确认配血时延后刷新表格。
+const handleBagSave = async ({ showMessage = true, refreshRows = true } = {}) => {
   const data = bloodBagRows.value.map((row) => ({
     id: row.id,
     bloodApplyId: row.bloodApplyId,
@@ -261,11 +270,13 @@ const handleBagSave = async () => {
     crossResult: row.crossResult,
     remark: row.remark
   }));
-  await saveCrossMatching(data);
-  await loadBloodBagRows();
+  const res = await saveCrossMatching(data);
+  if (res.code && res.code != 200) return false;
+  if (refreshRows) await loadBloodBagRows();
   isBagEditing.value = false;
   originalBloodBagRows.value = [];
-  ElMessage.success("保存成功");
+  if (showMessage) ElMessage.success("保存成功");
+  return true;
 };
 
 // 记录当前选中的血袋，供确认配血提交主键数组。
@@ -285,11 +296,72 @@ const handleIssueOrderPrint = () => {
   });
 };
 
-// 确认配血，根据接口返回结果决定是否需要强制确认。
+// 模板完成数据加载后打印所选血袋条码。
+const handleBarcodePrintReady = async () => {
+  try {
+    const result = await barcodePrintViewerRef.value.printAuto();
+    if (result == false || result?.success == false) throw new Error(result?.message || "条码打印失败");
+    resolveBarcodePrint();
+  } catch (error) {
+    rejectBarcodePrint(error);
+  }
+};
+
+// 模板加载失败时终止条码打印。
+const handleBarcodePrintError = (error) => {
+  rejectBarcodePrint(error);
+};
+
+const barcodePrintMethods = {
+  setRef: (el) => (barcodePrintViewerRef.value = el),
+  onReady: handleBarcodePrintReady,
+  onError: handleBarcodePrintError
+};
+
+// 拼接所选血袋号，一次加载固定模板并打印。
+const handleBarcodePrint = async () => {
+  if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要打印条码的血袋");
+  if (isBarcodePrinting.value) return;
+  const orgId = ssoStore.ssoData?.data?.orgId;
+  if (!orgId) return ElMessage.warning("当前登录用户机构信息为空，无法打印条码");
+
+  isBarcodePrinting.value = true;
+  try {
+    const printConfig = await getPrintConfigApi();
+    const printPromise = new Promise((resolve, reject) => {
+      resolveBarcodePrint = resolve;
+      rejectBarcodePrint = reject;
+    });
+    barcodePrintConfig.value = {
+      show: true,
+      templateId: "2105128596204113920",
+      serverUrl: "http://10.0.15.33:32602",
+      token: printConfig.token,
+      projectCode: printConfig.projectCode,
+      mode: "realtime",
+      headless: true,
+      queryParams: { bagCode: selectedBloodBagRows.value.map((row) => row.bagCode).join(","), orgId }
+    };
+    await printPromise;
+    ElMessage.success("条码打印成功");
+  } catch (error) {
+    ElMessage.error(error.message || "条码打印失败");
+  } finally {
+    barcodePrintConfig.value = { show: false };
+    isBarcodePrinting.value = false;
+  }
+};
+
+// 编辑状态先保存当前表格，再根据接口返回结果决定是否需要强制确认。
 const handleConfirmMatch = async () => {
   if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要确认配血的血袋");
 
   const ids = selectedBloodBagRows.value.map((row) => row.id);
+  const wasEditing = isBagEditing.value;
+  if (wasEditing) {
+    const saved = await handleBagSave({ showMessage: false, refreshRows: false });
+    if (saved == false) return;
+  }
   const res = await confirmCrossMatching({ ids });
   if (res.data.needConfirm == false) {
     await loadBloodBagRows();
@@ -305,7 +377,10 @@ const handleConfirmMatch = async () => {
     "确认配血",
     { confirmButtonText: "确认", cancelButtonText: "取消", type: "warning" }
   ).catch(() => false);
-  if (confirmed == false) return;
+  if (confirmed == false) {
+    if (wasEditing) await loadBloodBagRows();
+    return;
+  }
 
   await confirmForceCrossMatching({ ids });
   await loadBloodBagRows();
@@ -362,9 +437,10 @@ const handleOpenStockDialog = () => {
   });
 };
 
-// 库存血袋引入成功后刷新当前申请单的交叉配血记录。
+// 库存血袋引入成功后刷新记录并进入编辑状态。
 const handleStockImported = async () => {
   await loadBloodBagRows();
+  handleBagEdit();
   emits("sample-updated");
 };
 
@@ -514,7 +590,7 @@ const handleMoreCommand = (command) => {
         <el-button v-if="!isBagEditing" size="small" type="primary" @click="handleBagEdit">编辑</el-button>
         <el-button v-else size="small" type="primary" @click="handleBagCancel">取消</el-button>
         <el-button size="small" class="danger-button" @click="handleDeleteMatch">删除</el-button>
-        <el-button size="small" type="primary" :disabled="!isBagEditing" @click="handleBagSave">保存</el-button>
+        <el-button size="small" type="primary" :disabled="!isBagEditing" @click="handleBagSave()">保存</el-button>
         <span class="toolbar-divider"></span>
         <el-button size="small" type="primary" @click="handleConfirmMatch">确认配血</el-button>
         <el-button size="small" type="primary" @click="handleAuditMatch">审核</el-button>
@@ -535,7 +611,7 @@ const handleMoreCommand = (command) => {
         </el-dropdown>
         <span class="toolbar-divider"></span>
         <el-button size="small" class="plain-button" @click="handleIssueOrderPrint">发血单打印</el-button>
-        <el-button size="small" class="plain-button">条码打印</el-button>
+        <el-button size="small" class="plain-button" :loading="isBarcodePrinting" @click="handleBarcodePrint">条码打印</el-button>
         <el-popover
           trigger="hover"
           placement="top-end"
@@ -651,6 +727,7 @@ const handleMoreCommand = (command) => {
       ref="stockDialogRef"
       @imported="handleStockImported"
     />
+    <PdfPrintProvider :config="barcodePrintConfig" :methods="barcodePrintMethods" />
     <PdfPreviewDialog ref="pdfPreviewRef" />
   </section>
 </template>
