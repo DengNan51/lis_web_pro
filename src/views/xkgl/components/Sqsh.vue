@@ -1,5 +1,5 @@
 <template>
- <div class="h-full w-full sqsh-page flex flex-col">
+  <div class="h-full w-full sqsh-page flex flex-col">
     <!-- ========== 顶部：按钮 + 查询筛选 同一行左右布局 ========== -->
     <div class="top-btn-group flex items-start">
       <!-- 左侧：操作按钮 -->
@@ -14,10 +14,12 @@
         <!-- 右侧统计信息，放在按钮组后面 -->
         <div class="statistics-info flex items-center gap-3 text-sm text-gray-600 flex-shrink-0">
           <div class="medium">
-            本次申请：<span class="text-blue-600 font-medium">{{ statistics.applyTotal }}</span>
-          <span class="stock-label">
-            库存量：<span class="text-blue-600 font-medium">{{ statistics.stockCurrent }}</span>
-          </span>
+            本次申请：
+            <span class="text-blue-600 font-medium">{{ statistics.applyTotal }}</span>
+            <span class="stock-label">
+              库存量：
+              <span class="text-blue-600 font-medium">{{ statistics.stockCurrent }}</span>
+            </span>
           </div>
         </div>
       </div>
@@ -26,16 +28,10 @@
       <div class="search-right ml-auto">
         <el-form :model="queryForm" inline size="default">
           <el-form-item>
-      <el-checkbox v-model="queryForm.isUrgent" :true-value="1" :false-value="null" @change="handleSearch">紧急</el-checkbox>
-    </el-form-item>
+            <el-checkbox v-model="queryForm.isUrgent" :true-value="1" :false-value="null" @change="handleSearch">紧急</el-checkbox>
+          </el-form-item>
           <el-form-item label="状态">
-            <el-select
-              v-model="queryForm.status"
-              placeholder="全部"
-              clearable
-              style="width: 100px"
-              @change="handleSearch"
-            >
+            <el-select v-model="queryForm.status" placeholder="全部" clearable style="width: 100px" @change="handleSearch">
               <el-option label="全部" value="" />
               <el-option label="已审核" value="1" />
               <el-option label="未审核" value="0" />
@@ -61,20 +57,19 @@
           </el-form-item>
 
           <el-form-item>
-  <el-input
-    v-model="queryForm.keyword"
-    placeholder="请输入姓名/住院号/申请单号"
-    clearable
-    style="width: 260px"
-    @keyup.enter="handleSearch"
-    @clear="handleReset"
-  >
-    <template #suffix>
-      <el-icon class="search-icon" @click="handleSearch"><Search /></el-icon>
-    </template>
-  </el-input>
-</el-form-item>
-            
+            <el-input
+              v-model="queryForm.keyword"
+              placeholder="请输入姓名/住院号/申请单号"
+              clearable
+              style="width: 260px"
+              @keyup.enter="handleSearch"
+              @clear="handleReset"
+            >
+              <template #suffix>
+                <el-icon class="search-icon" @click="handleSearch"><Search /></el-icon>
+              </template>
+            </el-input>
+          </el-form-item>
         </el-form>
       </div>
     </div>
@@ -109,18 +104,18 @@
       </div>
 
       <!-- 分页 -->
-<div class="pagination-wrap flex items-center justify-between pt-3">
-  <span class="text-gray-500 text-sm">共 {{ page.total }} 项数据</span>
-  <el-pagination
-    v-model:current-page="page.pageNum"
-    v-model:page-size="page.pageSize"
-    :page-sizes="[10, 20, 50, 100]"
-    :total="page.total"
-    layout="sizes, prev, pager, next, jumper"
-    @size-change="handlePageSizeChange"
-    @current-change="handlePageChange"
-  />
-</div>
+      <div class="pagination-wrap flex items-center justify-between pt-3">
+        <span class="text-gray-500 text-sm">共 {{ page.total }} 项数据</span>
+        <el-pagination
+          v-model:current-page="page.pageNum"
+          v-model:page-size="page.pageSize"
+          :page-sizes="[10, 20, 50, 100]"
+          :total="page.total"
+          layout="sizes, prev, pager, next, jumper"
+          @size-change="handlePageSizeChange"
+          @current-change="handlePageChange"
+        />
+      </div>
     </div>
 
     <!-- ========== Tab切换：项目明细 / 历史申请明细 ========== -->
@@ -143,20 +138,13 @@
         </div>
       </div>
     </div>
-
   </div>
 
   <!-- 查看申请直接展示列表接口返回的申请及明细。 -->
   <SqshApplyDialog ref="applyDialogRef" />
 
   <!-- ========== 申请驳回弹窗 ========== -->
-  <el-dialog
-    v-model="rejectDialogVisible"
-    width="700px"
-    top="26vh"
-    :close-on-click-modal="false"
-    destroy-on-close
-  >
+  <el-dialog v-model="rejectDialogVisible" width="700px" top="26vh" :close-on-click-modal="false" destroy-on-close>
     <template #header>
       <div class="reject-dialog-header">
         <el-icon class="reject-dialog-icon" :size="18" color="#E6A23C"><WarningFilled /></el-icon>
@@ -165,18 +153,8 @@
     </template>
     <el-form label-position="top">
       <el-form-item label="驳回原因">
-        <el-select
-          v-model="rejectReason"
-          placeholder="请选择驳回原因"
-          filterable
-          style="width: 100%"
-        >
-          <el-option
-            v-for="item in dicts.blood_apply_reject_reason"
-            :key="item.value"
-            :label="item.name"
-            :value="item.name"
-          />
+        <el-select v-model="rejectReason" placeholder="请选择驳回原因" filterable style="width: 100%">
+          <el-option v-for="item in dicts.blood_apply_reject_reason" :key="item.value" :label="item.name" :value="item.name" />
         </el-select>
       </el-form-item>
     </el-form>
@@ -187,14 +165,13 @@
   </el-dialog>
 </template>
 
-
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Refresh, Search, WarningFilled } from '@element-plus/icons-vue'
-import ShowTable from '@/components/showTable/index.vue'
-import SqshApplyDialog from './SqshApplyDialog.vue'
-import { useDicts } from '@/hooks/useDicts'
+import { ref, reactive, onMounted } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { Refresh, Search, WarningFilled } from "@element-plus/icons-vue";
+import ShowTable from "@/components/showTable/index.vue";
+import SqshApplyDialog from "./SqshApplyDialog.vue";
+import { useDicts } from "@/hooks/useDicts";
 import {
   getBloodApplyPage,
   pullBloodApply,
@@ -203,185 +180,197 @@ import {
   rejectBloodApply,
   cancelBloodApply,
   getBloodApplyHistory
-} from '@/api/server/xkgl/bloodApply'
+} from "@/api/server/xkgl/bloodApply";
 
 // ============================================================
 //  1. 状态定义
 // ============================================================
-const loading = ref(false)
-const syncLoading = ref(false)
-const tabLoading = ref(false)
-const activeTab = ref('item')
-const multipleSelection = ref([])
-const selectedRow = ref(null)
-const mainTableRef = ref(null)
-const applyDialogRef = ref(null)
-const rejectDialogVisible = ref(false)
-const rejectReason = ref('')
+const loading = ref(false);
+const syncLoading = ref(false);
+const tabLoading = ref(false);
+const activeTab = ref("item");
+const multipleSelection = ref([]);
+const selectedRow = ref(null);
+const mainTableRef = ref(null);
+const applyDialogRef = ref(null);
+const rejectDialogVisible = ref(false);
+const rejectReason = ref("");
 // 驳回原因取业务字典「申请驳回原因」，提交时传字典项名称
-const { dicts } = useDicts(['blood_apply_reject_reason'])
+const { dicts } = useDicts(["blood_apply_reject_reason"]);
 
 const queryForm = reactive({
-  status: '',
+  status: "",
   dateRange: [],
-  keyword: '',
+  keyword: "",
   isUrgent: null
-})
+});
 
 const page = reactive({
   pageNum: 1,
   pageSize: 20,
   total: 0
-})
+});
 
 // ============================================================
 //  2. 统计信息
 // ============================================================
 const statistics = reactive({
-  applyTotal: '',
-  stockCurrent: '',
-  stockTotal: '',
+  applyTotal: "",
+  stockCurrent: "",
+  stockTotal: "",
   isLargeAmount: false
-})
+});
 
 // ============================================================
 //  3. 默认日期范围
 // ============================================================
 const getDefaultDateRange = () => {
-  const now = new Date()
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7)
-  const end = now
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+  const end = now;
   const format = (d) => {
-    const year = d.getFullYear()
-    const month = String(d.getMonth() + 1).padStart(2, '0')
-    const day = String(d.getDate()).padStart(2, '0')
-    return `${year}/${month}/${day}`
-  }
-  return [format(start), format(end)]
-}
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${year}/${month}/${day}`;
+  };
+  return [format(start), format(end)];
+};
 
-const defaultDateRange = ref(getDefaultDateRange())
-queryForm.dateRange = getDefaultDateRange()
+const defaultDateRange = ref(getDefaultDateRange());
+queryForm.dateRange = getDefaultDateRange();
 
 // ============================================================
 //  4. 表格数据
 // ============================================================
-const tableData = ref([])
-const tabTableData = ref([])
-const tabRequestId = ref(0)
+const tableData = ref([]);
+const tabTableData = ref([]);
+const tabRequestId = ref(0);
 
 // 主表格列配置：血型、抗筛和拟用血时间直接绑定列表接口字段
 const mainColumns = [
-  { prop: 'seq', label: '序号', width: 50, align: 'center', fixed: 'left' },
-  { prop: 'statusText', label: '状态', width: 86, align: 'center', fixed: 'left' },
-  { prop: 'name', label: '姓名', width: 153, fixed: 'left' },
-  { prop: 'sex', label: '性别', width: 72, align: 'center' },
-  { prop: 'age', label: '年龄', width: 64, align: 'center' },
-  { prop: 'applyType', label: '申请类型', width: 90, align: 'center' },
-  { prop: 'bloodName', label: '血液名称', minWidth: 357 },
-  { prop: 'aboName', label: 'ABO血型', width: 69, align: 'center' },
-  { prop: 'rhDName', label: 'RhD血型', width: 83, align: 'center' },
-  { prop: 'antibodyScreenFlagName', label: '抗筛', width: 115, align: 'center' },
-  { prop: 'massiveTransfusionFlagName', label: '是否大量用血', width: 163, align: 'center' },
-  { prop: 'plannedTransfusionTime', label: '拟用血时间', width: 108 },
-  { prop: 'applyUser', label: '申请医生', width: 132 },
-  { prop: 'applyDept', label: '申请科室', width: 143 },
-  { prop: 'inhospitalNo', label: '住院号', width: 175 },
-  { prop: 'applyNo', label: '申请单号', width: 175 },
-  { prop: 'transfusionPurpose', label: '输血目的', width: 175 },
-  { prop: 'clinicalDiagnosisName', label: '临床诊断', width: 175 },
-  { prop: 'applyTime', label: '申请时间', width: 108 },
-  { prop: 'auditTime', label: '审核时间', width: 108 },
-  { prop: 'retrieveTime', label: '驳回时间', width: 108 },
-  { prop: 'rejectReason', label: '驳回原因', width: 175 }
-]
+  { prop: "seq", label: "序号", width: 50, align: "center", fixed: "left" },
+  { prop: "statusText", label: "状态", width: 86, align: "center", fixed: "left" },
+  { prop: "name", label: "姓名", width: 153, fixed: "left" },
+  { prop: "sex", label: "性别", width: 72, align: "center" },
+  { prop: "age", label: "年龄", width: 64, align: "center" },
+  { prop: "applyType", label: "申请类型", width: 90, align: "center" },
+  { prop: "bloodName", label: "血液名称", minWidth: 357 },
+  { prop: "aboName", label: "ABO血型", width: 69, align: "center" },
+  { prop: "rhDName", label: "RhD血型", width: 83, align: "center" },
+  { prop: "antibodyScreenFlagName", label: "抗筛", width: 115, align: "center" },
+  { prop: "massiveTransfusionFlagName", label: "是否大量用血", width: 163, align: "center" },
+  { prop: "plannedTransfusionTime", label: "拟用血时间", width: 108 },
+  { prop: "applyUser", label: "申请医生", width: 132 },
+  { prop: "applyDept", label: "申请科室", width: 143 },
+  { prop: "inhospitalNo", label: "住院号", width: 175 },
+  { prop: "applyNo", label: "申请单号", width: 175 },
+  { prop: "transfusionPurpose", label: "输血目的", width: 175 },
+  { prop: "clinicalDiagnosisName", label: "临床诊断", width: 175 },
+  { prop: "applyTime", label: "申请时间", width: 108 },
+  { prop: "auditTime", label: "审核时间", width: 108 },
+  { prop: "retrieveTime", label: "驳回时间", width: 108 },
+  { prop: "rejectReason", label: "驳回原因", width: 175 }
+];
 
 // 底部 Tab 表格列配置
 const tabColumns = [
-  { prop: 'applyTime', label: '申请时间', minWidth: 130 },
-  { prop: 'bloodKind', label: '血液品种', minWidth: 160 },
-  { prop: 'applyABO', label: '申请ABO', minWidth: 90, align: 'center' },
-  { prop: 'applyRh', label: '申请Rh', minWidth: 90, align: 'center' },
-  { prop: 'applyCount', label: '申请量', minWidth: 90, align: 'center' },
-  { prop: 'unit', label: '单位', minWidth: 80, align: 'center' },
-  { prop: 'applyNo', label: '申请单号', minWidth: 140 },
-  { prop: 'auditTime', label: '审核时间', minWidth: 130 }
-]
+  { prop: "applyTime", label: "申请时间", minWidth: 130 },
+  { prop: "bloodKind", label: "血液品种", minWidth: 160 },
+  { prop: "applyABO", label: "申请ABO", minWidth: 90, align: "center" },
+  { prop: "applyRh", label: "申请Rh", minWidth: 90, align: "center" },
+  { prop: "applyCount", label: "申请量", minWidth: 90, align: "center" },
+  { prop: "unit", label: "单位", minWidth: 80, align: "center" },
+  { prop: "applyNo", label: "申请单号", minWidth: 140 },
+  { prop: "auditTime", label: "审核时间", minWidth: 130 }
+];
 
 // 历史申请明细直接使用 history 接口字段。
 const historyColumns = [
-  { prop: 'applyTime', label: '申请时间', minWidth: 130 },
-  { prop: 'bloodProduct', label: '血液品种', minWidth: 160 },
-  { prop: 'aboType', label: '申请ABO', minWidth: 90, align: 'center' },
-  { prop: 'rhType', label: '申请Rh', minWidth: 90, align: 'center' },
-  { prop: 'applyAmount', label: '申请量', minWidth: 90, align: 'center' },
-  { prop: 'unit', label: '单位', minWidth: 80, align: 'center' },
-  { prop: 'applyNo', label: '申请单号', minWidth: 140 },
-  { prop: 'auditTime', label: '审核时间', minWidth: 130 }
-]
+  { prop: "applyTime", label: "申请时间", minWidth: 130 },
+  { prop: "bloodProduct", label: "血液品种", minWidth: 160 },
+  { prop: "aboType", label: "申请ABO", minWidth: 90, align: "center" },
+  { prop: "rhType", label: "申请Rh", minWidth: 90, align: "center" },
+  { prop: "applyAmount", label: "申请量", minWidth: 90, align: "center" },
+  { prop: "unit", label: "单位", minWidth: 80, align: "center" },
+  { prop: "applyNo", label: "申请单号", minWidth: 140 },
+  { prop: "auditTime", label: "审核时间", minWidth: 130 }
+];
 
 // 状态映射（接口 auditStatus -> 前端 tag 类型）
 const statusMap = {
-  0: { text: '未审核', tag: 'warning' },
-  1: { text: '已审核', tag: 'success' },
-  2: { text: '驳回', tag: 'danger' },
-  3: { text: '取消审核', tag: 'warning' },
-  4: { text: '已作废', tag: 'info' }
-}
+  0: { text: "未审核", tag: "warning" },
+  1: { text: "已审核", tag: "success" },
+  2: { text: "驳回", tag: "danger" },
+  3: { text: "取消审核", tag: "warning" },
+  4: { text: "已作废", tag: "info" }
+};
 
 // 把后端混在一起的血液品种字符串解析为 { name, amount, unit }
 const parseBloodProductName = (name) => {
-  if (!name) return { name: '', amount: '', unit: '' }
-  const str = String(name).trim()
-  const match = str.match(/^(.*?)\s+(\d+(?:\.\d+)?)\s*([A-Za-z]+)$/)
+  if (!name) return { name: "", amount: "", unit: "" };
+  const str = String(name).trim();
+  const match = str.match(/^(.*?)\s+(\d+(?:\.\d+)?)\s*([A-Za-z]+)$/);
   if (match) {
-    return { name: match[1].trim(), amount: match[2], unit: match[3] }
+    return { name: match[1].trim(), amount: match[2], unit: match[3] };
   }
-  return { name: str, amount: '', unit: '' }
-}
+  return { name: str, amount: "", unit: "" };
+};
 
 // 将 detailList 拼接为血液名称（用 / 分隔）
 const formatBloodName = (row) => {
-  const list = row.detailList || []
-  return list.map(d => {
-    const parsed = parseBloodProductName(d.bloodProductName)
-    const amount = d.applyAmount || parsed.amount
-    const unit = d.unit || parsed.unit
-    // return `${parsed.name || ''} ${d.aboType || ''}${d.rhType || ''} ${amount || ''}${unit || ''}`.trim()
-    return `${parsed.name || ''} ${amount || ''}${unit || ''}`.trim()
-  }).join(' / ') || row.bloodName || ''
-}
+  const list = row.detailList || [];
+  return (
+    list
+      .map((d) => {
+        const parsed = parseBloodProductName(d.bloodProductName);
+        const amount = d.applyAmount || parsed.amount;
+        const unit = d.unit || parsed.unit;
+        // return `${parsed.name || ''} ${d.aboType || ''}${d.rhType || ''} ${amount || ''}${unit || ''}`.trim()
+        return `${parsed.name || ""} ${amount || ""}${unit || ""}`.trim();
+      })
+      .join(" / ") ||
+    row.bloodName ||
+    ""
+  );
+};
 
 // 顶部申请量按明细中的申请量和单位展示
 const formatApplyAmount = (row) => {
-  const list = row.detailList || []
-  return list.filter(d => Number.isFinite(d.applyAmount) && d.unit).map(d => `${d.applyAmount}${d.unit}`).join(' / ')
-}
+  const list = row.detailList || [];
+  return list
+    .filter((d) => Number.isFinite(d.applyAmount) && d.unit)
+    .map((d) => `${d.applyAmount}${d.unit}`)
+    .join(" / ");
+};
 
 // 顶部库存量按明细中的库存总量和单位名称展示
 const formatInventory = (row) => {
-  const list = row.detailList || []
-  return list.filter(d => Number.isFinite(d.inventoryTotalVolume) && d.inventoryUnitName).map(d => `${d.inventoryTotalVolume}${d.inventoryUnitName}`).join(' / ')
-}
+  const list = row.detailList || [];
+  return list
+    .filter((d) => Number.isFinite(d.inventoryTotalVolume) && d.inventoryUnitName)
+    .map((d) => `${d.inventoryTotalVolume}${d.inventoryUnitName}`)
+    .join(" / ");
+};
 
 // 获取主列表数据
 const getList = async () => {
-  loading.value = true
+  loading.value = true;
   try {
     const params = {
       pageNum: page.pageNum,
       pageSize: page.pageSize,
       keyword: queryForm.keyword || undefined,
       isUrgent: queryForm.isUrgent == 1 ? 1 : queryForm.isUrgent == 0 ? 0 : undefined,
-      auditStatus: queryForm.status !== '' ? Number(queryForm.status) : undefined,
-      startTime: queryForm.dateRange && queryForm.dateRange[0] ? `${queryForm.dateRange[0].replace(/\//g, '-')} 00:00:00` : undefined,
-      endTime: queryForm.dateRange && queryForm.dateRange[1] ? `${queryForm.dateRange[1].replace(/\//g, '-')} 23:59:59` : undefined
-    }
-    const res = await getBloodApplyPage(params)
-    const records = res.data?.records || []
-    page.total = res.data?.total || 0
+      auditStatus: queryForm.status !== "" ? Number(queryForm.status) : undefined,
+      startTime: queryForm.dateRange && queryForm.dateRange[0] ? `${queryForm.dateRange[0].replace(/\//g, "-")} 00:00:00` : undefined,
+      endTime: queryForm.dateRange && queryForm.dateRange[1] ? `${queryForm.dateRange[1].replace(/\//g, "-")} 23:59:59` : undefined
+    };
+    const res = await getBloodApplyPage(params);
+    const records = res.data?.records || [];
+    page.total = res.data?.total || 0;
     tableData.value = records.map((item, index) => {
-      const status = statusMap[item.auditStatus] || { text: item.auditStatusName || '', tag: '' }
+      const status = statusMap[item.auditStatus] || { text: item.auditStatusName || "", tag: "" };
       return {
         ...item,
         seq: (page.pageNum - 1) * page.pageSize + index + 1,
@@ -403,46 +392,46 @@ const getList = async () => {
         retrieveTime: item.rejectTime,
         rejectReason: item.rejectReason,
         rejectReasonName: item.rejectReasonName
-      }
-    })
+      };
+    });
     if (tableData.value.length > 0) {
-      selectedRow.value = tableData.value[0]
-      statistics.applyTotal = formatApplyAmount(selectedRow.value)
-      statistics.stockCurrent = formatInventory(selectedRow.value)
-      getTabData()
+      selectedRow.value = tableData.value[0];
+      statistics.applyTotal = formatApplyAmount(selectedRow.value);
+      statistics.stockCurrent = formatInventory(selectedRow.value);
+      getTabData();
     } else {
-      ++tabRequestId.value
-      selectedRow.value = null
-      statistics.applyTotal = ''
-      statistics.stockCurrent = ''
-      tabTableData.value = []
-      tabLoading.value = false
+      ++tabRequestId.value;
+      selectedRow.value = null;
+      statistics.applyTotal = "";
+      statistics.stockCurrent = "";
+      tabTableData.value = [];
+      tabLoading.value = false;
     }
   } catch (error) {
-    console.error(error)
-    ElMessage.error('加载数据失败')
+    console.error(error);
+    ElMessage.error("加载数据失败");
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 // 获取 Tab 表格数据
 const getTabData = async () => {
-  const requestId = ++tabRequestId.value
+  const requestId = ++tabRequestId.value;
   if (!selectedRow.value) {
-    tabTableData.value = []
-    return
+    tabTableData.value = [];
+    return;
   }
-  tabLoading.value = true
+  tabLoading.value = true;
   try {
-    if (activeTab.value === 'item') {
-      const row = selectedRow.value
-      tabTableData.value = []
-      const res = await getBloodApplyDetail(row.id)
-      if (requestId != tabRequestId.value) return
-      const detail = res.data
+    if (activeTab.value === "item") {
+      const row = selectedRow.value;
+      tabTableData.value = [];
+      const res = await getBloodApplyDetail(row.id);
+      if (requestId != tabRequestId.value) return;
+      const detail = res.data;
       // 时间和申请单号取详情外层，其余列取详情明细行
-      tabTableData.value = detail.detailList.map(d => ({
+      tabTableData.value = detail.detailList.map((d) => ({
         applyTime: detail.applyTime,
         bloodKind: d.hisBloodProductName,
         applyABO: d.applyAboName,
@@ -451,201 +440,201 @@ const getTabData = async () => {
         unit: d.hisUnit,
         applyNo: detail.applyNo,
         auditTime: detail.auditTime
-      }))
-    } else if (activeTab.value === 'history') {
-      tabTableData.value = []
-      const res = await getBloodApplyHistory(selectedRow.value.inpatientNo)
-      if (requestId != tabRequestId.value) return
-      tabTableData.value = res.data
+      }));
+    } else if (activeTab.value === "history") {
+      tabTableData.value = [];
+      const res = await getBloodApplyHistory(selectedRow.value.inpatientNo);
+      if (requestId != tabRequestId.value) return;
+      tabTableData.value = res.data;
     }
   } catch (error) {
-    console.error(error)
-    if (requestId == tabRequestId.value) tabTableData.value = []
+    console.error(error);
+    if (requestId == tabRequestId.value) tabTableData.value = [];
   } finally {
-    if (requestId == tabRequestId.value) tabLoading.value = false
+    if (requestId == tabRequestId.value) tabLoading.value = false;
   }
-}
+};
 
 // ============================================================
 //  5. 事件处理
 // ============================================================
 const handleSearch = () => {
-  page.pageNum = 1
-  getList()
-}
+  page.pageNum = 1;
+  getList();
+};
 
 // 切换页码：保留页码直接查询
 const handlePageChange = () => {
-  getList()
-}
+  getList();
+};
 
 // 切换每页条数：回到第一页再查询
 const handlePageSizeChange = () => {
-  page.pageNum = 1
-  getList()
-}
+  page.pageNum = 1;
+  getList();
+};
 
 const handleReset = () => {
-  queryForm.status = ''
-  queryForm.dateRange = getDefaultDateRange()
-  queryForm.keyword = ''
-  queryForm.isUrgent = null
-  page.pageNum = 1
-  getList()
-}
+  queryForm.status = "";
+  queryForm.dateRange = getDefaultDateRange();
+  queryForm.keyword = "";
+  queryForm.isUrgent = null;
+  page.pageNum = 1;
+  getList();
+};
 
 const handleSelectionChange = (selection) => {
-  multipleSelection.value = selection
-}
+  multipleSelection.value = selection;
+};
 
 const handleCurrentChange = (row) => {
-  selectedRow.value = row
-  statistics.applyTotal = row ? formatApplyAmount(row) : ''
-  statistics.stockCurrent = row ? formatInventory(row) : ''
-  getTabData()
-}
+  selectedRow.value = row;
+  statistics.applyTotal = row ? formatApplyAmount(row) : "";
+  statistics.stockCurrent = row ? formatInventory(row) : "";
+  getTabData();
+};
 
 const handleTabChange = () => {
-  getTabData()
-}
+  getTabData();
+};
 
 // 按钮操作
 const handleAuditPass = async () => {
   if (multipleSelection.value.length === 0) {
-    ElMessage.warning('请先选择需要审核的申请')
-    return
+    ElMessage.warning("请先选择需要审核的申请");
+    return;
   }
   try {
-    await ElMessageBox.confirm(
-      `确定要通过选中的 ${multipleSelection.value.length} 条申请吗？`,
-      '审核通过',
-      { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' }
-    )
+    await ElMessageBox.confirm(`确定要通过选中的 ${multipleSelection.value.length} 条申请吗？`, "审核通过", {
+      type: "warning",
+      confirmButtonText: "确定",
+      cancelButtonText: "取消"
+    });
     for (const row of multipleSelection.value) {
-      await auditBloodApply({ id: row.id })
+      await auditBloodApply({ id: row.id });
     }
-    ElMessage.success(`已通过 ${multipleSelection.value.length} 条申请`)
-    multipleSelection.value = []
-    getList()
+    ElMessage.success(`已通过 ${multipleSelection.value.length} 条申请`);
+    multipleSelection.value = [];
+    getList();
   } catch {}
-}
+};
 
 const handleAuditReject = () => {
   if (multipleSelection.value.length === 0) {
-    ElMessage.warning('请先选择需要驳回的申请')
-    return
+    ElMessage.warning("请先选择需要驳回的申请");
+    return;
   }
-  rejectReason.value = ''
-  rejectDialogVisible.value = true
-}
+  rejectReason.value = "";
+  rejectDialogVisible.value = true;
+};
 
 const confirmReject = async () => {
   if (!rejectReason.value) {
-    ElMessage.warning('请选择驳回原因')
-    return
+    ElMessage.warning("请选择驳回原因");
+    return;
   }
   try {
     for (const row of multipleSelection.value) {
-      await rejectBloodApply({ id: row.id, rejectReason: rejectReason.value })
+      await rejectBloodApply({ id: row.id, rejectReason: rejectReason.value });
     }
-    ElMessage.success(`已驳回 ${multipleSelection.value.length} 条申请`)
-    multipleSelection.value = []
-    rejectDialogVisible.value = false
-    getList()
+    ElMessage.success(`已驳回 ${multipleSelection.value.length} 条申请`);
+    multipleSelection.value = [];
+    rejectDialogVisible.value = false;
+    getList();
   } catch (error) {
-    console.error(error)
+    console.error(error);
   }
-}
+};
 
 const handleCancelAudit = async () => {
   if (multipleSelection.value.length === 0) {
-    ElMessage.warning('请先选择需要取消审核的申请')
-    return
+    ElMessage.warning("请先选择需要取消审核的申请");
+    return;
   }
   try {
-    await ElMessageBox.confirm(
-      `确定要取消选中的 ${multipleSelection.value.length} 条申请的审核吗？`,
-      '取消审核',
-      { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' }
-    )
+    await ElMessageBox.confirm(`确定要取消选中的 ${multipleSelection.value.length} 条申请的审核吗？`, "取消审核", {
+      type: "warning",
+      confirmButtonText: "确定",
+      cancelButtonText: "取消"
+    });
     for (const row of multipleSelection.value) {
-      await cancelBloodApply(row.id)
+      await cancelBloodApply(row.id);
     }
-    ElMessage.success(`已取消 ${multipleSelection.value.length} 条申请的审核`)
-    multipleSelection.value = []
-    getList()
+    ElMessage.success(`已取消 ${multipleSelection.value.length} 条申请的审核`);
+    multipleSelection.value = [];
+    getList();
   } catch {}
-}
+};
 
 const handleViewApply = () => {
   if (multipleSelection.value.length === 0) {
-    ElMessage.warning('请先选择一条申请')
-    return
+    ElMessage.warning("请先选择一条申请");
+    return;
   }
   if (multipleSelection.value.length > 1) {
-    ElMessage.warning('请只选择一条申请查看')
-    return
+    ElMessage.warning("请只选择一条申请查看");
+    return;
   }
-  applyDialogRef.value.open(multipleSelection.value[0])
-}
+  applyDialogRef.value.open(multipleSelection.value[0]);
+};
 
 const handleRefresh = () => {
-  ElMessage.success('刷新成功')
-  getList()
-}
+  ElMessage.success("刷新成功");
+  getList();
+};
 
 // 按当前申请时间同步 HIS 待审核申请，并刷新列表
 const handleSync = async () => {
   if (!queryForm.dateRange?.[0] || !queryForm.dateRange?.[1]) {
-    ElMessage.warning('请选择申请时间')
-    return
+    ElMessage.warning("请选择申请时间");
+    return;
   }
-  syncLoading.value = true
+  syncLoading.value = true;
   try {
     const res = await pullBloodApply({
-      startTime: `${queryForm.dateRange[0].replace(/\//g, '-')} 00:00:00`,
-      endTime: `${queryForm.dateRange[1].replace(/\//g, '-')} 23:59:59`,
+      startTime: `${queryForm.dateRange[0].replace(/\//g, "-")} 00:00:00`,
+      endTime: `${queryForm.dateRange[1].replace(/\//g, "-")} 23:59:59`,
       applyStatus: 0
-    })
+    });
     if (res.data.failedCount > 0) {
-      ElMessage.warning(`同步完成：成功 ${res.data.persistedCount} 条，失败 ${res.data.failedCount} 条`)
+      ElMessage.warning(`同步完成：成功 ${res.data.persistedCount} 条，失败 ${res.data.failedCount} 条`);
     } else {
-      ElMessage.success(`同步成功：${res.data.persistedCount} 条`)
+      ElMessage.success(`同步成功：${res.data.persistedCount} 条`);
     }
-    getList()
+    getList();
   } finally {
-    syncLoading.value = false
+    syncLoading.value = false;
   }
-}
+};
 
 // 行操作
 const handleEdit = (row) => {
-  ElMessage.info(`编辑申请：${row.applyNo}`)
-}
+  ElMessage.info(`编辑申请：${row.applyNo}`);
+};
 
 const handleApprove = async (row) => {
   try {
-    await ElMessageBox.confirm(`确定通过 ${row.name} 的申请吗？`, '审核通过', { type: 'warning' })
-    ElMessage.success(`${row.name} 申请已通过`)
-    getList()
+    await ElMessageBox.confirm(`确定通过 ${row.name} 的申请吗？`, "审核通过", { type: "warning" });
+    ElMessage.success(`${row.name} 申请已通过`);
+    getList();
   } catch {}
-}
+};
 
 const handleDelete = async (row) => {
   try {
-    await ElMessageBox.confirm(`确定删除 ${row.name} 的申请吗？`, '删除确认', { type: 'error' })
-    ElMessage.success(`已删除 ${row.name} 的申请`)
-    getList()
+    await ElMessageBox.confirm(`确定删除 ${row.name} 的申请吗？`, "删除确认", { type: "error" });
+    ElMessage.success(`已删除 ${row.name} 的申请`);
+    getList();
   } catch {}
-}
+};
 
 // ============================================================
 //  6. 生命周期
 // ============================================================
 onMounted(() => {
-  getList()
-  getTabData()
-})
+  getList();
+  getTabData();
+});
 
 // ============================================================
 //  7. 暴露
@@ -653,31 +642,31 @@ onMounted(() => {
 defineExpose({
   refresh: getList,
   getList
-})
+});
 </script>
 
 <style scoped lang="scss">
 // ============================================================
 // Figma 设计 Token（节点 #9772:9386）
 // ============================================================
-$brand-primary: #3562EC;
-$brand-focus: #D9E1FF;
-$brand-hover: #EAEFFF;
-$gray-1: #F3F3F3;
-$gray-2: #F7F7F7;
-$gray-3: #E7E7E7;
-$gray-4: #DCDCDC;
+$brand-primary: #3562ec;
+$brand-focus: #d9e1ff;
+$brand-hover: #eaefff;
+$gray-1: #f3f3f3;
+$gray-2: #f7f7f7;
+$gray-3: #e7e7e7;
+$gray-4: #dcdcdc;
 $gray-6: #999999;
 $gray-9: #333333;
-$success-bg: #E3F9E9;
-$success-border: #C6F3D7;
-$success-text: #2BA471;
-$error-bg: #FFF0ED;
-$error-border: #FFD8D2;
-$error-text: #D54941;
-$warning-bg: #FFF1E9;
-$warning-border: #FFD9C2;
-$warning-text: #E37318;
+$success-bg: #e3f9e9;
+$success-border: #c6f3d7;
+$success-text: #2ba471;
+$error-bg: #fff0ed;
+$error-border: #ffd8d2;
+$error-text: #d54941;
+$warning-bg: #fff1e9;
+$warning-border: #ffd9c2;
+$warning-text: #e37318;
 
 // ============================================================
 // 全局样式
