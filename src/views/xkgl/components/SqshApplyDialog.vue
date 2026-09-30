@@ -60,6 +60,9 @@ defineExpose({ open })
       <section class="apply-section">
         <div class="section-heading">
           <div class="section-title">申请信息</div>
+          <!-- 申请标识展示当前申请行的接口名称字段。 -->
+          <span>抗筛标识：{{ apply.antibodyScreenFlagName }}</span>
+          <span>大量用血：{{ apply.massiveTransfusionFlagName }}</span>
           <span>预定输血时间：{{ apply.plannedTransfusionTime }}</span>
         </div>
         <el-table :data="apply.detailList" border class="apply-detail-table">
