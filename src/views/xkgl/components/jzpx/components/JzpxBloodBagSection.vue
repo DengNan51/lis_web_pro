@@ -299,7 +299,7 @@ const handleIssueOrderPrint = () => {
 // 模板完成数据加载后打印所选血袋条码。
 const handleBarcodePrintReady = async () => {
   try {
-    const result = await barcodePrintViewerRef.value.printAuto();
+    const result = await barcodePrintViewerRef.value.printAuto('lis-barcode');
     if (result == false || result?.success == false) throw new Error(result?.message || "条码打印失败");
     resolveBarcodePrint();
   } catch (error) {
@@ -335,7 +335,7 @@ const handleBarcodePrint = async () => {
     barcodePrintConfig.value = {
       show: true,
       templateId: "2105128596204113920",
-      serverUrl: "http://10.0.15.33:32602",
+      serverUrl: printConfig.serverUrl,
       token: printConfig.token,
       projectCode: printConfig.projectCode,
       mode: "realtime",
@@ -359,7 +359,7 @@ const handleConfirmMatch = async () => {
   const ids = selectedBloodBagRows.value.map((row) => row.id);
   const wasEditing = isBagEditing.value;
   if (wasEditing) {
-    const saved = await handleBagSave({ showMessage: false, refreshRows: false });
+    const saved = await handleBagSave({ showMessage: true, refreshRows: true });
     if (saved == false) return;
   }
   const res = await confirmCrossMatching({ ids });
