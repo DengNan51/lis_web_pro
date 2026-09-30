@@ -32,7 +32,7 @@ defineExpose({ open })
           <span>住院号：{{ apply.inpatientNo }}</span>
           <span>入院日期：{{ apply.admissionTime }}</span>
         </div>
-        <div class="patient-diagnosis">临床诊断：{{ apply.clinicalDiagnosis }}</div>
+        <div class="patient-diagnosis">临床诊断：{{ apply.clinicalDiagnosisName }}</div>
       </div>
 
       <section class="apply-section">
