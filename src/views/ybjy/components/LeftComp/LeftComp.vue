@@ -123,22 +123,10 @@
       </div>
       <!-- 表格 -->
       <div class="flex-1 overflow-hidden p-2 pb-[0]">
-        <ShowTable
+        <VirtualSampleTable
           ref="tableRef"
-          :is-loading="true"
           :columns="visibleColumns"
           :get-list-api="getTableListApi"
-          :highlight-current-row="true"
-          :row-style="getRowStyle"
-          row-key="id"
-          :reserve-selection="true"
-          :pagination-is-show="false"
-          :isShowSelection="true"
-          :row-click-to-select="true"
-          :row-click-single-select="true"
-          :keyboard-arrow-select="true"
-          selection-width="30px"
-          :indexType="false"
           @handleRowClick="handleRowClick"
           @handleSelectionChange="handleSelectionChange"
           @row-contextmenu="handleRowContextMenu"
@@ -150,38 +138,7 @@
               <template v-if="row.statusList && row.statusList.length > 0">
                 <div v-for="status in row.statusList" :key="status.id" class="downOtherIcons">
                   <el-tooltip class="box-item" effect="dark" :content="getStatusTooltip(status)" raw-content placement="top-start">
-                    <!-- <img v-if="status.id === 10" src="@/assets/image/ybcl_view/icons/发送成功.svg" alt="" /> -->
-                    <span v-if="status.id === '12'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="table-status-icon" />
-                    </span>
-                    <span v-else-if="status.id === '13'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/绿勾.svg" alt="" class="table-status-icon" />
-                    </span>
-
-                    <span v-else-if="status.id === '9'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/智能审核通过.svg" alt="" class="table-status-icon" />
-                    </span>
-                    <span v-else-if="status.id === '10'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/智能审核失败.svg" alt="" class="table-status-icon" />
-                    </span>
-                    <span v-else-if="status.id === '14'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/回传失败.svg" alt="" class="table-status-icon" />
-                    </span>
-                    <span v-else-if="status.id === '15'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/报告生成失败.svg" alt="" class="table-status-icon" />
-                    </span>
-                    <span v-else-if="status.id === '16'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/危急.svg" alt="" class="table-status-icon" />
-                    </span>
-                    <span v-else-if="status.id === '17'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/警告.svg" alt="" class="table-status-icon" />
-                    </span>
-                    <!--<span v-else-if="status.id == '11'" class="flex items-center gap-[8px]">-->
-                    <!--  <img src="@/assets/image/ybcl_view/icons/已打印.svg" alt="" class="table-status-icon" />-->
-                    <!--</span>-->
-                    <span v-else-if="status.id == '18'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/外送.svg" alt="" class="table-status-icon" />
-                    </span>
+                    <img v-if="statusIcons[status.id]" :src="statusIcons[status.id]" alt="" class="table-status-icon" />
                     <div v-else class="divBox !w-[17px] !h-[17px]" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
                   </el-tooltip>
                 </div>
@@ -192,7 +149,7 @@
             <el-tag type="danger" effect="dark" v-if="row.urgentFlag === 1">急</el-tag>
             <span v-else></span>
           </template>
-        </ShowTable>
+        </VirtualSampleTable>
       </div>
 
       <!-- 底部统计 -->
@@ -369,7 +326,7 @@
 
 <script setup>
 import { ref, reactive, watch, onMounted, computed, nextTick, onBeforeUnmount, onUnmounted } from "vue";
-import ShowTable from "@/components/showTable/index.vue";
+import VirtualSampleTable from "./VirtualSampleTable.vue";
 import YbBaseInfo from "./YbBaseInfo.vue";
 import ContextMenu from "./ContextMenu.vue";
 import DragListComp from "../RightComp/components/DragListComp.vue";
@@ -377,6 +334,15 @@ import { Search, ArrowDown, InfoFilled, Rank } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import { debounce } from "lodash-es";
+import basicInfoIcon from "@/assets/image/ybcl_view/icons/蓝色感叹号.svg";
+import projectCompleteIcon from "@/assets/image/ybcl_view/icons/绿勾.svg";
+import smartAuditSuccessIcon from "@/assets/image/ybcl_view/icons/智能审核通过.svg";
+import smartAuditFailedIcon from "@/assets/image/ybcl_view/icons/智能审核失败.svg";
+import uploadFailedIcon from "@/assets/image/ybcl_view/icons/回传失败.svg";
+import reportFailedIcon from "@/assets/image/ybcl_view/icons/报告生成失败.svg";
+import criticalIcon from "@/assets/image/ybcl_view/icons/危急.svg";
+import warningIcon from "@/assets/image/ybcl_view/icons/警告.svg";
+import sendOutIcon from "@/assets/image/ybcl_view/icons/外送.svg";
 
 import {
   getCurrentUserCheckGroup, //获取当前用户检验组
@@ -440,6 +406,18 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["rowClick", "selectionChange", "contextmenu-action", "filterChange"]);
+// 状态图标只导入一次，所有虚拟表格行复用对应的图片地址。
+const statusIcons = {
+  9: smartAuditSuccessIcon,
+  10: smartAuditFailedIcon,
+  12: basicInfoIcon,
+  13: projectCompleteIcon,
+  14: uploadFailedIcon,
+  15: reportFailedIcon,
+  16: criticalIcon,
+  17: warningIcon,
+  18: sendOutIcon
+};
 const tableRef = ref();
 const ybBaseInfoRef = ref(); // YbBaseInfo 组件引用
 const sampleNoInputRef = ref();
@@ -535,14 +513,6 @@ const getStatusClass = (statusId) => {
   return classMap[statusId] || "jyz_statusStyle";
 };
 
-// 已审核样本行使用绿色背景区分
-const getRowStyle = ({ row }) => {
-  if (row.status == 4) {
-    return { backgroundColor: "#D1FAE5" };
-  }
-  return {};
-};
-
 // 核收表单初值
 const emptyReceiveForm = {
   autoIncrement: 0, // 0-未勾选，1-勾选
@@ -603,7 +573,7 @@ emitter.on("onRefreshLeftTable", async () => {
   if (row) {
     tableClickRow.value = row;
     receiveForm.sampleNo = row?.sampleNo;
-    tableRef.value?.elTableRef?.setCurrentRow(row);
+    tableRef.value?.setCurrentRow(row);
     // 刷新后重新向父级同步当前选中行，保证右侧 sampleData 引用更新
     emit("rowClick", row);
   }
@@ -888,8 +858,8 @@ const getSampleTotalNum = async () => {
 const clearCurrentSelectionState = () => {
   tableClickRow.value = null;
   tableSelectedRows.value = [];
-  tableRef.value?.elTableRef?.setCurrentRow();
-  tableRef.value?.elTableRef?.clearSelection?.();
+  tableRef.value?.setCurrentRow();
+  tableRef.value?.clearSelection();
   // 清空行点击联动状态，避免右侧和父级继续使用上一次点击行数据
   emit("rowClick", null);
   emit("selectionChange", []);
@@ -1022,9 +992,9 @@ const handleReceive = async () => {
         console.log("targetRow", targetRow);
         if (targetRow) {
           // 选中目标行：高亮与勾选同步
-          tableRef.value?.elTableRef?.setCurrentRow(targetRow);
-          tableRef.value?.elTableRef?.clearSelection?.();
-          tableRef.value?.elTableRef?.toggleRowSelection?.(targetRow, true);
+          tableRef.value?.setCurrentRow(targetRow);
+          tableRef.value?.clearSelection();
+          tableRef.value?.toggleRowSelection(targetRow, true);
           handleRowClick(targetRow);
           console.log("执行了高亮并触发点击", targetRow);
         } else {
@@ -1247,14 +1217,14 @@ const refreshListAndKeepSelection = async (selectionState = {}) => {
   tableSelectedRows.value = existSelectedRows;
   emit("selectionChange", existSelectedRows);
 
-  tableRef.value?.elTableRef?.clearSelection?.();
+  tableRef.value?.clearSelection();
   for (const row of existSelectedRows) {
-    tableRef.value?.elTableRef?.toggleRowSelection(row, true);
+    tableRef.value?.toggleRowSelection(row, true);
   }
 
   if (!rowId) {
     tableClickRow.value = null;
-    tableRef.value?.elTableRef?.setCurrentRow();
+    tableRef.value?.setCurrentRow();
     emit("rowClick", null);
     ybBaseInfoRef.value?.clearForm();
     return;
@@ -1262,9 +1232,9 @@ const refreshListAndKeepSelection = async (selectionState = {}) => {
 
   const targetRow = tableData.find((row) => row.id === rowId);
   if (targetRow) {
-    await tableRef.value?.elTableRef?.setCurrentRow(targetRow);
+    await tableRef.value?.setCurrentRow(targetRow);
     if (!existSelectedRows.find((row) => row.id == targetRow.id)) {
-      tableRef.value?.elTableRef?.toggleRowSelection(targetRow, true);
+      tableRef.value?.toggleRowSelection(targetRow, true);
       tableSelectedRows.value = [...tableSelectedRows.value, targetRow];
       emit("selectionChange", tableSelectedRows.value);
     }
@@ -1274,7 +1244,7 @@ const refreshListAndKeepSelection = async (selectionState = {}) => {
 
   // 当前高亮行不存在时，仅清空当前行，保留仍存在的多选勾选
   tableClickRow.value = null;
-  tableRef.value?.elTableRef?.setCurrentRow();
+  tableRef.value?.setCurrentRow();
   emit("rowClick", null);
   ybBaseInfoRef.value?.clearForm();
 };
@@ -1316,9 +1286,9 @@ const refreshListAndSelectNextUnaudited = async (currentRowId) => {
 
   tableSelectedRows.value = [targetRow];
   emit("selectionChange", [targetRow]);
-  tableRef.value?.elTableRef?.clearSelection?.();
-  tableRef.value?.elTableRef?.setCurrentRow(targetRow);
-  tableRef.value?.elTableRef?.toggleRowSelection?.(targetRow, true);
+  tableRef.value?.clearSelection();
+  tableRef.value?.setCurrentRow(targetRow);
+  tableRef.value?.toggleRowSelection(targetRow, true);
   await handleRowClick(targetRow);
 };
 
