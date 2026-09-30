@@ -751,26 +751,29 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .footer-item.is-time {
-  flex: 1.55;
+  min-width: 126px;
+  flex: 0 0 auto;
   padding-right: 0;
   padding-left: 12px;
 }
 
-/* 采样人字段较短，缩小其占用空间，给条码号和采样时间留出完整展示宽度。 */
-.footer-item.is-sampler {
-  flex: 0.6;
+/* 条码号和采样时间保留最小宽度，内容更长时继续按内容占宽。 */
+.footer-item.is-barcode {
+  min-width: 90px;
+  flex: 0 0 auto;
 }
 
-.footer-item span:last-child {
-  min-width: 0;
+.footer-item.is-sampler {
+  flex: 1 1 0;
+}
+
+.footer-item.is-sampler span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.footer-item.is-time span:last-child {
   white-space: nowrap;
 }
 
+.footer-item.is-time span:last-child,
 .footer-item.is-barcode span:last-child {
   white-space: nowrap;
 }
