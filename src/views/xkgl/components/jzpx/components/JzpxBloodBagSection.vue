@@ -273,7 +273,7 @@ const handleBagSave = async ({ showMessage = true, refreshRows = true } = {}) =>
   const res = await saveCrossMatching(data);
   if (res.code && res.code != 200) return false;
   if (refreshRows) await loadBloodBagRows();
-  isBagEditing.value = false;
+  if (refreshRows) isBagEditing.value = false;
   originalBloodBagRows.value = [];
   if (showMessage) ElMessage.success("保存成功");
   return true;
@@ -359,7 +359,7 @@ const handleConfirmMatch = async () => {
   const ids = selectedBloodBagRows.value.map((row) => row.id);
   const wasEditing = isBagEditing.value;
   if (wasEditing) {
-    const saved = await handleBagSave({ showMessage: true, refreshRows: true });
+    const saved = await handleBagSave({ showMessage: true, refreshRows: false });
     if (saved == false) return;
   }
   const res = await confirmCrossMatching({ ids });
@@ -569,6 +569,8 @@ const handleDeleteMatch = async () => {
 
   await deleteCrossMatching({ ids: selectedBloodBagRows.value.map((row) => row.id) });
   await loadBloodBagRows();
+  // 删除已提交到服务端，取消编辑时应以删除后的列表为准。
+  if (isBagEditing.value) originalBloodBagRows.value = JSON.parse(JSON.stringify(bloodBagRows.value));
   emits("sample-updated");
   ElMessage.success("删除成功");
 };
