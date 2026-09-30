@@ -36,6 +36,9 @@ const isBagEditing = ref(false);
 const originalBloodBagRows = ref([]);
 const bloodBagRows = ref([]);
 const selectedBloodBagRows = ref([]);
+// 仅在勾选血袋后，按审核状态控制编辑类操作和确认配血。
+const hasSelectedAuditedBag = computed(() => selectedBloodBagRows.value.some((row) => row.auditStatus == 1));
+const canConfirmSelectedBag = computed(() => selectedBloodBagRows.value.some((row) => row.auditStatus != 1));
 const bloodBagTableRef = ref();
 const pdfPreviewRef = ref();
 const barcodePrintViewerRef = ref();
@@ -250,9 +253,9 @@ const handleBagCancel = () => {
   isBagEditing.value = false;
 };
 
-// 组装接口要求的交叉配血行数据并保存，确认配血时延后刷新表格。
+// 保存未审核的交叉配血行，确认配血时延后刷新表格。
 const handleBagSave = async ({ showMessage = true, refreshRows = true } = {}) => {
-  const data = bloodBagRows.value.map((row) => ({
+  const data = bloodBagRows.value.filter((row) => row.auditStatus != 1).map((row) => ({
     id: row.id,
     bloodApplyId: row.bloodApplyId,
     inventoryId: row.inventoryId,
@@ -352,11 +355,11 @@ const handleBarcodePrint = async () => {
   }
 };
 
-// 编辑状态先保存当前表格，再根据接口返回结果决定是否需要强制确认。
+// 编辑状态先保存当前表格；确认配血只排除已审核血袋，已确认血袋可再次确认。
 const handleConfirmMatch = async () => {
   if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要确认配血的血袋");
 
-  const ids = selectedBloodBagRows.value.map((row) => row.id);
+  const ids = selectedBloodBagRows.value.filter((row) => row.auditStatus != 1).map((row) => row.id);
   const wasEditing = isBagEditing.value;
   if (wasEditing) {
     const saved = await handleBagSave({ showMessage: true, refreshRows: false });
@@ -393,6 +396,8 @@ const handleConfirmMatch = async () => {
 // 审核选中的交叉配血记录。
 const handleAuditMatch = async () => {
   if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要审核的血袋");
+  const auditedBag = selectedBloodBagRows.value.find((row) => row.auditStatus == 1);
+  if (auditedBag) return ElMessage.warning(`当前血袋“${auditedBag.bagCode}”已审核，请重新勾选`);
 
   await auditCrossMatching({ ids: selectedBloodBagRows.value.map((row) => row.id) });
   await loadBloodBagRows();
@@ -589,12 +594,12 @@ const handleMoreCommand = (command) => {
   <section v-loading="loading" class="bag-section">
     <div class="section-toolbar">
       <div class="toolbar-actions flex gap-2">
-        <el-button v-if="!isBagEditing" size="small" type="primary" @click="handleBagEdit">编辑</el-button>
+        <el-button v-if="!isBagEditing" size="small" type="primary" :disabled="hasSelectedAuditedBag" @click="handleBagEdit">编辑</el-button>
         <el-button v-else size="small" type="primary" @click="handleBagCancel">取消</el-button>
-        <el-button size="small" class="danger-button" @click="handleDeleteMatch">删除</el-button>
-        <el-button size="small" type="primary" :disabled="!isBagEditing" @click="handleBagSave()">保存</el-button>
+        <el-button size="small" class="danger-button" :disabled="hasSelectedAuditedBag" @click="handleDeleteMatch">删除</el-button>
+        <el-button size="small" type="primary" :disabled="!isBagEditing || hasSelectedAuditedBag" @click="handleBagSave()">保存</el-button>
         <span class="toolbar-divider"></span>
-        <el-button size="small" type="primary" @click="handleConfirmMatch">确认配血</el-button>
+        <el-button size="small" type="primary" :disabled="selectedBloodBagRows.length > 0 && !canConfirmSelectedBag" @click="handleConfirmMatch">确认配血</el-button>
         <el-button size="small" type="primary" @click="handleAuditMatch">审核</el-button>
         <el-button size="small" type="success" @click="handleOutMatch">出库</el-button>
         <el-button size="small" type="success" @click="handleOpenIssueDialog">出库并发血</el-button>
@@ -678,31 +683,31 @@ const handleMoreCommand = (command) => {
           {{ row.bloodVolume }}{{ row.bloodUnitName }}
         </template>
         <template #crossMethod="{ row }">
-          <el-select v-if="isBagEditing" v-model="row.crossMethod" size="small" placeholder="请选择" multiple collapse-tags>
+          <el-select v-if="isBagEditing && row.auditStatus != 1" v-model="row.crossMethod" size="small" placeholder="请选择" multiple collapse-tags>
             <el-option v-for="item in crossMethodOptions" :key="item.value" :label="item.name" :value="item.value" />
           </el-select>
           <span v-else>{{ row.crossMethodName }}</span>
         </template>
         <template #majorSideResult="{ row }">
-          <el-select v-if="isBagEditing" v-model="row.majorSideResult" size="small" placeholder="请选择">
+          <el-select v-if="isBagEditing && row.auditStatus != 1" v-model="row.majorSideResult" size="small" placeholder="请选择">
             <el-option v-for="item in resultOptions" :key="item.value" :label="item.name" :value="item.value" />
           </el-select>
           <span v-else>{{ getResultName(row.majorSideResult) }}</span>
         </template>
         <template #minorSideResult="{ row }">
-          <el-select v-if="isBagEditing" v-model="row.minorSideResult" size="small" placeholder="请选择">
+          <el-select v-if="isBagEditing && row.auditStatus != 1" v-model="row.minorSideResult" size="small" placeholder="请选择">
             <el-option v-for="item in resultOptions" :key="item.value" :label="item.name" :value="item.value" />
           </el-select>
           <span v-else>{{ getResultName(row.minorSideResult) }}</span>
         </template>
         <template #crossResult="{ row }">
-          <el-select v-if="isBagEditing" v-model="row.crossResult" size="small" placeholder="请选择">
+          <el-select v-if="isBagEditing && row.auditStatus != 1" v-model="row.crossResult" size="small" placeholder="请选择">
             <el-option v-for="item in resultOptions" :key="item.value" :label="item.name" :value="item.value" />
           </el-select>
           <span v-else>{{ row.crossResultName }}</span>
         </template>
         <template #remark="{ row }">
-          <el-input v-if="isBagEditing" v-model="row.remark" size="small" placeholder="" maxlength="500" show-word-limit />
+          <el-input v-if="isBagEditing && row.auditStatus != 1" v-model="row.remark" size="small" placeholder="" maxlength="500" show-word-limit />
           <span v-else>{{ row.remark }}</span>
         </template>
       </ShowTable>
