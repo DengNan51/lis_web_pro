@@ -125,7 +125,8 @@ defineExpose({ open })
 .section-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 40px;
 }
 
 .section-title {
