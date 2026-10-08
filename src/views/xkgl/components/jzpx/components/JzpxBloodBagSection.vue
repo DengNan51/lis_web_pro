@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { debounce } from "lodash";
 import { ArrowDown, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -469,8 +470,8 @@ const handleIssueDialogClose = () => {
   issueDialogVisible.value = false;
 };
 
-// 校验发血信息并提交选中的配血记录。
-const handleIssueDialogConfirm = async () => {
+// 校验并提交发血信息，首次点击立即执行，500ms 内连续点击不重复提交。
+const handleIssueDialogConfirm = debounce(async () => {
   const valid = await issueFormRef.value?.validate?.();
   if (!valid) return;
 
@@ -491,7 +492,7 @@ const handleIssueDialogConfirm = async () => {
   emits("sample-updated");
   issueDialogVisible.value = false;
   ElMessage.success("出库并发血成功");
-};
+}, 500, { leading: true, trailing: false });
 
 // 取消审核，仅允许后端按已审核且未出库、未发血记录处理。
 const handleCancelAudit = async () => {
