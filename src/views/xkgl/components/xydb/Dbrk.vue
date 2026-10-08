@@ -126,6 +126,7 @@ import { basic_baseOrg_getOptionByJobNo } from "@/api/api";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { useSso } from "@/stores/sso";
+import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl";
 import { useDicts } from "@/hooks/useDicts";
 import {
   confirmBloodTransferIn,
@@ -217,19 +218,31 @@ const getDateRangeParams = () => ({
 // 计算弹窗标题，区分新增和编辑状态。
 const dialogTitle = computed(() => (editingOrderId.value ? "编辑调拨入库" : "新增调拨入库"));
 
-// 创建新增和编辑调拨入库单共用的表单初始值。
-const createDialogForm = () => ({ receiverName: "", receiveTime: dayjs().format("YYYY-MM-DD HH:mm:ss"), transferSource: "", remark: "" });
+// 新增调拨入库单时，接收人默认当前登录用户。
+const createDialogForm = () => ({ receiverName: ssoStore.ssoData?.data?.name, receiveTime: dayjs().format("YYYY-MM-DD HH:mm:ss"), transferSource: "", remark: "" });
 
 // 配置调拨入库新增/编辑弹窗的表单字段和校验规则。
 const formConfig = computed(() => [
   {
-    type: "input",
+    type: "search-select-val",
     label: "接收人",
     labelPosition: "left",
     prop: "receiverName",
     span: 12,
-    rules: [{ required: true, message: "请输入接收人", trigger: "blur" }],
-    attrs: { placeholder: "请输入", clearable: true }
+    rules: [{ required: true, message: "请选择接收人", trigger: "change" }],
+    // 用户接口通过 keyword 搜索姓名/简码，按接口字段保存接收人姓名。
+    attrs: (form) => ({
+      placeholder: "请输入姓名/简码搜索",
+      clearable: true,
+      httpFn: getUserPage,
+      label: "name",
+      value: "name",
+      listName: "records",
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum",
+      includeKeyword: true,
+      defaults: form.receiverName ? [{ name: form.receiverName }] : []
+    })
   },
   {
     type: "date",
