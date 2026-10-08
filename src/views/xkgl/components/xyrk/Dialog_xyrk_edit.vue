@@ -32,6 +32,7 @@ import CustomForm from "@/components/CustomForm/index.vue";
 import { useDicts } from "@/hooks/useDicts";
 import { getBloodProductPage } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 import { saveBloodInbound } from "@/api/server/xkgl/xyrk/bloodInbound";
+import { parseBloodExpiryCode } from "@/utils/bloodExpiryCode";
 
 const emit = defineEmits(["saved"]);
 
@@ -50,7 +51,7 @@ const createForm = (row) => ({
   bloodUnit: row.bloodUnit || "",
   aboBloodType: row.aboBloodType || "",
   rhdBloodType: row.rhdBloodType || "",
-  price: row.price || row.price == 0 ? row.price : "",
+  price: row.price || row.price == 0 ? Number(row.price).toFixed(2) : "",
   bloodTypeCode: row.bloodTypeCode || "",
   expiryCode: row.expiryCode || "",
   expiryTime: row.expiryTime || "",
@@ -83,7 +84,7 @@ const formConfig = computed(() => [
     attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "name" }
   },
   { type: "input", label: "血型码", prop: "bloodTypeCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true, maxlength: 100 } },
-  { type: "input", label: "失效码", prop: "expiryCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true, maxlength: 100 } },
+  { type: "input", label: "失效码", prop: "expiryCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true, maxlength: 100 }, events: { input: handleExpiryCodeInput } },
   (data) => ({
     type: "search-select-val",
     label: "血液品种",
@@ -110,17 +111,17 @@ const formConfig = computed(() => [
     label: "失效时间",
     prop: "expiryTime",
     span: 5,
-    attrs: { type: "datetime", placeholder: "请选择", valueFormat: "YYYY-MM-DD HH:mm:ss" }
+    attrs: { type: "datetime", placeholder: "请选择", format: "YYYY-MM-DD HH:mm", valueFormat: "YYYY-MM-DD HH:mm:ss" }
   },
   {
     type: "date",
     label: "制备时间",
     prop: "preparationTime",
     span: 4,
-    attrs: { type: "datetime", placeholder: "请选择", valueFormat: "YYYY-MM-DD HH:mm:ss" }
+    attrs: { type: "datetime", placeholder: "请选择", format: "YYYY-MM-DD HH:mm", valueFormat: "YYYY-MM-DD HH:mm:ss" }
   },
   { type: "slot", label: "血袋温度", prop: "bagTemperature", span: 5 },
-  { type: "input", label: "价格", prop: "price", span: 5, attrs: { placeholder: "请输入", clearable: true, maxlength: 100 } },
+  { type: "input", label: "价格", prop: "price", span: 5, attrs: { placeholder: "请输入", clearable: true, maxlength: 100 }, events: { blur: handlePriceBlur } },
   {
     type: "select",
     label: "血液来源",
@@ -164,6 +165,19 @@ const handleCancel = () => {
 // 选择血液品种后带入接口返回的血量单位，单位不允许手动修改。
 const handleBloodProductChange = (value, data) => {
   form.value.bloodUnit = data?.unit || "";
+};
+
+// 输入有效失效码时填入失效时间，无效或清空时保留原值。
+const handleExpiryCodeInput = (value) => {
+  const expiryTime = parseBloodExpiryCode(value);
+  if (expiryTime) form.value.expiryTime = expiryTime;
+};
+
+// 修改价格后保持两位小数显示。
+const handlePriceBlur = () => {
+  const price = String(form.value.price).trim();
+  if (!price || !Number.isFinite(Number(price))) return;
+  form.value.price = Number(price).toFixed(2);
 };
 
 // 校验编辑数据并保存当前入库记录。

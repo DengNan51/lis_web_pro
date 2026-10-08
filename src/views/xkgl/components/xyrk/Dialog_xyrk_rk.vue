@@ -33,17 +33,24 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { useDicts } from "@/hooks/useDicts";
 import { getBloodProductPage } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 import { saveBloodInbound } from "@/api/server/xkgl/xyrk/bloodInbound";
 import { Search } from "@element-plus/icons-vue";
+import { parseBloodExpiryCode } from "@/utils/bloodExpiryCode";
 
 const visible = ref(false);
 const formRef = ref(null);
 const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_product_unit", "blood_source"]);
+
+// 从 RhD 字典中取得“阳性”对应的接口值。
+const positiveRhdOption = computed(() => dicts.value.blood_rhd_type.find((item) => item.name == "阳性"));
+
+// 从血液来源字典中取得“巴州中心血站”对应的接口值。
+const defaultBloodSourceOption = computed(() => dicts.value.blood_source.find((item) => item.name == "巴州中心血站"));
 
 // 入库登记表单默认值。
 const createForm = () => ({
@@ -54,18 +61,28 @@ const createForm = () => ({
   bloodVolume: "",
   bloodUnit: "",
   aboBloodType: "",
-  rhdBloodType: "",
+  rhdBloodType: positiveRhdOption.value?.value,
   price: "",
   bloodTypeCode: "",
   expiryCode: "",
   expiryTime: "",
   preparationTime: "",
   bagTemperature: "",
-  bloodSource: "",
+  bloodSource: defaultBloodSourceOption.value?.value,
   remark: ""
 });
 
 const form = ref(createForm());
+
+// 字典异步返回后，为尚未选择 RhD 的新建表单填入默认值。
+watch(positiveRhdOption, (option) => {
+  if (option && !form.value.rhdBloodType) form.value.rhdBloodType = option.value;
+});
+
+// 字典异步返回后，为尚未选择血液来源的新建表单填入默认值。
+watch(defaultBloodSourceOption, (option) => {
+  if (option && !form.value.bloodSource) form.value.bloodSource = option.value;
+});
 
 // 入库登记表单控件配置，按接口字段和血库字典生成。
 const formConfig = computed(() => [
@@ -89,7 +106,7 @@ const formConfig = computed(() => [
     attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "name" }
   },
   { type: "input", label: "血型码", prop: "bloodTypeCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true, maxlength: 100 } },
-  { type: "input", label: "失效码", prop: "expiryCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true, maxlength: 100 } },
+  { type: "input", label: "失效码", prop: "expiryCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true, maxlength: 100 }, events: { input: handleExpiryCodeInput } },
   {
     type: "search-select-val",
     label: "血液品种",
@@ -115,17 +132,17 @@ const formConfig = computed(() => [
     label: "失效时间",
     prop: "expiryTime",
     span: 5,
-    attrs: { type: "datetime", placeholder: "请选择", valueFormat: "YYYY-MM-DD HH:mm:ss" }
+    attrs: { type: "datetime", placeholder: "请选择", format: "YYYY-MM-DD HH:mm", valueFormat: "YYYY-MM-DD HH:mm:ss" }
   },
   {
     type: "date",
     label: "制备时间",
     prop: "preparationTime",
     span: 4,
-    attrs: { type: "datetime", placeholder: "请选择", valueFormat: "YYYY-MM-DD HH:mm:ss" }
+    attrs: { type: "datetime", placeholder: "请选择", format: "YYYY-MM-DD HH:mm", valueFormat: "YYYY-MM-DD HH:mm:ss" }
   },
   { type: "slot", label: "血袋温度", prop: "bagTemperature", span: 5 },
-  { type: "input", label: "价格", prop: "price", span: 5, attrs: { placeholder: "请输入", clearable: true, maxlength: 100 } },
+  { type: "input", label: "价格", prop: "price", span: 5, attrs: { placeholder: "请输入", clearable: true, maxlength: 100 }, events: { blur: handlePriceBlur } },
   {
     type: "select",
     label: "血液来源",
@@ -171,6 +188,19 @@ const handleRefresh = () => {
 // 回车扫描后将扫描码填充到献血码字段。
 const handleScanCode = () => {
   form.value.donationCode = form.value.scanCode;
+};
+
+// 输入有效失效码时填入失效时间，无效或清空时保留原值。
+const handleExpiryCodeInput = (value) => {
+  const expiryTime = parseBloodExpiryCode(value);
+  if (expiryTime) form.value.expiryTime = expiryTime;
+};
+
+// 价格输入完成后统一显示两位小数。
+const handlePriceBlur = () => {
+  const price = String(form.value.price).trim();
+  if (!price || !Number.isFinite(Number(price))) return;
+  form.value.price = Number(price).toFixed(2);
 };
 
 // 选择血液品种后带入接口返回的血量单位，单位不允许手动修改。
