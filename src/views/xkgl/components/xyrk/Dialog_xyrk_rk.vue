@@ -223,7 +223,8 @@ const handleSave = async () => {
       bagTemperature: Number(form.value.bagTemperature)
     });
     ElMessage.success("保存成功");
-    visible.value = false;
+    // 保存成功后刷新表单，保持弹窗打开以继续登记。
+    handleRefresh();
     emit("saved");
   } catch (error) {}
 };

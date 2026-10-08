@@ -411,6 +411,8 @@ const handleReceiveBags = () => {
 // 接收弹窗保存后提交血袋接收接口并刷新明细。
 const handleBloodBagReceiveConfirm = async (formData) => {
   await receiveBloodTransferInBag(formData);
+  // 接收成功后刷新表单，保持弹窗打开以继续接收血袋。
+  bloodBagReceiveDialogRef.value.handleRefresh();
   selectedBags.value = [];
   ElMessage.success("血袋接收成功");
   await loadBagList(selectedOrder.value.id);

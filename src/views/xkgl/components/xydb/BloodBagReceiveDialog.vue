@@ -146,6 +146,7 @@ const handleSearch = () => {
 const handleRefresh = () => {
   form.value = createForm(currentBloodData.value, form.value.transferInId);
   searchCode.value = "";
+  formRef.value?.clearValidate?.();
 };
 
 // 选择血液品种后带入接口返回的血量单位，单位不允许手动修改。
@@ -170,7 +171,6 @@ const handlePriceBlur = () => {
 const handleConfirm = async () => {
   const valid = await formRef.value?.validate?.();
   if (!valid) return;
-  visible.value = false;
   emit("confirm", {
     ...form.value,
     bagTemperature: Number(form.value.bagTemperature),
@@ -186,7 +186,7 @@ const open = (bloodData, transferInId) => {
   visible.value = true;
 };
 
-defineExpose({ open });
+defineExpose({ open, handleRefresh });
 </script>
 
 <style scoped lang="scss">
