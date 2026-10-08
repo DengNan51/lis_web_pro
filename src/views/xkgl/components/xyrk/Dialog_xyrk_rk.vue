@@ -1,7 +1,7 @@
 <template>
   <el-dialog v-model="visible" title="入库登记" width="1200px" destroy-on-close>
     <div class="entry-dialog-toolbar flex gap-2">
-      <el-input v-model="form.scanCode" class="entry-scan-input w-[250px]" placeholder="扫描血码入库" :suffix-icon="Search" clearable maxlength="100" @keyup.enter="handleScanCode" />
+      <el-input v-model="form.scanCode" class="entry-scan-input w-[250px]" placeholder="扫献血码入库" :suffix-icon="Search" clearable maxlength="100" @keyup.enter="handleScanCode" />
       <el-button type="primary" @click="handleSave">保存</el-button>
       <el-button @click="handleRefresh">刷新</el-button>
     </div>
