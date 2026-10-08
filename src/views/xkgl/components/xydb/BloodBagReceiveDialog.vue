@@ -33,7 +33,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { Check, Refresh, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { useDicts } from "@/hooks/useDicts";
@@ -48,6 +48,11 @@ const searchCode = ref("");
 const currentBloodData = ref({});
 const form = ref({});
 const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_product_unit", "blood_source"]);
+
+// 从字典中取得 RhD 阳性及默认血液来源对应的接口值。
+const positiveRhdOption = computed(() => dicts.value.blood_rhd_type.find((item) => item.name == "阳性"));
+const defaultBloodSourceOption = computed(() => dicts.value.blood_source.find((item) => item.name == "巴州中心血站"));
+
 // 按当前选中的血袋生成接口接收表单。
 const createForm = (bloodData, transferInId) => ({
   transferInId,
@@ -56,7 +61,7 @@ const createForm = (bloodData, transferInId) => ({
   bloodVolume: bloodData.bloodVolume,
   bloodUnit: bloodData.bloodUnit,
   aboBloodType: bloodData.aboBloodType,
-  rhdBloodType: bloodData.rhdBloodType,
+  rhdBloodType: bloodData.rhdBloodType || positiveRhdOption.value?.value,
   bloodTypeCode: bloodData.bloodTypeCode,
   expiryCode: bloodData.expiryCode,
   bloodProduct: bloodData.bloodProduct,
@@ -64,8 +69,16 @@ const createForm = (bloodData, transferInId) => ({
   preparationTime: bloodData.preparationTime,
   bagTemperature: bloodData.bagTemperature,
   price: bloodData.price || bloodData.price == 0 ? Number(bloodData.price).toFixed(2) : "",
-  bloodSource: bloodData.bloodSource,
+  bloodSource: bloodData.bloodSource || defaultBloodSourceOption.value?.value,
   remark: bloodData.remark
+});
+
+// 字典异步加载后，仅为未填写的字段补上默认值。
+watch(positiveRhdOption, (option) => {
+  if (option && !form.value.rhdBloodType) form.value.rhdBloodType = option.value;
+});
+watch(defaultBloodSourceOption, (option) => {
+  if (option && !form.value.bloodSource) form.value.bloodSource = option.value;
 });
 
 // 接收弹窗表单按接口字段和血库字典配置。
