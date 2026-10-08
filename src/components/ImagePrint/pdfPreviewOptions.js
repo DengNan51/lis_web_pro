@@ -20,7 +20,8 @@ export const buildPdfPreviewIframeSrc = (pdfUrl, options = {}) => {
   const [baseUrl, hash = ""] = String(pdfUrl).split("#");
   const hashParams = new URLSearchParams(hash);
   hashParams.set("toolbar", "0");
-  hashParams.set("navpanes", "0");
+  // 条码预览可打开页面缩略图，报告保持默认隐藏。
+  hashParams.set("navpanes", options.showNavPanes == true ? "1" : "0");
 
   return `${baseUrl}#${hashParams.toString()}`;
 };

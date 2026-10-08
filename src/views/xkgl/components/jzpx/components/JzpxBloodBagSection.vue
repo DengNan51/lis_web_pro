@@ -288,30 +288,37 @@ const handleBloodBagSelectionChange = (rows) => {
   selectedBloodBagRows.value = rows;
 };
 
-// 使用所选配血记录的发血单地址打开 PDF 预览。
+// 发血单无需勾选，直接使用列表第一条配血记录的地址。
 const handleIssueOrderPrint = () => {
-  if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要打印发血单的血袋");
-  if (selectedBloodBagRows.value.some((row) => !row.reportUrl)) return ElMessage.warning("所选血袋中存在没有发血单的记录");
+  const reportUrl = bloodBagRows.value[0]?.reportUrl;
+  if (!reportUrl) return ElMessage.warning("没有可打印的发血单");
 
   pdfPreviewRef.value.open({
-    pdfUrls: selectedBloodBagRows.value.map((row) => row.reportUrl),
+    pdfUrl: reportUrl,
     title: "发血单预览",
     showPrintBtn: true
   });
 };
 
-// 模板完成数据加载后打印所选血袋条码。
+// 模板完成数据加载后，将所选血袋条码生成一个 PDF 并预览。
 const handleBarcodePrintReady = async () => {
   try {
-    const result = await barcodePrintViewerRef.value.printAuto('lis-barcode');
-    if (result == false || result?.success == false) throw new Error(result?.message || "条码打印失败");
+    const base64 = await barcodePrintViewerRef.value.getPdfBase64();
+    // 通用弹窗直接使用生成的 PDF，保留页面空白和条码分页。
+    await pdfPreviewRef.value.open({
+      pdfUrl: `data:application/pdf;base64,${base64}`,
+      title: "条码预览",
+      showPrintBtn: true,
+      serviceType: "lis-barcode",
+      showNavPanes: true
+    });
     resolveBarcodePrint();
   } catch (error) {
     rejectBarcodePrint(error);
   }
 };
 
-// 模板加载失败时终止条码打印。
+// 模板加载失败时终止条码预览。
 const handleBarcodePrintError = (error) => {
   rejectBarcodePrint(error);
 };
@@ -322,7 +329,7 @@ const barcodePrintMethods = {
   onError: handleBarcodePrintError
 };
 
-// 拼接所选血袋号，一次加载固定模板并打印。
+// 拼接所选血袋号，一次加载固定模板并合并预览。
 const handleBarcodePrint = async () => {
   if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要打印条码的血袋");
   if (isBarcodePrinting.value) return;
@@ -347,10 +354,10 @@ const handleBarcodePrint = async () => {
       queryParams: { bagCode: selectedBloodBagRows.value.map((row) => row.bagCode).join(","), orgId }
     };
     await printPromise;
-    ElMessage.success("条码打印成功");
   } catch (error) {
-    ElMessage.error(error.message || "条码打印失败");
+    ElMessage.error(error.message || "条码预览失败");
   } finally {
+    // PDF 已交给通用弹窗，释放仅用于生成 PDF 的模板实例。
     barcodePrintConfig.value = { show: false };
     isBarcodePrinting.value = false;
   }

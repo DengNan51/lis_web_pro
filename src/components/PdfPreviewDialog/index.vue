@@ -28,14 +28,16 @@ const reportIds = ref([]);
 const showPrintBtn = ref(false);
 const isPrinting = ref(false);
 const isMergedPdf = ref(false);
-const PRINT_SERVICE_TYPE = "tpl-print";
+// 按预览用途选择打印服务，报告默认使用 tpl-print。
+const printServiceType = ref("tpl-print");
+const showNavPanes = ref(false);
 
 const getCurrentPdfBase64 = () => fetchPdfAsBase64(pdfUrl.value);
 const { printFile: printFileByService } = usePrintService(getCurrentPdfBase64);
 const { mergePDFs } = usePrintRecordUploader();
 
 // 原生 PDF 工具栏固定关闭，只保留组件自定义的打印按钮。
-const pdfIframeSrc = computed(() => buildPdfPreviewIframeSrc(pdfUrl.value, { showPrintBtn: false }));
+const pdfIframeSrc = computed(() => buildPdfPreviewIframeSrc(pdfUrl.value, { showPrintBtn: false, showNavPanes: showNavPanes.value }));
 
 /**
  * 预览，可打印
@@ -63,6 +65,8 @@ const open = async (options = {}) => {
   reportIds.value = Array.isArray(options.reportIds) ? options.reportIds : [options.reportId].filter((id) => id);
   title.value = options.title || "报告预览";
   showPrintBtn.value = options.showPrintBtn == true;
+  printServiceType.value = options.serviceType || "tpl-print";
+  showNavPanes.value = options.showNavPanes == true;
   visible.value = true;
 };
 
@@ -73,6 +77,8 @@ const handleClose = () => {
   pdfUrl.value = "";
   reportIds.value = [];
   isMergedPdf.value = false;
+  printServiceType.value = "tpl-print";
+  showNavPanes.value = false;
 };
 
 const handlePrint = async () => {
@@ -83,7 +89,7 @@ const handlePrint = async () => {
   isPrinting.value = true;
 
   try {
-    await printFileByService(PRINT_SERVICE_TYPE);
+    await printFileByService(printServiceType.value);
     if (reportIds.value.length) {
       await recordPrint(reportIds.value);
     }
@@ -121,7 +127,7 @@ const printPdfByService = async (pdfUrls, options = {}) => {
     pdfUrl.value = pdfUrls.length == 1 ? pdfUrls[0] : await mergePDFs(pdfUrls);
     isMergedPdf.value = pdfUrls.length > 1;
 
-    const result = await printFileByService(PRINT_SERVICE_TYPE);
+    const result = await printFileByService(options.serviceType || "tpl-print");
     const printReportIds = Array.isArray(options.reportIds) ? options.reportIds.filter((id) => id) : [];
     if (printReportIds.length) {
       await recordPrint(printReportIds);
