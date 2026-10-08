@@ -15,10 +15,14 @@
         <div class="statistics-info flex items-center gap-3 text-sm text-gray-600 flex-shrink-0">
           <div class="medium">
             本次申请：
-            <span class="text-blue-600 font-medium">{{ statistics.applyTotal }}</span>
+            <el-tooltip :content="statistics.applyTotal" placement="top">
+              <span class="text-blue-600 font-medium cursor-pointer">{{ applyTotalPreview }}</span>
+            </el-tooltip>
             <span class="stock-label">
               库存量：
-              <span class="text-blue-600 font-medium">{{ statistics.stockCurrent }}</span>
+              <el-tooltip :content="statistics.stockCurrent" placement="top">
+                <span class="text-blue-600 font-medium cursor-pointer">{{ stockCurrentPreview }}</span>
+              </el-tooltip>
             </span>
           </div>
         </div>
@@ -166,7 +170,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, computed, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Refresh, Search, WarningFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -221,6 +225,12 @@ const statistics = reactive({
   isLargeAmount: false
 });
 
+// 顶部本次申请常显前两项，完整内容保留给悬浮提示。
+const applyTotalPreview = computed(() => statistics.applyTotal.split(" / ").slice(0, 2).join(" / "));
+
+// 顶部库存量常显前两项，完整内容保留给悬浮提示。
+const stockCurrentPreview = computed(() => statistics.stockCurrent.split(" / ").slice(0, 2).join(" / "));
+
 // ============================================================
 //  3. 默认日期范围
 // ============================================================
@@ -256,20 +266,20 @@ const mainColumns = [
   { prop: "age", label: "年龄", width: 64, align: "center" },
   { prop: "applyType", label: "申请类型", width: 90, align: "center" },
   { prop: "bloodName", label: "血液名称", minWidth: 357 },
-  { prop: "aboName", label: "ABO血型", width: 69, align: "center" },
+  { prop: "aboName", label: "ABO血型", width: 90, align: "center" },
   { prop: "rhDName", label: "RhD血型", width: 83, align: "center" },
   { prop: "antibodyScreenFlagName", label: "抗筛", width: 115, align: "center" },
   { prop: "massiveTransfusionFlagName", label: "是否大量用血", width: 163, align: "center" },
-  { prop: "plannedTransfusionTime", label: "拟用血时间", width: 108 },
+  { prop: "plannedTransfusionTime", label: "拟用血时间", width: 180 },
   { prop: "applyUser", label: "申请医生", width: 132 },
   { prop: "applyDept", label: "申请科室", width: 143 },
   { prop: "inhospitalNo", label: "住院号", width: 175 },
   { prop: "applyNo", label: "申请单号", width: 175 },
   { prop: "transfusionPurpose", label: "输血目的", width: 175 },
   { prop: "clinicalDiagnosisName", label: "临床诊断", width: 175 },
-  { prop: "applyTime", label: "申请时间", width: 108 },
-  { prop: "auditTime", label: "审核时间", width: 108 },
-  { prop: "retrieveTime", label: "驳回时间", width: 108 },
+  { prop: "applyTime", label: "申请时间", width: 180 },
+  { prop: "auditTime", label: "审核时间", width: 180 },
+  { prop: "retrieveTime", label: "驳回时间", width: 180 },
   { prop: "rejectReason", label: "驳回原因", width: 175 }
 ];
 
