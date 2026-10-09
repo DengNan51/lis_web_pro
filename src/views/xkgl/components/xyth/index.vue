@@ -165,7 +165,7 @@ const columns = [
   { prop: "returnStatus", label: "状态", minWidth: 90, align: "center", showOverflowTooltip: false },
   { prop: "bagCode", label: "血袋号", minWidth: 150 },
   { prop: "componentCode", label: "产品码", minWidth: 150 },
-  { prop: "bloodProductName", label: "血液品种", minWidth: 190 },
+  { prop: "bloodName", label: "血液品种", minWidth: 190 },
   { prop: "bloodVolume", label: "血量", minWidth: 70, align: "center" },
   { prop: "bloodUnit", label: "单位", minWidth: 70, align: "center", format: getBloodUnitName },
   { prop: "aboBloodType", label: "ABO", minWidth: 78, align: "center", format: getAboBloodTypeName },
