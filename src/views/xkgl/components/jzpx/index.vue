@@ -158,7 +158,7 @@ const patientInfoGroupList = computed(() => {
 // 列表视图直接使用接口返回数据，仅格式化原始血型和年龄。
 const sampleTableData = computed(() => visibleSampleList.value);
 
-// 列表视图直接使用接口字段，仅对原始字段做展示格式化。
+// 列表列名与接口字段保持一致，临床诊断展示名称字段。
 const sampleTableColumns = ref([
   { prop: "statusName", label: "状态", minWidth: 90 },
   { prop: "patientName", label: "姓名", minWidth: 160 },
@@ -168,19 +168,19 @@ const sampleTableColumns = ref([
   { prop: "bloodName", label: "血液品种", minWidth: 260 },
   { prop: "aboType", label: "ABO", minWidth: 80, format: (row) => getBloodTypeParts(row.aboType, row.rhType).abo },
   { prop: "rhType", label: "RhD", minWidth: 80, format: (row) => getBloodTypeParts(row.aboType, row.rhType).rhd },
-  { prop: "antibody", label: "抗筛", minWidth: 80 },
+  { prop: "antibodyScreenFlagName", label: "抗筛", minWidth: 80 },
   { prop: "applyTime", label: "拟用血时间", minWidth: 170 },
-  { prop: "applyDoctor", label: "申请医生", minWidth: 100 },
-  { prop: "applyDepartment", label: "申请科室", minWidth: 140 },
+  { prop: "applyDoctorName", label: "申请医生", minWidth: 100 },
+  { prop: "applyDeptName", label: "申请科室", minWidth: 140 },
   { prop: "barCode", label: "条码号", minWidth: 120 },
   { prop: "sampleUser", label: "采样人", minWidth: 90 },
   { prop: "sampleTime", label: "采样时间", minWidth: 170 },
   { prop: "inpatientNo", label: "住院号", minWidth: 150 },
-  { prop: "ward", label: "病区", minWidth: 150 },
+  { prop: "wardName", label: "病区", minWidth: 150 },
   { prop: "bedNo", label: "床号", minWidth: 80 },
   { prop: "applyNo", label: "申请单号", minWidth: 180 },
   { prop: "transfusionPurpose", label: "输血目的", minWidth: 120 },
-  { prop: "diagnosis", label: "临床诊断", minWidth: 160 },
+  { prop: "clinicalDiagnosisName", label: "临床诊断", minWidth: 160 },
   { prop: "applyCreatedTime", label: "申请时间", minWidth: 170 }
 ]);
 
