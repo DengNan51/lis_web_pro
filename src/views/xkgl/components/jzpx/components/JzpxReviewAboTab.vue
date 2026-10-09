@@ -168,8 +168,10 @@ const handleSampleUpdated = () => {
           <el-button v-if="!isReviewEditing" size="small" type="primary" @click="handleReviewEdit">编辑</el-button>
           <el-button v-else size="small" type="primary" @click="handleReviewCancel">取消</el-button>
           <el-button size="small" type="primary" :disabled="!isReviewEditing" @click="handleReviewSave">保存</el-button>
+          <!-- 接口暂不支持抗筛计费，先注释计费及撤销入口。
           <el-button size="small" type="primary" plain :disabled="isReviewEditing || !isAntiScreenUncharged" @click="handleAntiScreenCharge">计抗筛费</el-button>
           <el-button size="small" type="danger" plain :disabled="isReviewEditing || !isAntiScreenCharged" @click="handleAntiScreenChargeRevoke">撤销计费</el-button>
+          -->
         </div>
         <div class="toolbar-right">
           <span v-if="!props.applyDetail.barCode" class="sample-warning">当前患者输血申请单未关联样本,请先接收样本</span>
