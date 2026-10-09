@@ -142,11 +142,11 @@ const handleSearch = () => {
   form.value.donationCode = searchCode.value.trim();
 };
 
-// 恢复打开弹窗时的血袋数据，避免刷新影响父页面原始记录。
+// 重置期间阻止字段校验，再恢复血袋数据及默认值。
 const handleRefresh = () => {
+  formRef.value.resetFields();
   form.value = createForm(currentBloodData.value, form.value.transferInId);
   searchCode.value = "";
-  formRef.value?.clearValidate?.();
 };
 
 // 选择血液品种后带入接口返回的血量单位，单位不允许手动修改。
