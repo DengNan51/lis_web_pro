@@ -35,7 +35,7 @@
         <el-date-picker
           v-model="queryForm.dateRange"
           type="daterange"
-          value-format="YYYY-MM-DD"
+          value-format="YYYY-MM-DD HH:mm:ss"
           format="YYYY-MM-DD"
           range-separator="至"
           start-placeholder="开始日期"
@@ -82,6 +82,7 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
+import dayjs from "dayjs";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Refresh, Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -121,7 +122,7 @@ const getStatusName = (item) => {
 // 根据血库字典编码展示字典名称。
 const getDictName = (dict, value) => dict?.find((item) => item.value == value)?.name || value;
 
-// 组装分页接口请求参数，字段与 BloodReturnPageDTO 保持一致。
+// 提交查询时将结束日期转为当天最后一秒，覆盖选择和手动输入场景。
 const getPageParams = (params = {}) => {
   const dateRange = queryForm.value.dateRange || [];
   return {
@@ -131,7 +132,7 @@ const getPageParams = (params = {}) => {
     returnStatus: queryForm.value.returnStatus,
     componentCode: queryForm.value.componentCode,
     startDate: dateRange[0],
-    endDate: dateRange[1]
+    endDate: dateRange[1] ? dayjs(dateRange[1]).endOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined
   };
 };
 
