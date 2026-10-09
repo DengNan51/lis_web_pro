@@ -66,8 +66,14 @@ export const disableInventoryAlerts = (data) => {
 };
 
 // 复检项目配置
-export const getRecheckItemPage = (data) => {
-  return http.request("post", "/blood/recheckItem/page", { data });
+/** 查询复检项目完整列表，不分页、无入参。 */
+export const getRecheckItemList = () => {
+  return http.request("get", "/blood/recheckItem/list");
+};
+
+/** 按列表顺序提交复检项目主键 ID，保存排序。 */
+export const saveRecheckItemSort = (data) => {
+  return http.request("post", "/blood/recheckItem/saveSort", { data });
 };
 
 export const getRecheckItemById = (id) => {

@@ -1,5 +1,5 @@
 <template>
-  <div class="h-full box-border flex flex-col gap-[8px] bg-white">
+  <div v-loading="sortSaving" class="h-full box-border flex flex-col gap-[8px] bg-white">
     <div class="button-actions flex gap-2 px-[16px] pt-[8px]">
       <el-button type="primary" @click="addRow">新增</el-button>
       <el-button type="primary" plain :disabled="!currentRow" @click="editCurrentRow">编辑</el-button>
@@ -58,7 +58,6 @@
 
     <div class="flex items-center justify-between px-[16px] pb-[8px] text-[13px] text-[#606266]">
       <span>共 {{ tableList.length }} 条记录</span>
-      <el-pagination background layout="prev, pager, next" :total="tableList.length" :page-size="20" />
     </div>
   </div>
 </template>
@@ -70,7 +69,8 @@ import {
   deleteRecheckItem,
   disableRecheckItems,
   enableRecheckItems,
-  getRecheckItemPage,
+  getRecheckItemList,
+  saveRecheckItemSort,
   saveOrUpdateRecheckItem,
   searchLisItems
 } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
@@ -79,12 +79,16 @@ const currentRow = ref(null);
 const tableRef = ref(null);
 const projectOptions = ref([]);
 const tableList = ref([]);
-const total = ref(0);
+const sortSaving = ref(false);
 
+// 判断列表是否存在待保存的编辑行。
 const hasEditingRow = computed(() => tableList.value.some((item) => item.editing));
+// 获取当前选中行的位置，用于计算移动边界。
 const currentRowIndex = computed(() => (currentRow.value ? tableList.value.indexOf(currentRow.value) : -1));
-const canMoveUp = computed(() => currentRowIndex.value > 0);
-const canMoveDown = computed(() => currentRowIndex.value > -1 && currentRowIndex.value < tableList.value.length - 1);
+// 首行不能上移，保存排序期间禁止重复提交。
+const canMoveUp = computed(() => !sortSaving.value && currentRowIndex.value > 0);
+// 末行不能下移，保存排序期间禁止重复提交。
+const canMoveDown = computed(() => !sortSaving.value && currentRowIndex.value > -1 && currentRowIndex.value < tableList.value.length - 1);
 const handleCurrentChange = (row) => (currentRow.value = row || null);
 const handleRowClick = (row) => (currentRow.value = row);
 const syncProjectName = (row) => {
@@ -102,10 +106,11 @@ const searchProjects = (keyword = "") => {
     projectOptions.value = res.data || [];
   }, 300);
 };
+// 无参查询完整列表，并在刷新后恢复选中行。
 const loadTable = async () => {
   const selectedRow = currentRow.value;
-  const res = await getRecheckItemPage({ pageNum: 1, pageSize: 20 });
-  tableList.value = (res.data?.records || []).map((item) => ({
+  const res = await getRecheckItemList();
+  tableList.value = res.data.map((item) => ({
     ...item,
     projectCode: item.itemCode,
     projectName: item.itemName,
@@ -113,7 +118,6 @@ const loadTable = async () => {
     enabled: Number(item.status) === 1,
     editing: false
   }));
-  total.value = res.data?.total || 0;
   if (selectedRow) {
     // 刷新后用新列表中的行恢复选中，避免编辑按钮仍引用旧行。
     const row = tableList.value.find((item) => selectedRow.id ? item.id == selectedRow.id : item.itemId == selectedRow.itemId);
@@ -131,15 +135,27 @@ const editCurrentRow = () => {
   if (!currentRow.value) return;
   currentRow.value.editing = true;
 };
-// 按当前选中行调整复检项目顺序，列表序号会随表格数据自动更新。
-const moveRow = (direction) => {
+// 按移动后的完整顺序提交主键 ID，保存成功后更新列表。
+const moveRow = async (direction) => {
+  if (sortSaving.value) return;
   const index = currentRowIndex.value;
   const targetIndex = direction == "up" ? index - 1 : index + 1;
   if (index < 0 || targetIndex < 0 || targetIndex >= tableList.value.length) return;
+  if (tableList.value.some((row) => !row.id)) {
+    ElMessage.warning("请先保存新增的复检项目再调整顺序");
+    return;
+  }
 
   const list = [...tableList.value];
   [list[index], list[targetIndex]] = [list[targetIndex], list[index]];
-  tableList.value = list;
+  sortSaving.value = true;
+  try {
+    await saveRecheckItemSort({ ids: list.map((row) => row.id) });
+    tableList.value = list;
+    ElMessage.success("排序保存成功");
+  } finally {
+    sortSaving.value = false;
+  }
 };
 const saveRows = async () => {
   const editingRows = tableList.value.filter((row) => row.editing);
