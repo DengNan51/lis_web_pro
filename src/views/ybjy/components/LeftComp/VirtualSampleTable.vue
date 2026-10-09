@@ -81,14 +81,14 @@ const toggleAllSelection = (selected) => {
   emit("handleSelectionChange", getSelectionRows());
 };
 
-// 程序选中时滚动到目标行，保持原表格的定位体验。
+// 使用 start 定位使选中行尽量置顶，避免默认定位将宽表格横向滚到右端。
 const setCurrentRow = async (row) => {
   currentRow.value = row;
   if (!row) return;
   const index = tableData.value.findIndex((item) => item.id == row.id);
   if (index < 0) return;
   await nextTick();
-  tableV2Ref.value.scrollToRow(index);
+  tableV2Ref.value.scrollToRow(index, "start");
 };
 const getRowClass = ({ rowData }) => {
   if (currentRow.value?.id == rowData.id) return "sample-current-row";
