@@ -120,10 +120,10 @@ const handleDestroy = async () => {
   await loadList();
 };
 
-// 校验回收并销毁操作的选中状态，直接调用销毁接口。
+// 待回收、已回收血袋均可回收并销毁，已回收血袋仅执行销毁。
 const handleRecycleAndDestroy = async () => {
   if (!selectedRows.value.length) return ElMessage.warning("请选择要回收并销毁的血袋");
-  if (!selectedRows.value.every((item) => item.bagStatus == 2)) return ElMessage.warning("仅可回收并销毁待回收的血袋");
+  if (!selectedRows.value.every((item) => item.bagStatus == 2 || item.bagStatus == 3)) return ElMessage.warning("请选择待回收或已回收的血袋");
   const confirmed = await ElMessageBox.confirm(`确认回收并销毁选中的 ${selectedRows.value.length} 个血袋吗？销毁后不可恢复。`, "回收并销毁确认", {
     type: "warning",
     confirmButtonText: "确认销毁",
