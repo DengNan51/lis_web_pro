@@ -2,8 +2,10 @@
 import { ref } from "vue";
 import { ArrowLeft, ArrowRight, Calendar, CaretBottom } from "@element-plus/icons-vue";
 import { useDicts } from "@/hooks/useDicts";
+import HttpSelect from "@/components/httpSelect/httpSelect.vue";
+import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 
-const { dicts } = useDicts(["dept", "blood_category"]);
+const { dicts } = useDicts(["blood_category"]);
 
 const dateRange = ref(["2025/09/09", "2025/09/16"]);
 const organization = ref("");
@@ -43,9 +45,8 @@ const handleExport = () => {
         <el-date-picker v-model="dateRange" class="date-range" type="daterange" range-separator="-" format="YYYY/MM/DD" value-format="YYYY/MM/DD" :prefix-icon="Calendar" />
       </label>
       <span class="filter-label">机构</span>
-      <el-select v-model="organization" class="organization-select" placeholder="请选择" clearable>
-        <el-option v-for="item in dicts.dept" :key="item.value" :label="item.name" :value="item.value" />
-      </el-select>
+      <!-- 机构分页接口使用 records 列表及 pageNum、pageSize 参数。 -->
+      <HttpSelect v-model="organization" class="organization-select" :http-fn="getPrganizationPage" label="orgName" value="id" list-name="records" page-key="pageNum" page-size-key="pageSize" placeholder="请选择" clearable />
       <span class="filter-label">血液大类</span>
       <el-select v-model="bloodCategory" class="blood-category-select" placeholder="请选择" clearable>
         <el-option v-for="item in dicts.blood_category" :key="item.value" :label="item.name" :value="item.value" />
