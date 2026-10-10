@@ -181,7 +181,7 @@ const sampleTableColumns = ref([
   { prop: "applyNo", label: "申请单号", minWidth: 180 },
   { prop: "transfusionPurpose", label: "输血目的", minWidth: 120 },
   { prop: "clinicalDiagnosisName", label: "临床诊断", minWidth: 160 },
-  { prop: "applyCreatedTime", label: "申请时间", minWidth: 170 }
+  { prop: "applyTime", label: "申请时间", minWidth: 170 }
 ]);
 
 // 当前页签统一通过 component 动态组件渲染。
