@@ -118,14 +118,6 @@ watch([dateRange, statusFilter], loadSampleList, { deep: true, immediate: true }
 // 接口已完成日期、状态和关键字筛选，页面直接展示返回列表。
 const visibleSampleList = computed(() => sampleList.value);
 
-// 根据接口原始血型字段生成页面展示值。
-const getBloodTypeParts = (aboType, rhType) => {
-  return {
-    abo: aboType ? `${aboType}型` : "",
-    rhd: rhType == "+" ? "阳性" : rhType == "-" ? "阴性" : ""
-  };
-};
-
 // 头部患者卡分组字段，按设计稿的六列信息组织展示。
 const patientInfoGroupList = computed(() => {
   return [
@@ -152,7 +144,7 @@ const patientInfoGroupList = computed(() => {
   ];
 });
 
-// 列表视图直接使用接口返回数据，仅格式化原始血型和年龄。
+// 列表视图直接使用接口返回数据。
 const sampleTableData = computed(() => visibleSampleList.value);
 
 // 列表列名与接口字段保持一致，临床诊断展示名称字段。
@@ -163,8 +155,8 @@ const sampleTableColumns = ref([
   { prop: "age", label: "年龄", minWidth: 90 },
   { prop: "applyType", label: "申请类型", minWidth: 100 },
   { prop: "bloodName", label: "血液品种", minWidth: 260 },
-  { prop: "aboType", label: "ABO", minWidth: 80, format: (row) => getBloodTypeParts(row.aboType, row.rhType).abo },
-  { prop: "rhType", label: "RhD", minWidth: 80, format: (row) => getBloodTypeParts(row.aboType, row.rhType).rhd },
+  { prop: "aboType", label: "ABO", minWidth: 80 },
+  { prop: "rhType", label: "RhD", minWidth: 80 },
   { prop: "antibodyScreenFlagName", label: "抗筛", minWidth: 80 },
   { prop: "applyTime", label: "拟用血时间", minWidth: 170 },
   { prop: "applyDoctorName", label: "申请医生", minWidth: 100 },
@@ -319,9 +311,10 @@ const getSampleTableRowStyle = ({ row }) => {
               <div class="patient-meta">{{ item.genderName }} | {{ item.age }}</div>
             </div>
             <div class="blood-type">
-              <span>{{ getBloodTypeParts(item.aboType, item.rhType).abo }}/</span>
-              <span :class="{ 'blood-rhd-danger': getBloodTypeParts(item.aboType, item.rhType).rhd == '阴性' }">
-                {{ getBloodTypeParts(item.aboType, item.rhType).rhd }}
+              <!-- 血型直接展示接口原始字段。 -->
+              <span>{{ item.aboType }}/</span>
+              <span :class="{ 'blood-rhd-danger': item.rhType == '阴' }">
+                {{ item.rhType }}
               </span>
             </div>
           </div>
