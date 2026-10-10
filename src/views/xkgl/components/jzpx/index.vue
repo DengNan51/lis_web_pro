@@ -126,9 +126,6 @@ const getBloodTypeParts = (aboType, rhType) => {
   };
 };
 
-// 接口年龄已包含单位，直接展示接口文案。
-const getAgeText = (age) => age;
-
 // 头部患者卡分组字段，按设计稿的六列信息组织展示。
 const patientInfoGroupList = computed(() => {
   return [
@@ -163,7 +160,7 @@ const sampleTableColumns = ref([
   { prop: "statusName", label: "状态", minWidth: 90 },
   { prop: "patientName", label: "姓名", minWidth: 160 },
   { prop: "genderName", label: "性别", minWidth: 70 },
-  { prop: "age", label: "年龄", minWidth: 90, format: (row) => getAgeText(row.age) },
+  { prop: "age", label: "年龄", minWidth: 90 },
   { prop: "applyType", label: "申请类型", minWidth: 100 },
   { prop: "bloodName", label: "血液品种", minWidth: 260 },
   { prop: "aboType", label: "ABO", minWidth: 80, format: (row) => getBloodTypeParts(row.aboType, row.rhType).abo },
@@ -319,7 +316,7 @@ const getSampleTableRowStyle = ({ row }) => {
           <div class="card-patient-row">
             <div class="patient-left">
               <div class="patient-name">{{ item.patientName }}</div>
-              <div class="patient-meta">{{ item.genderName }} | {{ getAgeText(item.age) }}</div>
+              <div class="patient-meta">{{ item.genderName }} | {{ item.age }}</div>
             </div>
             <div class="blood-type">
               <span>{{ getBloodTypeParts(item.aboType, item.rhType).abo }}/</span>
@@ -384,7 +381,7 @@ const getSampleTableRowStyle = ({ row }) => {
               <div class="patient-demography">
                 <span>{{ applyDetail.genderName }}</span>
                 <span class="demography-divider"></span>
-                <span>{{ getAgeText(applyDetail.age) }}</span>
+                <span>{{ applyDetail.age }}</span>
               </div>
             </div>
           </div>
