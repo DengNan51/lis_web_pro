@@ -6,7 +6,7 @@
           ref="tableV2Ref"
           :columns="tableColumns"
           :data="tableData"
-          :width="width - 11"
+          :width="width"
           :height="height - 11"
           fixed
           scrollbar-always-on
@@ -143,21 +143,18 @@ defineExpose({ tableData, getList: loadAndSelectFirst, setCurrentRow, clearSelec
 </script>
 
 <style scoped>
-/* 轨道使用右侧样本信息的背景色，避免透出绿色样本行造成视觉色差。 */
-:deep(.el-virtual-scrollbar) {
-  background-color: #f9fafb;
-}
-/* 滚动条分别放在数据区右侧、下方的 11px 区域，避免遮挡单元格。 */
+/* 纵向滚动条覆盖在数据区内，横向滚动条保留在数据区下方。 */
 :deep(.el-table-v2__main) {
   overflow: visible;
 }
 :deep(.el-virtual-scrollbar.el-vl__vertical) {
   width: 9px !important;
-  right: -11px !important;
+  background-color: transparent;
 }
 :deep(.el-virtual-scrollbar.el-vl__horizontal) {
   height: 9px !important;
   bottom: -11px !important;
+  background-color: #f9fafb;
 }
 /* 与右侧样本信息的原生滚动条保持相同颜色和圆角。 */
 :deep(.el-scrollbar__thumb) {
