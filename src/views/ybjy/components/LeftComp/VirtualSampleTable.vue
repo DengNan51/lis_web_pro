@@ -6,9 +6,12 @@
           ref="tableV2Ref"
           :columns="tableColumns"
           :data="tableData"
-          :width="width"
-          :height="height"
+          :width="width - 11"
+          :height="height - 11"
           fixed
+          scrollbar-always-on
+          :v-scrollbar-size="0"
+          :h-scrollbar-size="0"
           :row-height="28"
           :header-height="28"
           row-key="id"
@@ -100,9 +103,23 @@ const rowEventHandlers = {
     emit("handleRowClick", rowData, null, event);
     selectedIds.value = new Set([rowData.id]);
     emit("handleSelectionChange", [rowData]);
-    setCurrentRow(rowData);
+    // 鼠标点击只更新高亮，保持当前滚动位置。
+    currentRow.value = rowData;
   },
   onContextmenu: ({ rowData, event }) => emit("row-contextmenu", rowData, null, event)
+};
+
+// 常规查询后默认选中首行；保留选中和审核定位由父组件处理。
+const loadAndSelectFirst = async (match = {}, reset = true) => {
+  await getList(match, reset);
+  if (!reset) return;
+  clearSelection();
+  const row = tableData.value[0];
+  await setCurrentRow(row);
+  if (row) {
+    toggleRowSelection(row, true);
+  }
+  emit("handleRowClick", row || null);
 };
 
 // 上下方向键按当前列表顺序切换样本，并同步右侧详情。
@@ -122,10 +139,37 @@ const handleKeyboardArrowSelect = (event) => {
 onMounted(() => document.addEventListener("keydown", handleKeyboardArrowSelect));
 onBeforeUnmount(() => document.removeEventListener("keydown", handleKeyboardArrowSelect));
 
-defineExpose({ tableData, getList, setCurrentRow, clearSelection, toggleRowSelection });
+defineExpose({ tableData, getList: loadAndSelectFirst, setCurrentRow, clearSelection, toggleRowSelection });
 </script>
 
 <style scoped>
+/* 轨道使用右侧样本信息的背景色，避免透出绿色样本行造成视觉色差。 */
+:deep(.el-virtual-scrollbar) {
+  background-color: #f9fafb;
+}
+/* 滚动条分别放在数据区右侧、下方的 11px 区域，避免遮挡单元格。 */
+:deep(.el-table-v2__main) {
+  overflow: visible;
+}
+:deep(.el-virtual-scrollbar.el-vl__vertical) {
+  width: 9px !important;
+  right: -11px !important;
+}
+:deep(.el-virtual-scrollbar.el-vl__horizontal) {
+  height: 9px !important;
+  bottom: -11px !important;
+}
+/* 与右侧样本信息的原生滚动条保持相同颜色和圆角。 */
+:deep(.el-scrollbar__thumb) {
+  background-color: #dddee0;
+  box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.2);
+  //border-radius: 10px;
+  opacity: 1;
+}
+:deep(.el-scrollbar__thumb:hover) {
+  background-color: #c7c9cc;
+  opacity: 1;
+}
 :deep(.el-table-v2__root) {
   border: 1px solid var(--el-table-border-color);
 }
