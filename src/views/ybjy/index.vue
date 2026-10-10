@@ -390,8 +390,8 @@ const btnConfig = computed(() => {
         { label: "删除检验单恢复", isHidden: hasAuditedPermission.value, disabled: false, onClick: () => handleAction("删除检验单恢复") },
         { label: "补打条码", disabled: false, onClick: () => handleAction("补打条码") },
         { label: "操作记录", disabled: false, onClick: () => handleAction("操作记录") },
-        // { label: "危急值处理", isHidden: selectedGroup.value.groupType != "2", disabled: false, onClick: () => handleAction("危急值处理") }
-        { label: "危急值处理", isHidden: hasAuditedPermission.value, disabled: false, onClick: () => handleAction("危急值处理") },
+        // 外送组也允许进入危急值处理
+        { label: "危急值处理", disabled: false, onClick: () => handleAction("危急值处理") },
         { label: "回传HIS", disabled: isRegeneratingReport.value, onClick: () => handleAction("回传HIS") },
         { label: "重新生成报告", disabled: isRegeneratingReport.value, onClick: () => handleAction("重新生成报告") }
       ]
