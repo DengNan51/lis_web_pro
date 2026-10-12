@@ -3,7 +3,7 @@ import dayjs from "dayjs";
 import { onMounted, ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { destroyBloodBags, getBloodRecyclePage, recycleBloodBags } from "@/api/server/xkgl/bloodRecycle";
+import { destroyBloodBags, getBloodRecyclePage, recycleBloodBags, recycleAndDestroyBloodBags } from "@/api/server/xkgl/bloodRecycle";
 import ShowTable from "@/components/showTable/index.vue";
 import { useDicts } from "@/hooks/useDicts";
 
@@ -129,7 +129,7 @@ const handleRecycleAndDestroy = async () => {
     cancelButtonText: "取消"
   }).catch(() => false);
   if (!confirmed) return;
-  await destroyBloodBags({ ids: selectedRows.value.map((item) => item.id) });
+  await recycleAndDestroyBloodBags({ ids: selectedRows.value.map((item) => item.id) });
   ElMessage.success("血袋回收并销毁成功");
   await loadList();
 };
