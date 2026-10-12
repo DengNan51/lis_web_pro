@@ -13,6 +13,7 @@ export const useLisWebSocket = defineStore("lisWebSocket", () => {
   let reconnectTimer = null;
   let closingForReset = false;
   let sessionVersion = 0;
+  let dataVersion = 0;
 
   // 实时推送与主动扫描使用同一个入口，退出登录后不再投递旧消息。
   const notify = (data) => {
@@ -28,9 +29,12 @@ export const useLisWebSocket = defineStore("lisWebSocket", () => {
   // 首次连接和重连成功后扫描，仅展示当前用户所属检验组的超时。
   const scanCurrentTimeouts = async (connectedSocket) => {
     const requestVersion = sessionVersion;
+    const requestDataVersion = dataVersion;
     try {
       const res = await scanNodeTimeout();
       if (!enabled.value || requestVersion != sessionVersion || socket != connectedSocket) return;
+      // 扫描期间收到更新的 WS 列表后，丢弃较早扫描的结果。
+      if (requestDataVersion != dataVersion) return;
       if (res.code != 200) return;
       notify({ records: res.data.records.filter((record) => record.inMyGroup == true) });
     } catch (error) {
@@ -73,7 +77,10 @@ export const useLisWebSocket = defineStore("lisWebSocket", () => {
           scanRequested = true;
           void scanCurrentTimeouts(connectedSocket);
         }
-        if (message.type == "NODE_TIMEOUT") notify(message.data);
+        if (message.type == "NODE_TIMEOUT") {
+          dataVersion += 1;
+          notify(message.data);
+        }
       } catch (error) {
         console.error("全局 WS 消息解析失败:", error);
       }

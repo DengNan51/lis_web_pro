@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 import { useLisWebSocket } from "@/stores/lisWebSocket";
 import { markPushed } from "@/api/server/ybjy/ybjy_left_yb.js";
 
@@ -10,18 +10,15 @@ const errorMessage = ref("");
 const confirmedIds = new Set();
 let sessionVersion = 0;
 
-// 待确认记录决定阻断状态，不接受弹窗自行关闭。
-const visible = computed(() => lisWebSocket.enabled && records.value.length > 0);
+// 弹窗打开后仅由确认操作或退出登录关闭，列表刷新不改变打开状态。
+const visible = ref(false);
 
-// 全局提醒由后端控制推送范围，不按当前页面检验组过滤。
+// 每次消息替换完整列表；空列表仍保持已打开弹窗，等待用户确认。
 const receiveTimeout = (data) => {
   if (!lisWebSocket.enabled) return;
-  data.records.forEach((record) => {
-    if (confirmedIds.has(record.id)) return;
-    const index = records.value.findIndex((item) => item.id == record.id);
-    if (index < 0) records.value.push(record);
-    else records.value[index] = record;
-  });
+  records.value = data.records.filter((record) => !confirmedIds.has(record.id));
+  if (records.value.length) visible.value = true;
+  errorMessage.value = "";
 };
 
 const unsubscribe = lisWebSocket.subscribe(receiveTimeout);
@@ -31,6 +28,7 @@ watch(() => lisWebSocket.enabled, (enabled) => {
   if (enabled) return;
   sessionVersion += 1;
   records.value = [];
+  visible.value = false;
   confirmedIds.clear();
   submitting.value = false;
   errorMessage.value = "";
@@ -38,7 +36,12 @@ watch(() => lisWebSocket.enabled, (enabled) => {
 
 // 固定本次展示的 ID 批量确认，请求期间新增记录留待下一次确认。
 const confirmReminder = async () => {
-  if (submitting.value || !records.value.length) return;
+  if (submitting.value) return;
+  // 刷新为空后允许确认关闭，不向后端提交空 ID。
+  if (!records.value.length) {
+    visible.value = false;
+    return;
+  }
   const ids = records.value.map((record) => record.id);
   const requestVersion = sessionVersion;
   submitting.value = true;
@@ -52,6 +55,7 @@ const confirmReminder = async () => {
     }
     ids.forEach((id) => confirmedIds.add(id));
     records.value = records.value.filter((record) => !confirmedIds.has(record.id));
+    if (!records.value.length) visible.value = false;
   } catch (error) {
     if (requestVersion != sessionVersion) return;
     errorMessage.value = "确认失败，请再次点击确认提醒";

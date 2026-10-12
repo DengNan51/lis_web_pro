@@ -183,6 +183,61 @@ const createReminder = (store, request) => {
   return { ...state, dispose: () => { disposers.forEach((callback) => callback()); scope.stop(); } };
 };
 
+test("latest WS snapshot replaces old rows and empty snapshot waits for user confirmation", async () => {
+  const { store, sockets } = createEnvironment();
+  let requests = 0;
+  const reminder = createReminder(store, async () => { requests += 1; return { code: 200 }; });
+  store.start();
+  sockets[0].receive("NODE_TIMEOUT", { records: [{ id: 101 }, { id: 102, overtimeMinutes: 1 }] });
+  await flush();
+  sockets[0].receive("NODE_TIMEOUT", { records: [{ id: 102, overtimeMinutes: 10 }, { id: 103 }] });
+  await flush();
+  assert.deepEqual(reminder.records.value.map((record) => record.id), [102, 103]);
+  assert.equal(reminder.records.value[0].overtimeMinutes, 10);
+  sockets[0].receive("NODE_TIMEOUT", { records: [] });
+  await flush();
+  assert.equal(reminder.records.value.length, 0);
+  assert.equal(reminder.visible.value, true);
+  await reminder.confirmReminder();
+  assert.equal(requests, 0);
+  assert.equal(reminder.visible.value, false);
+  store.reset();
+  sockets[0].finishClose();
+  reminder.dispose();
+});
+
+test("late scan response cannot overwrite a newer WS snapshot including an empty one", async () => {
+  let complete;
+  const { store, sockets } = createEnvironment(() => new Promise((resolve) => { complete = resolve; }));
+  const reminder = createReminder(store, async () => ({ code: 200 }));
+  store.start();
+  reminder.receiveTimeout({ records: [{ id: 101 }] });
+  sockets[0].receive("CONNECT_SUCCESS");
+  sockets[0].receive("NODE_TIMEOUT", { records: [] });
+  complete({ code: 200, data: { records: [{ id: 101, inMyGroup: true }] } });
+  await flush();
+  assert.equal(reminder.visible.value, true);
+  assert.equal(reminder.records.value.length, 0);
+  store.reset();
+  sockets[0].finishClose();
+  reminder.dispose();
+});
+
+test("scan with no member records refreshes the list without closing an existing reminder", async () => {
+  const { store, sockets } = createEnvironment(async () => ({ code: 200, data: { records: [{ id: 205, inMyGroup: false }] } }));
+  const reminder = createReminder(store, async () => ({ code: 200 }));
+  store.start();
+  reminder.receiveTimeout({ records: [{ id: 101 }] });
+  assert.equal(reminder.visible.value, true);
+  sockets[0].receive("CONNECT_SUCCESS");
+  await flush();
+  assert.equal(reminder.visible.value, true);
+  assert.equal(reminder.records.value.length, 0);
+  store.reset();
+  sockets[0].finishClose();
+  reminder.dispose();
+});
+
 test("scan and merged WS batch confirmation preserves arrivals during submission", async () => {
   const requests = [];
   let complete;
@@ -209,7 +264,7 @@ test("scan and merged WS batch confirmation preserves arrivals during submission
   await confirmation;
   assert.deepEqual(reminder.records.value.map((record) => record.id), [103]);
   assert.equal(reminder.visible.value, true);
-  reminder.receiveTimeout({ records: [{ id: 101, testGroupId: 12 }, { id: 102, testGroupId: 15 }] });
+  reminder.receiveTimeout({ records: [{ id: 101, testGroupId: 12 }, { id: 102, testGroupId: 15 }, { id: 103, testGroupId: 15 }] });
   assert.equal(reminder.records.value.length, 1);
   const next = reminder.confirmReminder();
   assert.deepEqual(requests.at(-1), { ids: [103] });
