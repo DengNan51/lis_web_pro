@@ -125,7 +125,7 @@ import { Search, WarningFilled } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { getBloodRecheckPage, saveBloodRecheck } from "@/api/server/xkgl/bloodRecheck";
 import { ybsj_getServerTime } from "@/api/server/ybsj/ybsj.js";
-import { useDicts } from "@/hooks/useDicts";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
 
@@ -146,7 +146,8 @@ const currentUser = ref({ name: "" });
 const serverTime = ref("");
 // 根据当前复检状态判断是否为首次复检录入。
 const isFirstReview = computed(() => query.value.recheckStatus == 0);
-const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_anti_rbc_antibody_result", "blood_rh_phenotype"]);
+const { dicts } = useDicts(["blood_anti_rbc_antibody_result", "blood_rh_phenotype"]);
+const { fixedDicts } = useFixedDicts(["BloodRecheckAboTypeDictEnum", "BloodRecheckRhdTypeDictEnum"]);
 
 const bagStatusOptions = [
   { value: 0, label: "库存" },
@@ -167,8 +168,9 @@ const reviewStatusOptions = [
 // 将字典转换为 CustomForm 下拉选项。
 const getDictOptions = (dict) => dict.map((item) => ({ label: item.name, value: item.value }));
 
-const aboReviewOptions = computed(() => getDictOptions(dicts.value.blood_abo_type));
-const rhdReviewOptions = computed(() => getDictOptions(dicts.value.blood_rhd_type));
+// 血型复检下拉选项使用复检专用枚举。
+const aboReviewOptions = computed(() => getDictOptions(fixedDicts.value.BloodRecheckAboTypeDictEnum));
+const rhdReviewOptions = computed(() => getDictOptions(fixedDicts.value.BloodRecheckRhdTypeDictEnum));
 const antibodyOptions = computed(() => getDictOptions(dicts.value.blood_anti_rbc_antibody_result));
 const rhPhenotypeOptions = computed(() => getDictOptions(dicts.value.blood_rh_phenotype));
 
