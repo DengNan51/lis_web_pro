@@ -58,7 +58,7 @@
             <span class="text-sm">{{ item.paramName }}</span>
             <div class="flex w-[300px] shrink-0 items-center gap-2 justify-end">
               <!--前面-->
-              <template v-if="item.inputPosition == 'before'">
+              <template v-if="item.inputPosition == 'before' && !isNodeTimeoutConfig(item.paramCode)">
                 <div v-if="item.inputDescription || item.inputDescriptionType" :class="item.inputDescriptionType ? 'flex-1' : ''">
                   <el-checkbox v-if="item.inputDescriptionType == 'check'" v-model="item.inputDescription" true-value="1" false-value="0" />
                   <el-input v-else-if="item.inputDescriptionType == 'input'" v-model="item.inputDescription" class="w-full" placeholder="请输入" clearable />
@@ -71,7 +71,8 @@
 
               <!-- 主控件：按 valueType 渲染参数值 -->
               <div class="flex-1 flex justify-end">
-                <el-checkbox v-if="item.valueType == 'check'" v-model="item.paramValue" true-value="1" false-value="0" />
+                <NodeTimeoutConfig v-if="isNodeTimeoutConfig(item.paramCode)" :key="`${currentGroup?.id}-${item.id}`" v-model="item.paramValue" :group-name="currentGroup.tname" :disabled="currentGroup.isCommon" />
+                <el-checkbox v-else-if="item.valueType == 'check'" v-model="item.paramValue" true-value="1" false-value="0" />
                 <el-input v-else-if="item.valueType == 'input'" v-model="item.paramValue" class="w-full" placeholder="请输入" clearable />
                 <el-select v-else-if="item.valueType == 'select'" v-model="item.paramValue" class="w-full" placeholder="请选择">
                   <el-option v-for="(option, index) in parseValueDescription(item.valueDescription)" :key="index" :label="option.tname" :value="option.id" />
@@ -79,7 +80,7 @@
               </div>
 
               <!--后面-->
-              <template v-if="item.inputPosition == 'after'">
+              <template v-if="item.inputPosition == 'after' && !isNodeTimeoutConfig(item.paramCode)">
                 <div v-if="item.inputDescription || item.inputDescriptionType" :class="item.inputDescriptionType ? 'flex-1' : ''">
                   <el-checkbox v-if="item.inputDescriptionType == 'check'" v-model="item.inputDescription" true-value="1" false-value="0" />
                   <el-input v-else-if="item.inputDescriptionType == 'input'" v-model="item.inputDescription" class="w-full" placeholder="请输入" clearable />
@@ -118,6 +119,8 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import NodeTimeoutConfig from "./NodeTimeoutConfig.vue";
+import { isNodeTimeoutConfig, parseTimeoutRules } from "./nodeTimeoutConfig.js";
 import {
   getSubcategoryParamType, // 查询左侧列表
   getTestGroupList, // 查询中间的小组列表（已关联的检验组）
@@ -388,6 +391,14 @@ const handleSaveSettings = async () => {
   }
   if (settingsList.value.length === 0) {
     return ElMessage.warning("暂无可保存的设置");
+  }
+  // 只校验具体检验组的超时参数，其他参数和默认通用沿用原保存逻辑。
+  if (!currentGroup.value.isCommon) {
+    try {
+      settingsList.value.filter((item) => isNodeTimeoutConfig(item.paramCode)).forEach((item) => parseTimeoutRules(item.paramValue));
+    } catch (error) {
+      return ElMessage.warning(error.message);
+    }
   }
   try {
     // 组装保存参数：提交参数值和前后附加输入内容
