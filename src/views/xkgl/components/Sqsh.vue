@@ -350,7 +350,7 @@ const formatApplyAmount = (row) => {
   const list = row.detailList || [];
   return list
     .filter((d) => Number.isFinite(d.applyAmount))
-    .map((d) => `${d.applyAmount}${d.unit}`)
+    .map((d) => d.unit ? `${d.applyAmount}${d.unit}` : `${d.applyAmount}`)
     .join(" / ");
 };
 
@@ -359,7 +359,7 @@ const formatInventory = (row) => {
   const list = row.detailList || [];
   return list
     .filter((d) => Number.isFinite(d.inventoryTotalVolume))
-    .map((d) => `${d.inventoryTotalVolume}${d.inventoryUnitName}`)
+    .map((d) => d.inventoryUnitName ? `${d.inventoryTotalVolume}${d.inventoryUnitName}` : `${d.inventoryTotalVolume}`)
     .join(" / ");
 };
 
