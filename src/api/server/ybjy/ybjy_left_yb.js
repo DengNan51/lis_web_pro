@@ -1,5 +1,15 @@
 import { http } from "@/api/index";
 
+// 节点超时提醒：批量标记已推送，HTTP 封装统一添加 /lis 前缀。
+export const markPushed = (data) => {
+  return http.request("post", "/labNodeTimeout/markPushed", { data });
+};
+
+// 进入系统及全局 WS 重连后扫描当前机构的节点超时，无请求参数。
+export const scanNodeTimeout = () => {
+  return http.request("post", "/labNodeTimeout/scan");
+};
+
 //获取当前用户检验组
 export const getCurrentUserCheckGroup = (data) => {
   return http.request("get", "/system/user/getCurrentUserCheckGroup", {
