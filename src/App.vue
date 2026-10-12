@@ -8,16 +8,24 @@
 -->
 <script setup>
 import printComp from "@/components/printComp/print.vue";
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { useRoute } from "vue-router";
 import { ElConfigProvider } from "element-plus";
 import zhCn from "element-plus/es/locale/lang/zh-cn";
 import headerComp from "@/views/sso/header.vue";
 import { useSso } from "@/stores/sso";
 import { getFontsData } from "@/components/PdfViewer/utils";
+import { useLisWebSocket } from "@/stores/lisWebSocket";
+import NodeTimeoutReminder from "@/components/NodeTimeoutReminder/index.vue";
 
 const locale = ref(zhCn);
 const storeSso = useSso();
+const lisWebSocket = useLisWebSocket();
+// 登录后立即连接；退出登录同步停收消息，避免旧会话继续推送。
+watch(() => !!storeSso.ssoData.accessToken, (loggedIn) => {
+  if (loggedIn) lisWebSocket.start();
+  else lisWebSocket.reset();
+}, { immediate: true, flush: "sync" });
 const route = useRoute();
 const childRef = shallowRef(null);
 let fontPreloadIdleId = null;
@@ -75,6 +83,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  lisWebSocket.reset();
   cancelPdfFontPreload();
   $ob.remove("web_print");
 });
@@ -92,6 +101,7 @@ const showHeader = computed(() => {
 
 <template>
   <el-config-provider :locale="locale">
+    <NodeTimeoutReminder />
     <div style="display: flex; flex-direction: column; flex: 1; overflow: hidden" class="bg-[#F2F4F9]">
       <header-comp v-if="showHeader"></header-comp>
       <div style="flex: 1; display: flex; overflow: hidden">
