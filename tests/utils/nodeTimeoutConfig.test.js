@@ -12,8 +12,9 @@ const createEditor = (modelValue, disabled = false) => {
   const emitted = [];
   const { descriptor } = parse(readFileSync(new URL(`${basePath}NodeTimeoutConfig.vue`, import.meta.url), "utf8"));
   const source = descriptor.scriptSetup.content.replace(/^import .*;\r?\n/gm, "");
-  const editor = new Function("computed", "ref", "defineProps", "defineEmits", "timeoutNodes", "parseTimeoutRules", "stringifyTimeoutRules", source + "\nreturn { visible, rows, summary, invalidConfig, errorMessage, openDialog, confirmConfig, addRule, removeRule, reconfigure, getEndNodes, isCombinationUsed, changeStartNode };")(
-    computed, ref, () => props.value, () => (...args) => emitted.push(args), timeoutNodes, parseTimeoutRules, stringifyTimeoutRules
+  const model = computed({ get: () => props.value.modelValue, set: (value) => emitted.push(["update:modelValue", value]) });
+  const editor = new Function("computed", "ref", "defineProps", "defineModel", "timeoutNodes", "parseTimeoutRules", "stringifyTimeoutRules", source + "\nreturn { visible, rows, summary, invalidConfig, errorMessage, openDialog, confirmConfig, addRule, removeRule, reconfigure, getEndNodes, isCombinationUsed, changeStartNode };")(
+    computed, ref, () => props.value, () => model, timeoutNodes, parseTimeoutRules, stringifyTimeoutRules
   );
   return { ...editor, props, emitted };
 };

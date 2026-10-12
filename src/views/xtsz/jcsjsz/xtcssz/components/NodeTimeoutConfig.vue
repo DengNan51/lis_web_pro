@@ -3,11 +3,10 @@ import { computed, ref } from "vue";
 import { timeoutNodes, parseTimeoutRules, stringifyTimeoutRules } from "./nodeTimeoutConfig.js";
 
 const props = defineProps({
-  modelValue: { type: String, required: true },
   groupName: { type: String, required: true },
   disabled: { type: Boolean, default: false }
 });
-const emit = defineEmits(["update:modelValue"]);
+const modelValue = defineModel({ type: String, required: true });
 const visible = ref(false);
 const rows = ref([]);
 const errorMessage = ref("");
@@ -16,7 +15,7 @@ const invalidConfig = ref(false);
 // 页面只显示规则数量，已有错误数据明确提示，避免误认为未配置。
 const summary = computed(() => {
   try {
-    const count = parseTimeoutRules(props.modelValue).length;
+    const count = parseTimeoutRules(modelValue.value).length;
     return count ? `已配置 ${count} 项` : "不监控";
   } catch (error) {
     return "配置格式错误";
@@ -30,7 +29,7 @@ const openDialog = () => {
   invalidConfig.value = false;
   rows.value = [];
   try {
-    rows.value = parseTimeoutRules(props.modelValue);
+    rows.value = parseTimeoutRules(modelValue.value);
   } catch (error) {
     invalidConfig.value = true;
     errorMessage.value = error.message;
@@ -74,7 +73,7 @@ const confirmConfig = () => {
   if (props.disabled || invalidConfig.value) return;
   try {
     const paramValue = stringifyTimeoutRules(rows.value);
-    emit("update:modelValue", paramValue);
+    modelValue.value = paramValue;
     visible.value = false;
   } catch (error) {
     errorMessage.value = error.message;
