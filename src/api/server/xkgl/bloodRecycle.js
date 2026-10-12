@@ -14,3 +14,8 @@ export const recycleBloodBags = (data) => {
 export const destroyBloodBags = (data) => {
   return http.request("post", "/blood/recycle/destroy", { data });
 };
+
+// 批量回收并销毁血袋，已回收的血袋仅销毁。
+export const recycleAndDestroyBloodBags = (data) => {
+  return http.request("post", "/blood/recycle/recycleAndDestroy", { data });
+};
