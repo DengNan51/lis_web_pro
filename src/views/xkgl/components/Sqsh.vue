@@ -345,20 +345,20 @@ const formatBloodName = (row) => {
   );
 };
 
-// 顶部申请量按明细中的申请量和单位展示
+// 顶部申请量保留数值 0，单位为空时也正常展示
 const formatApplyAmount = (row) => {
   const list = row.detailList || [];
   return list
-    .filter((d) => Number.isFinite(d.applyAmount) && d.unit)
+    .filter((d) => Number.isFinite(d.applyAmount))
     .map((d) => `${d.applyAmount}${d.unit}`)
     .join(" / ");
 };
 
-// 顶部库存量按明细中的库存总量和单位名称展示
+// 顶部库存量保留数值 0，单位为空时也正常展示
 const formatInventory = (row) => {
   const list = row.detailList || [];
   return list
-    .filter((d) => Number.isFinite(d.inventoryTotalVolume) && d.inventoryUnitName)
+    .filter((d) => Number.isFinite(d.inventoryTotalVolume))
     .map((d) => `${d.inventoryTotalVolume}${d.inventoryUnitName}`)
     .join(" / ");
 };
