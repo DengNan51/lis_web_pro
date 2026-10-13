@@ -354,12 +354,14 @@ const formatApplyAmount = (row) => {
     .join(" / ");
 };
 
-// 顶部库存量保留数值 0，单位为空时也正常展示
+// 顶部库存量为 0 或空时显示无库存，其余展示库存量和单位
 const formatInventory = (row) => {
   const list = row.detailList || [];
   return list
-    .filter((d) => Number.isFinite(d.inventoryTotalVolume))
-    .map((d) => d.inventoryUnitName ? `${d.inventoryTotalVolume}${d.inventoryUnitName}` : `${d.inventoryTotalVolume}`)
+    .map((d) => {
+      if (!d.inventoryTotalVolume) return "无库存";
+      return d.inventoryUnitName ? `${d.inventoryTotalVolume}${d.inventoryUnitName}` : `${d.inventoryTotalVolume}`;
+    })
     .join(" / ");
 };
 
