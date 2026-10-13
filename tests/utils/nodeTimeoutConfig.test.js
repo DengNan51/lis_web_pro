@@ -19,24 +19,26 @@ const createEditor = (modelValue, disabled = false) => {
   return { ...editor, props, emitted };
 };
 
-test("recognizes only the two timeout codes and accepts all 15 documented combinations", () => {
+test("recognizes only the two timeout codes and accepts all 22 documented combinations", () => {
   assert.equal(isNodeTimeoutConfig("cgjy_048"), true);
   assert.equal(isNodeTimeoutConfig("wswjy_052"), true);
   assert.equal(isNodeTimeoutConfig("cgjy_012"), false);
   const config = {
     apply_to_accept: 1, sample_to_accept: 2, inspect_to_accept: 3, sign_to_accept: 4,
     apply_to_first_review: 5, sample_to_first_review: 6, inspect_to_first_review: 7, sign_to_first_review: 8, accept_to_first_review: 9,
-    apply_to_final_review: 10, sample_to_final_review: 11, inspect_to_final_review: 12, sign_to_final_review: 13, accept_to_final_review: 14, first_review_to_final_review: 15
+    apply_to_final_review: 10, sample_to_final_review: 11, inspect_to_final_review: 12, sign_to_final_review: 13, accept_to_final_review: 14, first_review_to_final_review: 15,
+    apply_to_instrument: 16, sample_to_instrument: 17, inspect_to_instrument: 18, sign_to_instrument: 19, accept_to_instrument: 20,
+    instrument_to_first_review: 21, instrument_to_final_review: 22
   };
   const rows = parseTimeoutRules(JSON.stringify(config));
-  assert.equal(rows.length, 15);
+  assert.equal(rows.length, 22);
   assert.deepEqual(JSON.parse(stringifyTimeoutRules(rows)), config);
   assert.deepEqual(parseTimeoutRules("{}"), []);
   assert.equal(stringifyTimeoutRules([]), "{}");
 });
 
 test("rejects malformed JSON, unknown or reversed nodes, noninteger minutes and duplicate rows", () => {
-  for (const value of ["", "{", "null", "[]", "1", '{"apply_to_sample":1}', '{"accept_to_sign":1}', '{"unknown_to_accept":1}', '{"sample_to_accept_to_accept":1}']) {
+  for (const value of ["", "{", "null", "[]", "1", '{"apply_to_sample":1}', '{"accept_to_sign":1}', '{"unknown_to_accept":1}', '{"sample_to_accept_to_accept":1}', '{"instrument_to_accept":1}', '{"first_review_to_instrument":1}', '{"instrument_to_instrument":1}']) {
     assert.throws(() => parseTimeoutRules(value));
   }
   for (const minutes of [0, -1, 1.5, "30", null, Number.MAX_SAFE_INTEGER + 1]) {
@@ -88,6 +90,8 @@ test("end node choices follow process order and changing start clears invalid or
   const editor = createEditor('{"sample_to_accept":60,"inspect_to_accept":30}');
   editor.openDialog();
   assert.deepEqual(editor.getEndNodes("first_review").map((node) => node.code), ["final_review"]);
+  assert.deepEqual(editor.getEndNodes("accept").map((node) => node.code), ["instrument", "first_review", "final_review"]);
+  assert.deepEqual(editor.getEndNodes("instrument").map((node) => node.code), ["first_review", "final_review"]);
   assert.equal(editor.isCombinationUsed("inspect", "accept", 0), true);
   editor.rows.value[0].startNodeCode = "inspect";
   editor.changeStartNode(editor.rows.value[0], 0);

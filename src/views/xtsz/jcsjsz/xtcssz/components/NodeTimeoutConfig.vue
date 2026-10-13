@@ -37,7 +37,7 @@ const openDialog = () => {
   visible.value = true;
 };
 
-// 终点必须晚于起点，且只可选择核收、初审、审核。
+// 终点必须晚于起点，且只可选择核收、仪器回传、初审、审核。
 const getEndNodes = (startNodeCode) => {
   const startIndex = timeoutNodes.findIndex((node) => node.code == startNodeCode);
   return timeoutNodes.filter((node, index) => index >= 4 && index > startIndex);
@@ -53,7 +53,7 @@ const changeStartNode = (row, index) => {
   }
 };
 
-// 最多添加文档规定的 15 个合法组合，不预设监控时长。
+// 最多添加文档规定的 22 个合法组合，不预设监控时长。
 const addRule = () => {
   rows.value.push({ startNodeCode: "", endNodeCode: "", maxMinutes: undefined });
 };
@@ -114,7 +114,7 @@ const confirmConfig = () => {
         </div>
         <p v-if="!rows.length" class="py-4 text-center text-gray-500">不监控节点超时，添加规则后开启监控</p>
       </div>
-      <el-button :disabled="rows.length >= 15" @click="addRule">添加规则</el-button>
+      <el-button :disabled="rows.length >= 22" @click="addRule">添加规则</el-button>
       <p v-if="errorMessage" class="mt-3 text-red-500" role="alert">{{ errorMessage }}</p>
     </template>
     <template #footer>
