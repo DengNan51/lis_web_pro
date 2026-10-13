@@ -152,16 +152,13 @@ const getCurrentUser = () => {
   };
 };
 
-// 统一生成当前时间字符串，作为发血时间和领血时间默认值。
-const getCurrentDateTime = () => {
+// 发血日期和领血日期默认当天，时间单独填写。
+const getCurrentDate = () => {
   const currentDate = new Date();
   const year = currentDate.getFullYear();
   const month = `${currentDate.getMonth() + 1}`.padStart(2, "0");
   const day = `${currentDate.getDate()}`.padStart(2, "0");
-  const hour = `${currentDate.getHours()}`.padStart(2, "0");
-  const minute = `${currentDate.getMinutes()}`.padStart(2, "0");
-  const second = `${currentDate.getSeconds()}`.padStart(2, "0");
-  return `${year}-${month}-${day} ${hour}:${minute}:${second}`;
+  return `${year}-${month}-${day}`;
 };
 
 const currentUser = ref(getCurrentUser());
@@ -171,14 +168,16 @@ const issueForm = ref({
   issueOperatorName: currentUser.value.name || currentUser.value.username,
   receiveOperatorId: "",
   receiveOperatorName: "",
-  issueTime: getCurrentDateTime(),
-  receiveTime: getCurrentDateTime()
+  issueDate: getCurrentDate(),
+  issueTime: "",
+  receiveDate: getCurrentDate(),
+  receiveTime: ""
 });
 const issueFormRules = {
   issueOperatorName: [{ required: true, message: "请输入发血人", trigger: "blur" }]
 };
 
-// 发血弹窗表单交给 CustomForm 统一渲染，保持默认弹窗样式。
+// 发血弹窗沿用通用表单，日期和时间通过插槽分别填写。
 const issueFormConfig = computed(() => [
   {
     type: "input",
@@ -193,17 +192,10 @@ const issueFormConfig = computed(() => [
     }
   },
   {
-    type: "date",
+    type: "slot",
     label: "发血时间",
     prop: "issueTime",
-    span: 12,
-    attrs: {
-      type: "datetime",
-      valueFormat: "YYYY-MM-DD HH:mm:ss",
-      format: "YYYY-MM-DD HH:mm:ss",
-      placeholder: "请选择",
-      clearable: true
-    }
+    span: 12
   },
   {
     type: "search-select-val",
@@ -228,17 +220,10 @@ const issueFormConfig = computed(() => [
     }
   },
   {
-    type: "date",
+    type: "slot",
     label: "领血时间",
     prop: "receiveTime",
-    span: 12,
-    attrs: {
-      type: "datetime",
-      valueFormat: "YYYY-MM-DD HH:mm:ss",
-      format: "YYYY-MM-DD HH:mm:ss",
-      placeholder: "请选择",
-      clearable: true
-    }
+    span: 12
   }
 ]);
 
@@ -423,7 +408,7 @@ const handleOutMatch = async () => {
   ElMessage.success("出库成功");
 };
 
-// 打开出库并发血弹窗时，默认回填当前登录用户和当前时间。
+// 打开出库并发血弹窗时，回填当前用户和当天日期，时间留空。
 const handleOpenIssueDialog = () => {
   if (selectedBloodBagRows.value.length == 0) return ElMessage.warning("请选择要出库并发血的血袋");
 
@@ -433,8 +418,10 @@ const handleOpenIssueDialog = () => {
     issueOperatorName: currentUser.value.name || currentUser.value.username,
     receiveOperatorId: "",
     receiveOperatorName: "",
-    issueTime: getCurrentDateTime(),
-    receiveTime: getCurrentDateTime()
+    issueDate: getCurrentDate(),
+    issueTime: "",
+    receiveDate: getCurrentDate(),
+    receiveTime: ""
   };
   issueDialogVisible.value = true;
 };
@@ -486,11 +473,13 @@ const handleIssueDialogConfirm = debounce(async () => {
     ids: selectedBloodBagRows.value.map((row) => row.id),
     issueOperatorId: issueForm.value.issueOperatorId,
     issueOperatorName: issueForm.value.issueOperatorName,
+    issueDate: issueForm.value.issueDate,
     issueTime: issueForm.value.issueTime
   };
   if (issueForm.value.receiveOperatorId) {
     data.receiveOperatorId = issueForm.value.receiveOperatorId;
     data.receiveOperatorName = issueForm.value.receiveOperatorName;
+    data.receiveDate = issueForm.value.receiveDate;
     data.receiveTime = issueForm.value.receiveTime;
   }
 
@@ -730,7 +719,20 @@ const handleMoreCommand = (command) => {
         :form-rules="issueFormRules"
         label-position="top"
         :gutter="18"
-      />
+      >
+        <template #issueTime>
+          <div class="grid grid-cols-2 gap-2 w-full">
+            <el-date-picker v-model="issueForm.issueDate" type="date" value-format="YYYY-MM-DD" format="YYYY-MM-DD" placeholder="请选择日期" clearable style="width: 100%" />
+            <el-time-picker v-model="issueForm.issueTime" value-format="HH:mm:ss" format="HH:mm:ss" placeholder="请选择时间" clearable style="width: 100%" />
+          </div>
+        </template>
+        <template #receiveTime>
+          <div class="grid grid-cols-2 gap-2 w-full">
+            <el-date-picker v-model="issueForm.receiveDate" type="date" value-format="YYYY-MM-DD" format="YYYY-MM-DD" placeholder="请选择日期" clearable style="width: 100%" />
+            <el-time-picker v-model="issueForm.receiveTime" value-format="HH:mm:ss" format="HH:mm:ss" placeholder="请选择时间" clearable style="width: 100%" />
+          </div>
+        </template>
+      </CustomForm>
 
       <template #footer>
         <el-button @click="handleIssueDialogClose">取消</el-button>
