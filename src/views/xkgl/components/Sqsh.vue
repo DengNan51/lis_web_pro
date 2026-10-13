@@ -170,7 +170,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from "vue";
+import { ref, reactive, computed, onMounted, nextTick } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Refresh, Search, WarningFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -407,10 +407,9 @@ const getList = async () => {
       };
     });
     if (tableData.value.length > 0) {
-      selectedRow.value = tableData.value[0];
-      statistics.applyTotal = formatApplyAmount(selectedRow.value);
-      statistics.stockCurrent = formatInventory(selectedRow.value);
-      getTabData();
+      // 等待表格数据更新后设置默认当前行，通过当前行事件同步统计和明细
+      await nextTick();
+      mainTableRef.value.elTableRef.setCurrentRow(tableData.value[0]);
     } else {
       ++tabRequestId.value;
       selectedRow.value = null;
