@@ -78,6 +78,7 @@ onBeforeUnmount(unsubscribe);
       <el-table-column prop="barCode" show-overflow-tooltip label="条码号" min-width="180" />
       <el-table-column prop="sampleNo" show-overflow-tooltip label="样本号" min-width="120" />
       <el-table-column prop="patientName" show-overflow-tooltip label="患者" min-width="220" />
+      <el-table-column prop="acceptTime" show-overflow-tooltip label="核收时间" min-width="180" />
       <el-table-column show-overflow-tooltip label="超时分钟数" width="130">
         <template #default="{ row }"><span class="text-red-500">{{ row.overtimeMinutes }} 分钟</span></template>
       </el-table-column>
