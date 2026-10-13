@@ -1,11 +1,11 @@
-// 节点顺序及编码来自节点超时接口文档，终点支持核收、仪器回传、初审、审核。
+// 节点顺序及编码来自节点超时接口文档，终点支持核收、检验时间、初审、审核。
 export const timeoutNodes = [
   { code: "apply", name: "申请" },
   { code: "sample", name: "采样" },
   { code: "inspect", name: "送检" },
   { code: "sign", name: "签收" },
   { code: "accept", name: "核收" },
-  { code: "instrument", name: "仪器回传" },
+  { code: "instrument", name: "检验时间" },
   { code: "first_review", name: "初审" },
   { code: "final_review", name: "审核" }
 ];

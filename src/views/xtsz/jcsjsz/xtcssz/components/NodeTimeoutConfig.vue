@@ -37,7 +37,7 @@ const openDialog = () => {
   visible.value = true;
 };
 
-// 终点必须晚于起点，且只可选择核收、仪器回传、初审、审核。
+// 终点必须晚于起点，且只可选择核收、检验时间、初审、审核。
 const getEndNodes = (startNodeCode) => {
   const startIndex = timeoutNodes.findIndex((node) => node.code == startNodeCode);
   return timeoutNodes.filter((node, index) => index >= 4 && index > startIndex);
