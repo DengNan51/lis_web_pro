@@ -123,7 +123,8 @@ const patientInfoGroupList = computed(() => {
   return [
     [
       { label: "血型", value: applyDetail.value.bloodType },
-      { label: "抗筛", value: "" }
+      // 抗筛直接展示申请详情接口返回的名称。
+      { label: "抗筛", value: applyDetail.value.antibodyScreenFlagName }
     ],
     [
       { label: "科室", value: applyDetail.value.applyDeptName },
@@ -155,8 +156,8 @@ const sampleTableColumns = ref([
   { prop: "age", label: "年龄", minWidth: 90 },
   { prop: "applyType", label: "申请类型", minWidth: 100 },
   { prop: "bloodName", label: "血液品种", minWidth: 260 },
-  // ABO 血型有值时追加“型”字展示。
-  { prop: "aboType", label: "ABO", minWidth: 80, format: (row) => row.aboType ? `${row.aboType}型` : row.aboType },
+  // ABO 血型直接展示接口原值，避免重复追加“型”字。
+  { prop: "aboType", label: "ABO", minWidth: 80 },
   { prop: "rhType", label: "RhD", minWidth: 80 },
   { prop: "antibodyScreenFlagName", label: "抗筛", minWidth: 80 },
   { prop: "applyTime", label: "拟用血时间", minWidth: 170 },
@@ -312,8 +313,8 @@ const getSampleTableRowStyle = ({ row }) => {
               <div class="patient-meta">{{ item.genderName }} | {{ item.age }}</div>
             </div>
             <div class="blood-type">
-              <!-- ABO 血型有值时追加“型”字，RhD 直接展示原值。 -->
-              <span>{{ item.aboType ? `${item.aboType}型` : item.aboType }}/</span>
+              <!-- ABO 血型和 RhD 直接展示接口原值。 -->
+              <span>{{ item.aboType }}/</span>
               <span :class="{ 'blood-rhd-danger': item.rhType == '阴' }">
                 {{ item.rhType }}
               </span>
