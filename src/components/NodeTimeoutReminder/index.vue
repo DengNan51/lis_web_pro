@@ -68,19 +68,20 @@ onBeforeUnmount(unsubscribe);
 </script>
 
 <template>
-  <el-dialog :model-value="visible" title="检验节点超时提醒" width="1100px" style="max-width: 94vw" append-to-body :show-close="false" :close-on-click-modal="false" :close-on-press-escape="false" :trap-focus="true" :z-index="10000" @keydown.stop @keyup.stop>
+  <el-dialog :model-value="visible" title="检验节点超时提醒" width="1300px" style="max-width: 94vw" append-to-body :show-close="false" :close-on-click-modal="false" :close-on-press-escape="false" :trap-focus="true" :z-index="10000" @keydown.stop @keyup.stop>
     <p class="mb-3">存在节点超时的样本，请确认以下提醒后继续操作。</p>
-    <el-table :data="records" row-key="id" max-height="55vh" border>
-      <el-table-column prop="testGroupName" label="检验组" min-width="120" />
-      <el-table-column prop="testGroupId" label="检验组 ID" width="90" />
-      <el-table-column prop="nodeName" label="节点组合" min-width="160" />
-      <el-table-column prop="barCode" label="条码号" min-width="150" />
-      <el-table-column prop="sampleNo" label="样本号" min-width="110" />
-      <el-table-column prop="patientName" label="患者" min-width="90" />
-      <el-table-column label="提醒类型" width="100">
+    <!-- 溢出内容悬停显示完整提示，提示层级高于弹窗。 -->
+    <el-table :data="records" row-key="id" max-height="55vh" border show-overflow-tooltip :tooltip-options="{ zIndex: 10001 }">
+      <el-table-column prop="testGroupName" show-overflow-tooltip label="检验组" min-width="140" />
+      <el-table-column prop="testGroupId" show-overflow-tooltip label="检验组 ID" width="110" />
+      <el-table-column prop="nodeName" show-overflow-tooltip label="节点组合" min-width="180" />
+      <el-table-column prop="barCode" show-overflow-tooltip label="条码号" min-width="180" />
+      <el-table-column prop="sampleNo" show-overflow-tooltip label="样本号" min-width="120" />
+      <el-table-column prop="patientName" show-overflow-tooltip label="患者" min-width="220" />
+      <el-table-column show-overflow-tooltip label="提醒类型" width="120">
         <template #default="{ row }">{{ row.timeoutType == 'pending' ? '在途超时' : '事后提醒' }}</template>
       </el-table-column>
-      <el-table-column label="超时分钟数" width="110">
+      <el-table-column show-overflow-tooltip label="超时分钟数" width="130">
         <template #default="{ row }"><span class="text-red-500">{{ row.overtimeMinutes }} 分钟</span></template>
       </el-table-column>
     </el-table>
