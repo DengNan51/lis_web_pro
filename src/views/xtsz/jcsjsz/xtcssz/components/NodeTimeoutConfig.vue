@@ -7,6 +7,7 @@ const props = defineProps({
   disabled: { type: Boolean, default: false }
 });
 const modelValue = defineModel({ type: String, required: true });
+const emit = defineEmits(["confirm"]);
 const visible = ref(false);
 const rows = ref([]);
 const errorMessage = ref("");
@@ -68,13 +69,14 @@ const reconfigure = () => {
   rows.value = [];
 };
 
-// 确定仅回写参数，由父页面原有保存按钮提交接口。
+// 校验通过后先回写参数，再通知父页面调用原有保存逻辑。
 const confirmConfig = () => {
   if (props.disabled || invalidConfig.value) return;
   try {
     const paramValue = stringifyTimeoutRules(rows.value);
     modelValue.value = paramValue;
     visible.value = false;
+    emit("confirm");
   } catch (error) {
     errorMessage.value = error.message;
   }
@@ -91,7 +93,7 @@ const confirmConfig = () => {
   </div>
   <el-dialog v-model="visible" title="节点超时配置" width="760px" style="max-width: 94vw" append-to-body :close-on-click-modal="false" destroy-on-close>
     <p class="mb-3">检验组：{{ groupName }}</p>
-    <p class="mb-3 text-sm text-gray-500">超过配置分钟数后提醒；不添加规则表示不监控。确定后需点击页面“保存”才会生效。</p>
+    <p class="mb-3 text-sm text-gray-500">超过配置分钟数后提醒；不添加规则表示不监控。点击“确定”后自动保存当前页面设置。</p>
     <div v-if="invalidConfig" class="mb-3">
       <p class="mb-2 text-red-500" role="alert">{{ errorMessage }}。原值保留，请检查后重新配置。</p>
       <pre class="mb-3 max-h-32 overflow-auto whitespace-pre-wrap break-all">{{ modelValue }}</pre>

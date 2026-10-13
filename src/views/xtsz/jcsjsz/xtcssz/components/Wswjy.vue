@@ -71,7 +71,7 @@
 
               <!-- 主控件：按 valueType 渲染参数值 -->
               <div class="flex-1 flex justify-end">
-                <NodeTimeoutConfig v-if="isNodeTimeoutConfig(item.paramCode)" :key="`${currentGroup?.id}-${item.id}`" v-model="item.paramValue" :group-name="currentGroup.tname" :disabled="currentGroup.isCommon" />
+                <NodeTimeoutConfig v-if="isNodeTimeoutConfig(item.paramCode)" :key="`${currentGroup?.id}-${item.id}`" v-model="item.paramValue" :group-name="currentGroup.tname" :disabled="currentGroup.isCommon" @confirm="handleSaveSettings" />
                 <el-checkbox v-else-if="item.valueType == 'check'" v-model="item.paramValue" true-value="1" false-value="0" />
                 <el-input v-else-if="item.valueType == 'input'" v-model="item.paramValue" class="w-full" placeholder="请输入" clearable />
                 <el-select v-else-if="item.valueType == 'select'" v-model="item.paramValue" class="w-full" placeholder="请选择">
