@@ -202,8 +202,10 @@ const bagColumns = [
   { prop: "aboBloodType", label: "ABO", minWidth: 80, align: "center", format: getAboBloodTypeName },
   { prop: "rhdBloodType", label: "RhD", minWidth: 80, align: "center", format: getRhdBloodTypeName },
   { prop: "price", label: "价格", minWidth: 90, align: "right" },
-  { prop: "expiryTime", label: "失效时间", minWidth: 160 },
-  { prop: "preparationTime", label: "制备时间", minWidth: 160 },
+  // 失效时间仅展示到分，保留接口原值。
+  { prop: "expiryTime", label: "失效时间", minWidth: 160, format: (row) => row.expiryTime && dayjs(row.expiryTime).format("YYYY-MM-DD HH:mm") },
+  // 制备时间仅展示到分，保留接口原值。
+  { prop: "preparationTime", label: "制备时间", minWidth: 160, format: (row) => row.preparationTime && dayjs(row.preparationTime).format("YYYY-MM-DD HH:mm") },
   { prop: "bagTemperature", label: "血袋温度", minWidth: 100, format: formatBagTemperature },
   { prop: "inOperatorName", label: "入库人", minWidth: 100 },
   { prop: "inTime", label: "入库时间", minWidth: 160 }

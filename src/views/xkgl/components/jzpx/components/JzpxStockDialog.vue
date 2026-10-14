@@ -71,6 +71,7 @@
 
 <script setup>
 import { computed, nextTick, ref } from "vue";
+import dayjs from "dayjs";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -108,8 +109,10 @@ const stockColumns = [
   { prop: "price", label: "价格", minWidth: 90 },
   { prop: "bloodVolume", label: "血量", minWidth: 80 },
   { prop: "bloodUnitName", label: "单位", minWidth: 80 },
-  { prop: "expiryTime", label: "失效时间", minWidth: 160 },
-  { prop: "preparationTime", label: "制备时间", minWidth: 160 },
+  // 失效时间仅展示到分，保留接口原值。
+  { prop: "expiryTime", label: "失效时间", minWidth: 160, format: (row) => row.expiryTime && dayjs(row.expiryTime).format("YYYY-MM-DD HH:mm") },
+  // 制备时间仅展示到分，保留接口原值。
+  { prop: "preparationTime", label: "制备时间", minWidth: 160, format: (row) => row.preparationTime && dayjs(row.preparationTime).format("YYYY-MM-DD HH:mm") },
   {
     prop: "bagTemperature",
     label: "血袋温度",

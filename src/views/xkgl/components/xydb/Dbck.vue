@@ -89,8 +89,13 @@
           </template>
         </el-table-column>
         <el-table-column prop="price" label="价格" min-width="90" align="right" />
-        <el-table-column prop="expiryTime" label="失效时间" min-width="160" />
-        <el-table-column prop="preparationTime" label="制备时间" min-width="160" />
+        <!-- 失效时间和制备时间仅展示到分，保留接口原值。 -->
+        <el-table-column prop="expiryTime" label="失效时间" min-width="160">
+          <template #default="{ row }">{{ row.expiryTime && dayjs(row.expiryTime).format("YYYY-MM-DD HH:mm") }}</template>
+        </el-table-column>
+        <el-table-column prop="preparationTime" label="制备时间" min-width="160">
+          <template #default="{ row }">{{ row.preparationTime && dayjs(row.preparationTime).format("YYYY-MM-DD HH:mm") }}</template>
+        </el-table-column>
         <el-table-column prop="bagTemperature" label="血袋温度" min-width="100">
           <template #default="{ row }">{{ formatBagTemperature(row) }}</template>
         </el-table-column>

@@ -98,7 +98,8 @@
           </div>
         </template>
         <template #expiryTime="{ row }">
-          <span :class="{ 'expiry-time-expired': row.expired == 1, 'expiry-time-warning': row.expired != 1 && row.expiryWarning == 1 }">{{ row.expiryTime }}</span>
+          <!-- 失效时间仅展示到分，预警颜色仍使用接口状态。 -->
+          <span :class="{ 'expiry-time-expired': row.expired == 1, 'expiry-time-warning': row.expired != 1 && row.expiryWarning == 1 }">{{ row.expiryTime && dayjs(row.expiryTime).format("YYYY-MM-DD HH:mm") }}</span>
         </template>
       </ShowTable>
     </div>
@@ -155,7 +156,8 @@ const columns = [
   { prop: "aboBloodTypeName", label: "ABO", minWidth: 69 },
   { prop: "rhdBloodTypeName", label: "RhD", minWidth: 65 },
   { prop: "price", label: "价格", minWidth: 100 },
-  { prop: "preparationTime", label: "制备时间", minWidth: 150 },
+  // 制备时间仅展示到分，保留接口原值。
+  { prop: "preparationTime", label: "制备时间", minWidth: 150, format: (row) => row.preparationTime && dayjs(row.preparationTime).format("YYYY-MM-DD HH:mm") },
   { prop: "expiryTime", label: "失效时间", minWidth: 154 },
   { prop: "inboundOperatorName", label: "入库人", minWidth: 71 },
   { prop: "inboundTime", label: "入库时间", minWidth: 163 },

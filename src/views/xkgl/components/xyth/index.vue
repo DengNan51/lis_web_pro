@@ -170,7 +170,8 @@ const columns = [
   { prop: "bloodUnit", label: "单位", minWidth: 70, align: "center", format: getBloodUnitName },
   { prop: "aboBloodType", label: "ABO", minWidth: 78, align: "center", format: getAboBloodTypeName },
   { prop: "rhdBloodType", label: "Rh", minWidth: 78, align: "center", format: getRhdBloodTypeName },
-  { prop: "expiryTime", label: "失效时间", minWidth: 160 },
+  // 失效时间仅展示到分，保留接口原值。
+  { prop: "expiryTime", label: "失效时间", minWidth: 160, format: (row) => row.expiryTime && dayjs(row.expiryTime).format("YYYY-MM-DD HH:mm") },
   { prop: "returnReasonName", label: "退回原因", minWidth: 140 },
   { prop: "returnRemark", label: "退回说明", minWidth: 220 },
   { prop: "reportOperatorName", label: "上报人", minWidth: 100 },

@@ -112,7 +112,8 @@ const bloodFormConfig = computed(() => [
   { type: "slot", label: "血量", prop: "bloodVolume", span: 12, labelPosition: "right" },
   { type: "select", label: "ABO血型", prop: "aboBloodType", span: 12, labelPosition: "right", options: aboOptions.value, attrs: { ...disabledAttrs, placeholder: "请选择" } },
   { type: "select", label: "RhD血型", prop: "rhdBloodType", span: 12, labelPosition: "right", options: rhOptions.value, attrs: { ...disabledAttrs, placeholder: "请选择" } },
-  { type: "date", label: "失效时间", prop: "expiryTime", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, type: "datetime", placeholder: "请选择" } },
+  // 失效时间显示到分，不修改表单中的原始时间。
+  { type: "date", label: "失效时间", prop: "expiryTime", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, type: "datetime", format: "YYYY-MM-DD HH:mm", placeholder: "请选择" } },
   { type: "date", label: "入库时间", prop: "inboundTime", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, type: "datetime", placeholder: "请选择" } },
   { type: "select", label: "血液来源", prop: "bloodSource", span: 12, labelPosition: "right", options: bloodSourceOptions.value, attrs: { ...disabledAttrs, placeholder: "请选择" } }
 ]);

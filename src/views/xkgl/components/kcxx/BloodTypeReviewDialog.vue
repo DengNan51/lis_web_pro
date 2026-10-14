@@ -121,6 +121,7 @@
 
 <script setup>
 import { computed, nextTick, ref } from "vue";
+import dayjs from "dayjs";
 import { Search, WarningFilled } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { getBloodRecheckPage, saveBloodRecheck } from "@/api/server/xkgl/bloodRecheck";
@@ -191,8 +192,10 @@ const reviewColumns = [
   { prop: "bloodUnitName", label: "单位", minWidth: 68 },
   { prop: "aboBloodTypeName", label: "ABO", minWidth: 80 },
   { prop: "rhdBloodTypeName", label: "RhD", minWidth: 80 },
-  { prop: "preparationTime", label: "制备时间", minWidth: 150 },
-  { prop: "expiryTime", label: "失效时间", minWidth: 154 },
+  // 制备时间仅展示到分，保留接口原值。
+  { prop: "preparationTime", label: "制备时间", minWidth: 150, format: (row) => row.preparationTime && dayjs(row.preparationTime).format("YYYY-MM-DD HH:mm") },
+  // 失效时间仅展示到分，保留接口原值。
+  { prop: "expiryTime", label: "失效时间", minWidth: 154, format: (row) => row.expiryTime && dayjs(row.expiryTime).format("YYYY-MM-DD HH:mm") },
   { prop: "inboundOperatorName", label: "入库人", minWidth: 100 },
   { prop: "inboundTime", label: "入库时间", minWidth: 160 },
   { prop: "inboundNo", label: "入库单号", minWidth: 108 },

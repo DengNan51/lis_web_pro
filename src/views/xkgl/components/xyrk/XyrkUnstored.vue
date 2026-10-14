@@ -49,6 +49,7 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
+import dayjs from "dayjs";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -180,8 +181,10 @@ const columns = [
   { prop: "price", label: "价格", minWidth: 100 },
   { prop: "bloodTypeCode", label: "血型码", minWidth: 100 },
   { prop: "expiryCode", label: "失效码", minWidth: 100 },
-  { prop: "expiryTime", label: "失效时间", minWidth: 157 },
-  { prop: "preparationTime", label: "制备时间", minWidth: 157 },
+  // 失效时间展示到分，与入库登记选择器保持一致。
+  { prop: "expiryTime", label: "失效时间", minWidth: 157, format: (row) => row.expiryTime && dayjs(row.expiryTime).format("YYYY-MM-DD HH:mm") },
+  // 制备时间展示到分，保留接口返回的原始值。
+  { prop: "preparationTime", label: "制备时间", minWidth: 157, format: (row) => row.preparationTime && dayjs(row.preparationTime).format("YYYY-MM-DD HH:mm") },
   // 表格展示时给血袋温度补充摄氏度单位。
   { prop: "bagTemperature", label: "血袋温度", minWidth: 100, format: (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "") },
   { prop: "bloodSourceName", label: "血液来源", minWidth: 100 },

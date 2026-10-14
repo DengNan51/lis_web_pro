@@ -80,7 +80,8 @@
             <template #expiryTime="{ row }">
               <span class="exp-cell">
                 <span class="exp-dot" :class="isExpired(row.expiryTime) ? 'exp-dot--red' : 'exp-dot--yellow'"></span>
-                <span>{{ row.expiryTime }}</span>
+                <!-- 过期时间仅展示到分，状态判断仍使用原始时间。 -->
+                <span>{{ row.expiryTime && dayjs(row.expiryTime).format("YYYY-MM-DD HH:mm") }}</span>
               </span>
             </template>
             <template #empty>
