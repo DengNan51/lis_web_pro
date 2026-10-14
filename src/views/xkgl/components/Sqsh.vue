@@ -225,11 +225,17 @@ const statistics = reactive({
   isLargeAmount: false
 });
 
-// 顶部本次申请常显前两项，完整内容保留给悬浮提示。
-const applyTotalPreview = computed(() => statistics.applyTotal.split(" / ").slice(0, 2).join(" / "));
+// 顶部本次申请常显前两项，超过两项追加省略号，完整内容保留给悬浮提示。
+const applyTotalPreview = computed(() => {
+  const items = statistics.applyTotal.split(" / ");
+  return items.slice(0, 2).join(" / ") + (items.length > 2 ? "..." : "");
+});
 
-// 顶部库存量常显前两项，完整内容保留给悬浮提示。
-const stockCurrentPreview = computed(() => statistics.stockCurrent.split(" / ").slice(0, 2).join(" / "));
+// 顶部库存量常显前两项，超过两项追加省略号，完整内容保留给悬浮提示。
+const stockCurrentPreview = computed(() => {
+  const items = statistics.stockCurrent.split(" / ");
+  return items.slice(0, 2).join(" / ") + (items.length > 2 ? "..." : "");
+});
 
 // ============================================================
 //  3. 默认日期范围
