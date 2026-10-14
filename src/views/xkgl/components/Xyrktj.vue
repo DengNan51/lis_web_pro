@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from "vue";
+import dayjs from "dayjs";
 import { ArrowLeft, ArrowRight, Calendar, CaretBottom } from "@element-plus/icons-vue";
 import { useDicts } from "@/hooks/useDicts";
 
@@ -379,7 +380,10 @@ const handleExport = () => {
         <el-table-column prop="rhd" label="RhD血型" min-width="108" />
         <el-table-column prop="volume" label="血量" min-width="86" />
         <el-table-column prop="inboundTime" label="入库时间" min-width="134" />
-        <el-table-column prop="expiryTime" label="失效时间" min-width="134" />
+        <!-- 失效时间展示到分，与登记时的选择精度保持一致。 -->
+        <el-table-column prop="expiryTime" label="失效时间" min-width="134">
+          <template #default="{ row }">{{ row.expiryTime && dayjs(row.expiryTime).format("YYYY-MM-DD HH:mm") }}</template>
+        </el-table-column>
         <el-table-column prop="operator" label="入库人" min-width="94" />
         <el-table-column prop="temperature" label="温度" min-width="70" />
         <el-table-column prop="status" label="血袋状态" min-width="92" />
