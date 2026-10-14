@@ -53,8 +53,7 @@
 import { computed, onBeforeMount, ref } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { getBloodInboundDetailByCode } from "@/api/server/xkgl/xyrk/bloodInbound";
-import { submitBloodReturn } from "@/api/server/xkgl/bloodReturn";
+import { getBloodReturnInventory, submitBloodReturn } from "@/api/server/xkgl/bloodReturn";
 import { getEnabledBloodProductList } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 import { useDicts } from "@/hooks/useDicts";
 
@@ -79,7 +78,7 @@ const getCurrentUser = () => {
 const currentUser = ref(getCurrentUser());
 const reporterOptions = computed(() => [{ label: currentUser.value.name, value: currentUser.value.id }]);
 
-// 加载血液品种编码，用于把详情接口返回的血液品种编码转换为名称。
+// 加载血液品种，用于按库存接口返回的血液品种 ID 显示名称。
 const getBloodProducts = async () => {
   const res = await getEnabledBloodProductList();
   bloodProducts.value = res.data;
@@ -93,7 +92,7 @@ onBeforeMount(() => {
 const getDictOptions = (dict) => dict.map((item) => ({ label: item.name, value: item.value }));
 
 // 将血液品种接口数据转换为 CustomForm 使用的下拉选项结构。
-const bloodProductOptions = computed(() => bloodProducts.value.map((item) => ({ label: item.bloodProduct, value: item.code })));
+const bloodProductOptions = computed(() => bloodProducts.value.map((item) => ({ label: item.bloodProduct, value: item.id })));
 
 // 根据接口字典生成血量单位选项。
 const unitOptions = computed(() => getDictOptions(dicts.value.blood_product_unit));
@@ -160,17 +159,17 @@ const handleBloodBagInput = () => {
   form.value.inventoryIds = [];
 };
 
-// 回车查询血袋详情并回填血袋信息。
+// 回车查询可退回的在库血液并回填血袋信息。
 const queryBloodBag = async () => {
-  const donationCode = form.value.bloodBagNo.trim();
-  if (!donationCode) {
+  const bagCode = form.value.bloodBagNo.trim();
+  if (!bagCode) {
     ElMessage.warning("请输入血袋号");
     return;
   }
 
   querying.value = true;
   try {
-    const res = await getBloodInboundDetailByCode(donationCode);
+    const res = await getBloodReturnInventory(bagCode);
     if (!res.data) {
       clearBloodInfo();
       ElMessage.warning("未查询到血袋信息");
@@ -179,9 +178,9 @@ const queryBloodBag = async () => {
     form.value = {
       ...form.value,
       inventoryIds: [res.data.id],
-      bloodBagNo: res.data.donationCode,
+      bloodBagNo: res.data.bagCode,
       productCode: res.data.componentCode,
-      bloodType: res.data.bloodProduct,
+      bloodType: res.data.bloodProductId,
       volume: res.data.bloodVolume,
       unit: res.data.bloodUnit,
       abo: res.data.aboBloodType,

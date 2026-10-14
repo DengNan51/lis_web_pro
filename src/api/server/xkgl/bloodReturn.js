@@ -1,5 +1,10 @@
 import { http } from "@/api/index";
 
+// 按血袋号查询可退回的在库血液。
+export const getBloodReturnInventory = (bagCode) => {
+  return http.request("get", "/blood/return/inventory", { params: { bagCode } });
+};
+
 // 分页查询血液退回申请记录。
 export const getBloodReturnPage = (data) => {
   return http.request("post", "/blood/return/page", { data });
