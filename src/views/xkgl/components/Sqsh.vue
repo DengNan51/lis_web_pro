@@ -144,7 +144,7 @@
     </div>
   </div>
 
-  <!-- 查看申请直接展示列表接口返回的申请及明细。 -->
+  <!-- 查看申请由共用弹窗查询完整申请及明细。 -->
   <SqshApplyDialog ref="applyDialogRef" />
 
   <!-- ========== 申请驳回弹窗 ========== -->
@@ -583,6 +583,7 @@ const handleCancelAudit = async () => {
   } catch {}
 };
 
+// 校验单选后传入申请标识，由共用弹窗加载数据。
 const handleViewApply = () => {
   if (multipleSelection.value.length === 0) {
     ElMessage.warning("请先选择一条申请");
@@ -592,7 +593,8 @@ const handleViewApply = () => {
     ElMessage.warning("请只选择一条申请查看");
     return;
   }
-  applyDialogRef.value.open(multipleSelection.value[0]);
+  const { id, applyNo } = multipleSelection.value[0];
+  applyDialogRef.value.open(id, applyNo);
 };
 
 const handleRefresh = () => {

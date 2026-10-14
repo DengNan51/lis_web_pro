@@ -4,6 +4,7 @@ import { UserFilled } from "@element-plus/icons-vue";
 import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
 import { getCrossMatchingApplyDetail, getCrossMatchingSampleList } from "@/api/server/xkgl/bloodCrossMatching";
+import SqshApplyDialog from "../SqshApplyDialog.vue";
 import JzpxChargeTab from "./components/JzpxChargeTab.vue";
 import JzpxBloodBagSection from "./components/JzpxBloodBagSection.vue";
 import JzpxCheckTab from "./components/JzpxCheckTab.vue";
@@ -21,6 +22,7 @@ const keyword = ref("");
 const dateRange = ref([dayjs().subtract(1, "week").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")]);
 const loading = ref(false);
 const applyDetailLoading = ref(false);
+const applyDialogRef = ref(null);
 
 const statusOptions = [
   { label: "全部", value: "" },
@@ -183,6 +185,11 @@ const handleSelectSample = async (id) => {
   selectedSampleId.value = id;
   applyDetail.value = {};
   await loadApplyDetail(id);
+};
+
+// 传入当前申请标识，由共用弹窗查询并展示完整申请。
+const handleViewApply = () => {
+  applyDialogRef.value.open(selectedSampleId.value, applyDetail.value.applyNo);
 };
 
 // 表格视图点击行时，沿用当前样本切换逻辑驱动右侧详情。
@@ -363,7 +370,7 @@ const getSampleTableRowStyle = ({ row }) => {
           <div class="patient-head-right">
             <div class="apply-time">拟用血时间:{{ applyDetail.applyTime }}</div>
           </div>
-          <el-button type="primary" class="apply-view-button">查看申请</el-button>
+          <el-button type="primary" class="apply-view-button" :disabled="!applyDetail.applyNo || applyDetailLoading" @click="handleViewApply">查看申请</el-button>
         </div>
 
         <div class="patient-card-line"></div>
@@ -400,6 +407,7 @@ const getSampleTableRowStyle = ({ row }) => {
 
       <JzpxBloodBagSection class="flex-1" :apply-detail="applyDetail" @sample-updated="loadSampleList" />
     </section>
+    <SqshApplyDialog ref="applyDialogRef" />
   </div>
 </template>
 

@@ -1,13 +1,32 @@
 <script setup>
 import { ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { getBloodApplyPage } from '@/api/server/xkgl/bloodApply'
 
 const visible = ref(false)
 const apply = ref({})
+const loading = ref(false)
+let requestId = 0
 
-// 接收当前列表行并打开申请信息。
-const open = (row) => {
-  apply.value = row
+// 按申请单号查询完整申请，核对申请 ID 后展示；重复打开时只使用最新请求。
+const open = async (id, applyNo) => {
+  const currentRequestId = ++requestId
+  apply.value = {}
   visible.value = true
+  loading.value = true
+  try {
+    const res = await getBloodApplyPage({ pageNum: 1, pageSize: 9999, keyword: applyNo })
+    if (currentRequestId != requestId) return
+    const record = res.data.records.find((item) => item.id == id)
+    if (!record) {
+      visible.value = false
+      ElMessage.warning('未查询到当前申请信息')
+      return
+    }
+    apply.value = record
+  } finally {
+    if (currentRequestId == requestId) loading.value = false
+  }
 }
 
 defineExpose({ open })
@@ -22,7 +41,7 @@ defineExpose({ open })
     :close-on-click-modal="false"
     destroy-on-close
   >
-    <div class="apply-dialog-content">
+    <div v-loading="loading" class="apply-dialog-content">
       <!-- 患者信息和诊断占据弹窗顶部。 -->
       <div class="patient-summary">
         <div class="patient-main">
