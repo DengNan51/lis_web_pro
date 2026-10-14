@@ -38,9 +38,10 @@ const columns = [
   { prop: "patientDept", label: "科室", minWidth: 140 },
   { prop: "patientWard", label: "病区", minWidth: 140 },
   { prop: "patientBed", label: "床号", minWidth: 120 },
-  { prop: "outTime", label: "发血时间", minWidth: 140 },
+  // 时间列预留完整年月日时分秒的展示宽度。
+  { prop: "outTime", label: "发血时间", minWidth: 180 },
   { prop: "recycleOperatorName", label: "回收人", minWidth: 140 },
-  { prop: "recycleTime", label: "回收时间", minWidth: 140 }
+  { prop: "recycleTime", label: "回收时间", minWidth: 180 }
 ];
 
 // 将页面日期范围转换为接口要求的完整时间范围。
