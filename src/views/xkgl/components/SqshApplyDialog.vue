@@ -83,6 +83,10 @@ defineExpose({ open })
           <span>抗筛标识：{{ apply.antibodyScreenFlagName }}</span>
           <span>大量用血：{{ apply.massiveTransfusionFlagName }}</span>
           <span>预定输血时间：{{ apply.plannedTransfusionTime }}</span>
+          <!-- 患者血型取申请主表名称字段，与下方明细中的申请血型区分展示。 -->
+          <span>是否加急：{{ apply.isUrgentName }}</span>
+          <span>患者ABO血型：{{ apply.patientBloodTypeName }}</span>
+          <span>患者RH血型：{{ apply.patientRhBloodTypeName }}</span>
         </div>
         <el-table :data="apply.detailList" border class="apply-detail-table">
           <el-table-column type="index" label="序号" width="60" />
@@ -145,7 +149,8 @@ defineExpose({ open })
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 40px;
+  gap: 20px;
+  white-space: nowrap;
 }
 
 .section-title {
