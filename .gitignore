@@ -18,3 +18,4 @@ src/auto-imports.d.ts
 
 # Playwright MCP 临时文件
 .playwright-mcp/
+/data/
