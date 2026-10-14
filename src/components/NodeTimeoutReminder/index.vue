@@ -10,14 +10,14 @@ const errorMessage = ref("");
 const confirmedIds = new Set();
 let sessionVersion = 0;
 
-// 弹窗打开后仅由确认操作或退出登录关闭，列表刷新不改变打开状态。
+// 有待确认记录时显示弹窗，列表刷新为空或确认完成后关闭。
 const visible = ref(false);
 
-// 每次消息替换完整列表；空列表仍保持已打开弹窗，等待用户确认。
+// 每次消息替换完整列表，过滤后没有待确认记录则自动关闭。
 const receiveTimeout = (data) => {
   if (!lisWebSocket.enabled) return;
   records.value = data.records.filter((record) => !confirmedIds.has(record.id));
-  if (records.value.length) visible.value = true;
+  visible.value = records.value.length > 0;
   errorMessage.value = "";
 };
 
@@ -36,12 +36,7 @@ watch(() => lisWebSocket.enabled, (enabled) => {
 
 // 固定本次展示的 ID 批量确认，请求期间新增记录留待下一次确认。
 const confirmReminder = async () => {
-  if (submitting.value) return;
-  // 刷新为空后允许确认关闭，不向后端提交空 ID。
-  if (!records.value.length) {
-    visible.value = false;
-    return;
-  }
+  if (submitting.value || !records.value.length) return;
   const ids = records.value.map((record) => record.id);
   const requestVersion = sessionVersion;
   submitting.value = true;

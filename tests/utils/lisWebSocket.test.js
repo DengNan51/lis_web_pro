@@ -183,7 +183,7 @@ const createReminder = (store, request) => {
   return { ...state, dispose: () => { disposers.forEach((callback) => callback()); scope.stop(); } };
 };
 
-test("latest WS snapshot replaces old rows and empty snapshot waits for user confirmation", async () => {
+test("latest WS snapshot replaces old rows and empty snapshot automatically closes the reminder", async () => {
   const { store, sockets } = createEnvironment();
   let requests = 0;
   const reminder = createReminder(store, async () => { requests += 1; return { code: 200 }; });
@@ -197,7 +197,7 @@ test("latest WS snapshot replaces old rows and empty snapshot waits for user con
   sockets[0].receive("NODE_TIMEOUT", { records: [] });
   await flush();
   assert.equal(reminder.records.value.length, 0);
-  assert.equal(reminder.visible.value, true);
+  assert.equal(reminder.visible.value, false);
   await reminder.confirmReminder();
   assert.equal(requests, 0);
   assert.equal(reminder.visible.value, false);
@@ -216,14 +216,14 @@ test("late scan response cannot overwrite a newer WS snapshot including an empty
   sockets[0].receive("NODE_TIMEOUT", { records: [] });
   complete({ code: 200, data: { records: [{ id: 101, inMyGroup: true }] } });
   await flush();
-  assert.equal(reminder.visible.value, true);
+  assert.equal(reminder.visible.value, false);
   assert.equal(reminder.records.value.length, 0);
   store.reset();
   sockets[0].finishClose();
   reminder.dispose();
 });
 
-test("scan with no member records refreshes the list without closing an existing reminder", async () => {
+test("scan with no member records closes an existing reminder", async () => {
   const { store, sockets } = createEnvironment(async () => ({ code: 200, data: { records: [{ id: 205, inMyGroup: false }] } }));
   const reminder = createReminder(store, async () => ({ code: 200 }));
   store.start();
@@ -231,7 +231,7 @@ test("scan with no member records refreshes the list without closing an existing
   assert.equal(reminder.visible.value, true);
   sockets[0].receive("CONNECT_SUCCESS");
   await flush();
-  assert.equal(reminder.visible.value, true);
+  assert.equal(reminder.visible.value, false);
   assert.equal(reminder.records.value.length, 0);
   store.reset();
   sockets[0].finishClose();
