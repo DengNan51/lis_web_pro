@@ -113,6 +113,7 @@ const renderLabel = (row) => {
  */
 const getListApi = async (params) => {
   const res = await getParamsPage({
+    paramType: "血库管理",
     keyword: params?.keyword || query.value.keyword,
     subcategoryParamTypeId: params?.subcategoryParamTypeId || query.value.subcategoryParamTypeId,
     pageNum: params?.currentPage || 1,
