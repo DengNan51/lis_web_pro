@@ -15,7 +15,7 @@
             clearable
             :httpFn="getBloodProductPage"
             :sendData="{ status: 1 }"
-            :defaults="bloodProductDefaults"
+            :defaults="bloodProducts"
             label="bloodProduct"
             value="id"
             listName="records"
@@ -70,7 +70,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref } from "vue";
+import { nextTick, ref } from "vue";
 import dayjs from "dayjs";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
@@ -85,19 +85,13 @@ const visible = ref(false);
 const keyword = ref("");
 const bloodApplyId = ref("");
 const bloodProductId = ref("");
-const bloodProductName = ref("");
+const bloodProducts = ref([]);
 const aboBloodType = ref("");
 const rhdBloodType = ref("");
 const rhPhenotype = ref("");
 const selectedRows = ref([]);
 const tableRef = ref();
 const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_rh_phenotype"]);
-
-// 为默认血液品种提供下拉选项，确保回显详情接口返回的品种名称。
-const bloodProductDefaults = computed(() => {
-  if (!bloodProductId.value) return [];
-  return [{ id: bloodProductId.value, bloodProduct: bloodProductName.value }];
-});
 
 const stockColumns = [
   { prop: "bagCode", label: "血袋号", minWidth: 150 },
@@ -137,7 +131,7 @@ const getListApi = async () => {
     aboBloodType: aboBloodType.value,
     rhdBloodType: rhdBloodType.value,
     rhPhenotype: rhPhenotype.value,
-    bloodProductId: bloodProductId.value
+    bloodProductIds: bloodProductId.value ? [bloodProductId.value] : []
   });
   const searchKeyword = keyword.value.trim();
   if (!searchKeyword) return res;
@@ -178,8 +172,9 @@ const handleImport = async () => {
 const open = (options) => {
   keyword.value = "";
   bloodApplyId.value = options.bloodApplyId;
-  bloodProductId.value = options.bloodProductId;
-  bloodProductName.value = options.bloodProductName;
+  // 申请品种直接用于名称回显，单品种和多品种均默认选中第一个。
+  bloodProducts.value = options.bloodProducts;
+  bloodProductId.value = bloodProducts.value.length ? bloodProducts.value[0].id : "";
   aboBloodType.value = options.aboBloodType;
   rhdBloodType.value = options.rhdBloodType;
   rhPhenotype.value = "";

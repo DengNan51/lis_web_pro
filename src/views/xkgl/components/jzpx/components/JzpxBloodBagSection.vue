@@ -426,12 +426,11 @@ const handleOpenIssueDialog = () => {
   issueDialogVisible.value = true;
 };
 
-// 打开库存列表弹窗。
+// 打开库存列表弹窗，默认血型取申请单详情中的文档字段。
 const handleOpenStockDialog = () => {
   stockDialogRef.value?.open?.({
     bloodApplyId: props.applyDetail.id,
-    bloodProductId: props.applyDetail.bloodProductId,
-    bloodProductName: props.applyDetail.bloodProductName,
+    bloodProducts: props.applyDetail.bloodProducts,
     aboBloodType: props.applyDetail.aboBloodType,
     rhdBloodType: props.applyDetail.rhdBloodType
   });
