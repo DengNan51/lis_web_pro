@@ -384,7 +384,7 @@ const handleOutboundPack = () => {
   packDialogRef.value.open({ params });
 };
 
-// 查看运送单，已外送或已签收的样本均可查看
+// 查看运送单，已外送、已签收或已分发的样本均可查看
 const handleViewDeliveryOrder = () => {
   if (!selectedSampleRows.value.length) {
     ElMessage.warning("请选择要查看运送单的样本");
@@ -394,8 +394,8 @@ const handleViewDeliveryOrder = () => {
     ElMessage.warning("查看运送单只能选择一条样本");
     return;
   }
-  if (selectedSampleRows.value[0].sendStatus != 1 && selectedSampleRows.value[0].sendStatus != 3) {
-    ElMessage.warning("只有已外送或已签收的样本才能查看运送单");
+  if (selectedSampleRows.value[0].sendStatus != 1 && selectedSampleRows.value[0].sendStatus != 3 && selectedSampleRows.value[0].sendStatus != 5) {
+    ElMessage.warning("只有已外送、已签收或已分发的样本才能查看运送单");
     return;
   }
   const params = selectedSampleRows.value.map((row) => {
