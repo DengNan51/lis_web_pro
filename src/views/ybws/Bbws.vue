@@ -619,6 +619,23 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+}
+/* 包裹号按剩余空间省略，状态保留完整宽度 */
+.package-card-header :deep(.el-checkbox) {
+  flex: 1;
+  min-width: 0;
+  margin-right: 0;
+}
+.package-card-header :deep(.el-checkbox__label) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.package-card-header .status-tag {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .package-count {
   display: inline-flex;
