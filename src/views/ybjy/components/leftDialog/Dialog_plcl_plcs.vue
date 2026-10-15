@@ -23,6 +23,7 @@
         <el-checkbox class="mr-[4px]" v-model="searchForm.isNoAbnormal" true-value="1" false-value="0">无异常</el-checkbox>
         <el-checkbox class="mr-[4px]" v-model="searchForm.isWarning" true-value="1" false-value="0">无警告</el-checkbox>
         <el-checkbox class="mr-[4px]" v-model="searchForm.isCrisis" true-value="1" false-value="0">无危急</el-checkbox>
+        <el-checkbox class="mr-[4px]" v-model="searchForm.isTimeout" :true-value="1" :false-value="0">已超时</el-checkbox>
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset" class="!ml-0">重置</el-button>
       </div>
@@ -249,7 +250,8 @@ const searchForm = reactive({
   isNoPositive: "0",
   isNoAbnormal: "0",
   isWarning: "0",
-  isCrisis: "0"
+  isCrisis: "0",
+  isTimeout: 0 // 1：仅查询超时待审核样本，0：不筛选
 });
 
 // 左侧表格数据
@@ -358,7 +360,8 @@ const resetForm = () => {
     isNoPositive: "0",
     isNoAbnormal: "0",
     isWarning: "0",
-    isCrisis: "0"
+    isCrisis: "0",
+    isTimeout: 0
   });
   leftTableData.value = [];
   rightTableData.value = [];
@@ -573,7 +576,8 @@ const handleReset = () => {
     isNoPositive: "0",
     isNoAbnormal: "0",
     isWarning: "0",
-    isCrisis: "0"
+    isCrisis: "0",
+    isTimeout: 0
   });
   // 重置后重新查询
   loadApplicationList();
