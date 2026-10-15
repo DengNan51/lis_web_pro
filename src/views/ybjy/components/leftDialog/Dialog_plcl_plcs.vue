@@ -2,9 +2,9 @@
  * @Description: 批量初审/批量审核
 -->
 <template>
-  <el-dialog v-model="visible" :title="dialogTitle" width="1300px" :close-on-click-modal="false" @close="handleClose">
+  <el-dialog v-model="visible" :title="dialogTitle" width="90%" top="5vh" class="flex flex-col h-[90vh] !mb-0" body-class="flex flex-col flex-1 min-h-0" :close-on-click-modal="false" @close="handleClose">
     <!-- 搜索条件区域 -->
-    <div class="search-area p-[12px] bg-[#f5f7fa] mb-[6px]">
+    <div class="search-area shrink-0 p-[12px] bg-[#f5f7fa] mb-[6px]">
       <div class="flex items-center gap-[12px]">
         <div class="flex items-center gap-2">
           <span class="text-gray-700 whitespace-nowrap">检验日期</span>
@@ -28,8 +28,8 @@
       </div>
     </div>
 
-    <!-- 表格区域 -->
-    <div class="flex gap-3" style="height: 800px">
+    <!-- 表格区域随弹窗剩余高度伸缩，保持底部按钮可见 -->
+    <div class="flex flex-1 min-h-0 gap-3">
       <!-- 左侧：申请单表格 -->
       <div class="flex-1 flex flex-col overflow-hidden">
         <div class="flex-1 overflow-hidden">
