@@ -80,17 +80,21 @@ export function usePdfPrint() {
 
         const hasMountedViewer = !forceRemount && Boolean(pdfViewerRef.value)
 
-        if (printOptions.queryParams?.barcode) {
-            const orgId = ssoStore.ssoData?.data?.orgId
-            if (orgId === undefined || orgId === null || orgId === '') {
-                ElMessage.error('当前登录用户机构信息为空，无法打印条码')
-                return null
-            }
+        // 根据本次传入的查询参数判断，不限定 barcode 或其他业务字段
+        if (!printOptions.queryParams || !Object.values(printOptions.queryParams).some(Boolean)) {
+            ElMessage.error('打印查询参数为空')
+            return null
+        }
 
-            printOptions.queryParams = {
-                ...printOptions.queryParams,
-                orgId
-            }
+        const orgId = ssoStore.ssoData?.data?.orgId
+        if (!orgId) {
+            ElMessage.error('当前登录用户机构信息为空，无法打印条码')
+            return null
+        }
+
+        printOptions.queryParams = {
+            ...printOptions.queryParams,
+            orgId
         }
 
         if (forceRemount) {
@@ -115,7 +119,8 @@ export function usePdfPrint() {
         isPrinting.value = false
         afterPrintCallback.value = printOptions.afterPrint
 
-        // 保存条码（从 queryParams 中提取）
+        // 仅记录本次样本条码，其他业务打印不沿用上次条码
+        currentBarCodes.value = ''
         if (printOptions.queryParams && printOptions.queryParams.barcode) {
             currentBarCodes.value = printOptions.queryParams.barcode
         }
@@ -159,10 +164,6 @@ export function usePdfPrint() {
                 throw new Error('打印组件未初始化')
             }
 
-            if (!currentBarCodes.value) {
-                throw new Error('条码数据为空')
-            }
-
             // 预览模式需要等待渲染完成，模板直渲模式只需等待数据准备完成
             if (!pdfPrintConfig.headless) {
                 await new Promise(resolve => setTimeout(resolve, 500))
@@ -194,8 +195,11 @@ export function usePdfPrint() {
             // 打印成功后更新状态
             if (printSuccess) {
                 try {
-                    const res = await updatePrintStatus({ barCodes: currentBarCodes.value.split(',') })
-                    console.log('打印状态更新成功:', res)
+                    // 仅传入 barcode 的打印任务更新样本条码打印状态
+                    if (currentBarCodes.value) {
+                        const res = await updatePrintStatus({ barCodes: currentBarCodes.value.split(',') })
+                        console.log('打印状态更新成功:', res)
+                    }
                     ElMessage.success('打印成功')
                     if (afterPrintCallback.value) {
                         try {
@@ -207,7 +211,7 @@ export function usePdfPrint() {
                 } catch (statusError) {
                     console.error('更新打印状态失败:', statusError)
                 }
-                settleCurrentPrintJob('resolve', { success: true, barCodes: currentBarCodes.value.split(',') })
+                settleCurrentPrintJob('resolve', { success: true, barCodes: currentBarCodes.value ? currentBarCodes.value.split(',') : [] })
             }
         } catch (error) {
             console.error('打印失败:', error)

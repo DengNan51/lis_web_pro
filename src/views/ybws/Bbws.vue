@@ -96,7 +96,7 @@
     </div>
     <!-- 条码打印 -->
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
-    <PackDialog ref="packDialogRef" @saved="refreshLists" />
+    <PackDialog ref="packDialogRef" @saved="handlePackSaved" />
     <DeliveryOrderDialog ref="deliveryOrderDialogRef" @saved="refreshLists" @refresh="refreshLists" />
     <DialogThbb ref="dialogThbbRef" @refresh="handleSearch" />
   </div>
@@ -425,33 +425,61 @@ const printSelectedBarcodes = async (rows = selectedSampleRows.value) => {
   return !!printResult;
 };
 
-// 按表格勾选样本的包裹号去重并逐个打印
-const handlePrintPackageBarcode = async () => {
-  const packageNos = [...new Set(selectedSampleRows.value.map((row) => row.packageNo).filter(Boolean))];
+// 按包裹号去重后合并 packageCode，一次提交打印任务
+const printPackageBarcodes = async (rows) => {
+  const packageNos = [...new Set(rows.map((row) => row.packageNo).filter(Boolean))];
   if (!packageNos.length) {
     ElMessage.warning("请选择有包裹号的样本");
+    return;
+  }
+  const packageSamples = packageNos.map((packageNo) => rows.find((item) => item.packageNo == packageNo));
+  const templateId = packageSamples[0].packagePrintTemplate;
+  // 一次打印只能使用一个模板，避免不同模板的包裹被错误合并
+  if (packageSamples.some((item) => item.packagePrintTemplate != templateId)) {
+    ElMessage.warning("包裹打印模板不一致，无法合并为一次打印任务");
     return;
   }
 
   try {
     const res = await getPrintConfigApi();
-    for (const packageNo of packageNos) {
-      const sampleItem = selectedSampleRows.value.find((item) => item.packageNo == packageNo);
-      await printPdf({
-        serverUrl: res.serverUrl,
-        token: res.token,
-        projectCode: res.projectCode,
-        templateId: sampleItem.packagePrintTemplate,
-        mode: "realtime",
-        printMode: "auto",
-        headless: true,
-        forceRemount: true,
-        waitForReady: true,
-        queryParams: { barcode: sampleItem.barCode }
-      });
-    }
+    await printPdf({
+      serverUrl: res.serverUrl,
+      token: res.token,
+      projectCode: res.projectCode,
+      templateId,
+      mode: "realtime",
+      printMode: "auto",
+      headless: true,
+      forceRemount: true,
+      waitForReady: true,
+      queryParams: { packageCode: packageNos.join(",") }
+    });
   } catch (error) {
     console.error("包裹码打印失败:", error);
+  }
+};
+
+// 手动打印表格勾选样本的包裹条码
+const handlePrintPackageBarcode = async () => {
+  try {
+    await printPackageBarcodes(selectedSampleRows.value);
+  } finally {
+    refreshLists();
+  }
+};
+
+// 打包成功后查询实际提交样本的最新包裹与模板，按勾选状态触发打印
+const handlePackSaved = async ({ samples, printAfterPack }) => {
+  try {
+    if (!printAfterPack) return;
+    const rows = [];
+    for (const sample of samples) {
+      const response = await ybws_getDeliveryList({ barCode: sample.barCode, pageNum: 1, pageSize: 20 });
+      rows.push(...response.data.vos.records.filter((item) => item.barCode == sample.barCode && item.labApplyId == sample.labApplyId));
+    }
+    await printPackageBarcodes(rows);
+  } catch (error) {
+    console.error("打包后打印包裹码失败:", error);
   } finally {
     refreshLists();
   }

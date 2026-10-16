@@ -128,7 +128,8 @@ const handleConfirm = async () => {
   confirmLoading.value = true;
   try {
     await ybws_saveDeliveryPackage(params);
-    emit("saved");
+    // 将实际打包样本和打印选项交给父页面处理
+    emit("saved", { samples: [...workingTableData.value], printAfterPack: printAfterPack.value });
     visible.value = false;
   } finally {
     confirmLoading.value = false;
