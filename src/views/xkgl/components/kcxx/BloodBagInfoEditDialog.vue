@@ -50,7 +50,7 @@
 <script setup>
 import { computed, onBeforeMount, ref } from "vue";
 import { ElMessage } from "element-plus";
-import { getEnabledBloodProductList } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
+import { getBloodProductPage, getEnabledBloodProductList } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 import { updateBloodInventory } from "@/api/server/xkgl/bloodInventory";
 import { useDicts } from "@/hooks/useDicts";
 import CustomForm from "@/components/CustomForm/index.vue";
@@ -82,17 +82,13 @@ const volumeUnitOptions = computed(() => getDictOptions(dicts.value.blood_produc
 const aboOptions = computed(() => getDictOptions(dicts.value.blood_abo_type));
 const rhdOptions = computed(() => getDictOptions(dicts.value.blood_rhd_type));
 const sourceOptions = computed(() => getDictOptions(dicts.value.blood_source));
-const bloodProductOptions = computed(() =>
-  bloodProducts.value.map((item) => ({ label: item.bloodProduct, value: item.code, unit: item.unit }))
-);
 
 // 修改血液品种后同步设置血量单位。
-const handleBloodProductChange = (value) => {
-  const selectedProduct = bloodProductOptions.value.find((item) => item.value == value);
-  form.value.bloodUnit = selectedProduct?.unit;
+const handleBloodProductChange = (value, data) => {
+  form.value.bloodUnit = data?.unit;
 };
 
-// 生成弹窗表单初始值，字段直接对应库存表数据。
+// 生成弹窗表单初始值，按品种 ID 匹配回显所需的品种编码。
 const createForm = (row = props.bloodData) => ({
   id: row.id,
   bagCode: row.bagCode,
@@ -103,7 +99,7 @@ const createForm = (row = props.bloodData) => ({
   rhdBloodType: row.rhdBloodType,
   bloodTypeCode: row.bloodTypeCode,
   expiryCode: row.expiryCode,
-  bloodProduct: bloodProducts.value.find((item) => item.bloodProduct == row.bloodName)?.code,
+  bloodProduct: row.bloodProductId,
   expiryTime: row.expiryTime,
   preparationTime: row.preparationTime,
   bagTemperature: row.bagTemperature,
@@ -162,15 +158,26 @@ const formConfig = computed(() => [
     attrs: { placeholder: "请扫码/输入", clearable: true },
     events: { input: handleExpiryCodeInput }
   },
-  {
-    type: "select",
+  // 血液品种使用远程分页查询，并回显当前库存的品种名称和编码。
+  (data) => ({
+    type: "search-select-val",
     label: "血液品种",
     prop: "bloodProduct",
     span: 5,
-    options: bloodProductOptions.value,
-    attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "label" },
+    attrs: {
+      placeholder: "请选择",
+      clearable: true,
+      httpFn: getBloodProductPage,
+      label: "bloodProduct",
+      value: "code",
+      listName: "records",
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum",
+      sendData: { status: 1 },
+      defaults: [{ bloodProduct: props.bloodData.bloodProductName, code: props.bloodData.bloodProductId }]
+    },
     events: { change: handleBloodProductChange }
-  },
+  }),
   {
     type: "date",
     label: "失效时间",
