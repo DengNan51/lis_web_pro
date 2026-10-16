@@ -3,10 +3,22 @@ import { markRaw, ref } from "vue";
 import { Box, SetUp } from "@element-plus/icons-vue";
 import Tree from "@/views/xtsz/components/tree.vue";
 import Warehouse from "./components/ckgl/index.vue";
+import ProductDictionary from "./components/spzdgl/index.vue";
+import ProductCertificates from "./components/spzsgl/index.vue";
+import InstrumentReagents from "./components/yqsj/index.vue";
+import InstrumentProjectReagents from "./components/yqxmsjgl/index.vue";
+import SystemParameters from "./components/xtcssz/index.vue";
+import Receipt from "./components/crkgl/Receipt.vue";
+import Transfer from "./components/crkgl/Transfer.vue";
+import Requisition from "./components/crkgl/Requisition.vue";
+import RequisitionReview from "./components/crkgl/RequisitionReview.vue";
+import Outbound from "./components/crkgl/Outbound.vue";
+import DirectOutbound from "./components/crkgl/DirectOutbound.vue";
+import Adjustment from "./components/crkgl/Adjustment.vue";
 
 const activeKey = ref("ckgl");
 
-// 仅叶子菜单切换右侧内容，其他功能暂时保持空白。
+// 仅叶子菜单切换右侧内容，未实现的功能暂时保持空白。
 const onTreeClick = ({ data }) => {
   if (data.children && data.children.length) return;
   activeKey.value = data.path;
@@ -63,6 +75,19 @@ const treeData = ref([
 
     <div class="flex-1 min-w-0 h-full overflow-hidden bg-white">
       <Warehouse v-show="activeKey == 'ckgl'" />
+      <ProductDictionary v-show="activeKey == 'spzdgl'" />
+      <ProductCertificates v-show="activeKey == 'spzsgl'" />
+      <InstrumentReagents v-show="activeKey == 'yqsj'" />
+      <InstrumentProjectReagents v-show="activeKey == 'yqxmsjgl'" />
+      <SystemParameters v-show="activeKey == 'xtcssz'" />
+      <Receipt v-show="activeKey == 'sprkys'" />
+      <Transfer v-show="activeKey == 'spyk'" />
+      <Requisition v-show="activeKey == 'lysq'" />
+      <RequisitionReview v-show="activeKey == 'lysh'" />
+      <Outbound v-show="activeKey == 'spck'" />
+      <DirectOutbound v-show="activeKey == 'zjck'" />
+      <Adjustment v-show="activeKey == 'tkpyrk'" />
+      <Adjustment v-show="activeKey == 'bsppck'" :outbound="true" />
     </div>
   </div>
 </template>
