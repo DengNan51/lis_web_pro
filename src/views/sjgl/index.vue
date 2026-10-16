@@ -2,6 +2,15 @@
 import { markRaw, ref } from "vue";
 import { Box, SetUp } from "@element-plus/icons-vue";
 import Tree from "@/views/xtsz/components/tree.vue";
+import Warehouse from "./components/ckgl/index.vue";
+
+const activeKey = ref("ckgl");
+
+// 仅叶子菜单切换右侧内容，其他功能暂时保持空白。
+const onTreeClick = ({ data }) => {
+  if (data.children && data.children.length) return;
+  activeKey.value = data.path;
+};
 
 const defaultProps = {
   children: "children",
@@ -49,11 +58,12 @@ const treeData = ref([
 <template>
   <div class="h-full w-full flex overflow-hidden">
     <div class="h-full" style="width: 185px; background: #fff; border-right: 1px solid #e5e6eb">
-      <Tree :tree-data="treeData" :props="defaultProps" node-key="path" />
+      <Tree :tree-data="treeData" :props="defaultProps" node-key="path" @onClickNode="onTreeClick" />
     </div>
 
-    <!-- 右侧保留业务内容区域，后续接入各子菜单功能。 -->
-    <div class="flex-1 h-full overflow-hidden bg-white"></div>
+    <div class="flex-1 min-w-0 h-full overflow-hidden bg-white">
+      <Warehouse v-show="activeKey == 'ckgl'" />
+    </div>
   </div>
 </template>
 
