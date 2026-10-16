@@ -335,7 +335,7 @@ const printSelectedBarcodes = async (rows = selectedSampleRows.value) => {
   return !!printResult;
 };
 
-// 按表格勾选样本的包裹号去重并逐个打印
+// 按包裹号去重后合并 packageCode，一次提交打印任务
 const handlePrintPackageBarcode = async () => {
   const packageNos = [...new Set(selectedSampleRows.value.map((row) => row.packageNo).filter(Boolean))];
   if (!packageNos.length) {
@@ -343,24 +343,28 @@ const handlePrintPackageBarcode = async () => {
     return;
   }
 
+  const packageSamples = packageNos.map((packageNo) => selectedSampleRows.value.find((item) => item.packageNo == packageNo));
+  // 接收机构打印包裹码使用样本接收接口返回的模板 ID
+  const templateId = packageSamples[0].sendPrintTemplate;
+  if (packageSamples.some((item) => item.sendPrintTemplate != templateId)) {
+    ElMessage.warning("包裹打印模板不一致，无法合并为一次打印任务");
+    return;
+  }
+
   try {
     const res = await getPrintConfigApi();
-    for (const packageNo of packageNos) {
-      const sampleItem = selectedSampleRows.value.find((item) => item.packageNo == packageNo);
-      await printPdf({
-        serverUrl: res.serverUrl,
-        token: res.token,
-        projectCode: res.projectCode,
-        // 接收机构打印包裹码使用样本接收接口返回的模板 ID
-        templateId: sampleItem.sendPrintTemplate,
-        mode: "realtime",
-        printMode: "auto",
-        headless: true,
-        forceRemount: true,
-        waitForReady: true,
-        queryParams: { barcode: sampleItem.barCode }
-      });
-    }
+    await printPdf({
+      serverUrl: res.serverUrl,
+      token: res.token,
+      projectCode: res.projectCode,
+      templateId,
+      mode: "realtime",
+      printMode: "auto",
+      headless: true,
+      forceRemount: true,
+      waitForReady: true,
+      queryParams: { packageCode: packageNos.join(",") }
+    });
   } catch (error) {
     console.error("包裹码打印失败:", error);
   } finally {
