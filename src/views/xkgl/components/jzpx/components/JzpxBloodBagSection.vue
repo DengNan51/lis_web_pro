@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { debounce } from "lodash";
 import { ArrowDown, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -50,6 +49,7 @@ let resolveBarcodePrint;
 let rejectBarcodePrint;
 const loading = ref(false);
 const issueDialogVisible = ref(false);
+const issueSubmitting = ref(false);
 const { dicts } = useDicts(["blood_cross_match_method", "blood_cross_match_result"]);
 // 交叉配血结果下拉选项使用接口字典编码和值名称。
 const resultOptions = computed(() => dicts.value.blood_cross_match_result);
@@ -463,31 +463,37 @@ const handleIssueDialogClose = () => {
   issueDialogVisible.value = false;
 };
 
-// 校验并提交发血信息，首次点击立即执行，500ms 内连续点击不重复提交。
-const handleIssueDialogConfirm = debounce(async () => {
-  const valid = await issueFormRef.value?.validate?.();
-  if (!valid) return;
+// 校验并提交发血信息，提交期间显示加载并阻止重复请求。
+const handleIssueDialogConfirm = async () => {
+  if (issueSubmitting.value) return;
+  issueSubmitting.value = true;
+  try {
+    const valid = await issueFormRef.value?.validate?.();
+    if (!valid) return;
 
-  const data = {
-    ids: selectedBloodBagRows.value.map((row) => row.id),
-    issueOperatorId: issueForm.value.issueOperatorId,
-    issueOperatorName: issueForm.value.issueOperatorName,
-    issueDate: issueForm.value.issueDate,
-    issueTime: issueForm.value.issueTime
-  };
-  if (issueForm.value.receiveOperatorId) {
-    data.receiveOperatorId = issueForm.value.receiveOperatorId;
-    data.receiveOperatorName = issueForm.value.receiveOperatorName;
-    data.receiveDate = issueForm.value.receiveDate;
-    data.receiveTime = issueForm.value.receiveTime;
+    const data = {
+      ids: selectedBloodBagRows.value.map((row) => row.id),
+      issueOperatorId: issueForm.value.issueOperatorId,
+      issueOperatorName: issueForm.value.issueOperatorName,
+      issueDate: issueForm.value.issueDate,
+      issueTime: issueForm.value.issueTime
+    };
+    if (issueForm.value.receiveOperatorId) {
+      data.receiveOperatorId = issueForm.value.receiveOperatorId;
+      data.receiveOperatorName = issueForm.value.receiveOperatorName;
+      data.receiveDate = issueForm.value.receiveDate;
+      data.receiveTime = issueForm.value.receiveTime;
+    }
+
+    await outAndIssueCrossMatching(data);
+    await loadBloodBagRows();
+    emits("sample-updated");
+    issueDialogVisible.value = false;
+    ElMessage.success("出库并发血成功");
+  } finally {
+    issueSubmitting.value = false;
   }
-
-  await outAndIssueCrossMatching(data);
-  await loadBloodBagRows();
-  emits("sample-updated");
-  issueDialogVisible.value = false;
-  ElMessage.success("出库并发血成功");
-}, 500, { leading: true, trailing: false });
+};
 
 // 取消审核，仅允许后端按已审核且未出库、未发血记录处理。
 const handleCancelAudit = async () => {
@@ -735,7 +741,7 @@ const handleMoreCommand = (command) => {
 
       <template #footer>
         <el-button @click="handleIssueDialogClose">取消</el-button>
-        <el-button type="primary" @click="handleIssueDialogConfirm">确定</el-button>
+        <el-button type="primary" :loading="issueSubmitting" @click="handleIssueDialogConfirm">确定</el-button>
       </template>
     </el-dialog>
 
