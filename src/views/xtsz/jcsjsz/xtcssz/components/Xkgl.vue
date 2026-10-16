@@ -70,8 +70,8 @@ const fetchTypeOptions = async () => {
   });
 
   if (res.code == 200 || res.code == 0) {
-    typeOptions.value = res.data.records;
-    // 默认选中第一种输血类型，保证列表请求始终带有类型 ID。
+    typeOptions.value = [{ id: 0, tname: "全部" }, ...res.data.records];
+    // 默认选中首项“全部”，类型编码为 0。
     if (typeOptions.value.length > 0) {
       query.value.subcategoryParamTypeId = typeOptions.value[0].id;
     }

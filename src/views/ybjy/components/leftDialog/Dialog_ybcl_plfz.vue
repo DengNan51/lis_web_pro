@@ -267,7 +267,7 @@ const applyDefaultGroups = () => {
  * 获取当前用户检验组
  */
 const loadGroupOptions = async () => {
-  const res = await getCurrentUserCheckGroup({ spcialtyType: props.groupType });
+  const res = await getCurrentUserCheckGroup({ spcialtyType: props.groupType, useType: 1 });
   if (res?.code == 200 && Array.isArray(res.data)) {
     groupOptions.value = res.data.map((item) => ({
       label: item.tname,

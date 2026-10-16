@@ -351,7 +351,8 @@ const handlePrintPackageBarcode = async () => {
         serverUrl: res.serverUrl,
         token: res.token,
         projectCode: res.projectCode,
-        templateId: sampleItem.packagePrintTemplate,
+        // 接收机构打印包裹码使用样本接收接口返回的模板 ID
+        templateId: sampleItem.sendPrintTemplate,
         mode: "realtime",
         printMode: "auto",
         headless: true,
