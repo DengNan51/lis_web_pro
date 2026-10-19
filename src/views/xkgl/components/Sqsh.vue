@@ -292,7 +292,7 @@ const mainColumns = [
 // 底部 Tab 表格列配置
 const tabColumns = [
   { prop: "applyTime", label: "申请时间", minWidth: 130 },
-  { prop: "bloodKind", label: "血液品种", minWidth: 160 },
+  { prop: "bloodProductName", label: "血液品种", minWidth: 160 },
   { prop: "applyABO", label: "申请ABO", minWidth: 90, align: "center" },
   { prop: "applyRh", label: "申请Rh", minWidth: 90, align: "center" },
   { prop: "applyCount", label: "申请量", minWidth: 90, align: "center" },
@@ -450,7 +450,7 @@ const getTabData = async () => {
       // 时间和申请单号取详情外层，其余列取详情明细行
       tabTableData.value = detail.detailList.map((d) => ({
         applyTime: detail.applyTime,
-        bloodKind: d.hisBloodProductName,
+        bloodProductName: d.bloodProductName, // 血液品种取 LIS 血液制品名称
         applyABO: d.applyAboName,
         applyRh: d.applyRhDName,
         applyCount: d.applyAmount,
