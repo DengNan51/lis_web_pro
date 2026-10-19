@@ -132,7 +132,7 @@ const bloodProduct = ref("");
 // 页面统计卡片数据。
 const statCards = ref([
   { key: "stock", field: "inStockCount", label: "在库血液(袋)", icon: stockIcon },
-  { key: "pending", field: "pendingRecheckCount", label: "今日待审核(个)", icon: pendingIcon },
+  { key: "pending", field: "pendingAuditCount", label: "今日待审核(个)", icon: pendingIcon },
   { key: "in", field: "todayInboundCount", label: "今日入库(袋)", icon: inIcon },
   { key: "out", field: "todayOutboundCount", label: "今日出库(袋)", icon: outIcon },
   { key: "expire", field: "expiringSoonCount", label: "即将过期(袋)", icon: expireIcon }
@@ -141,7 +141,7 @@ const statCards = ref([
 // 顶部统计接口数据。
 const summary = ref({
   inStockCount: 0,
-  pendingRecheckCount: 0,
+  pendingAuditCount: 0,
   todayInboundCount: 0,
   todayOutboundCount: 0,
   expiringSoonCount: 0
