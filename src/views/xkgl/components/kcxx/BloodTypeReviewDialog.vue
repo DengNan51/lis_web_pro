@@ -84,8 +84,8 @@
     <template #footer>
       <div class="dialog-actions flex justify-end gap-2">
         <el-button @click="visible = false">取消</el-button>
-        <el-button type="primary" :disabled="!selectedRow.id || isFirstReview || editing" @click="handleEdit">复检修改</el-button>
-        <el-button type="primary" :disabled="!selectedRow.id || (!isFirstReview && !editing)" @click="handleConfirm">确定</el-button>
+        <el-button type="primary" :disabled="!selectedRow.id || isInventoryLocked || isFirstReview || editing" @click="handleEdit">复检修改</el-button>
+        <el-button type="primary" :disabled="!selectedRow.id || isInventoryLocked || (!isFirstReview && !editing)" @click="handleConfirm">确定</el-button>
       </div>
     </template>
   </el-dialog>
@@ -147,6 +147,8 @@ const currentUser = ref({ name: "" });
 const serverTime = ref("");
 // 根据当前复检状态判断是否为首次复检录入。
 const isFirstReview = computed(() => query.value.recheckStatus == 0);
+// 库存锁定的血袋禁止新增或修改复检结果。
+const isInventoryLocked = computed(() => selectedRow.value.bagStatus == 7);
 const { dicts } = useDicts(["blood_anti_rbc_antibody_result", "blood_rh_phenotype"]);
 const { fixedDicts } = useFixedDicts(["BloodRecheckAboTypeDictEnum", "BloodRecheckRhdTypeDictEnum"]);
 
@@ -327,6 +329,7 @@ const handleReset = () => {
 // 开启当前复检记录编辑状态。
 const handleEdit = () => {
   if (!selectedRow.value.id) return ElMessage.warning("请选择要复检的血袋");
+  if (isInventoryLocked.value) return ElMessage.warning("库存已锁定，无法进行复检");
   editing.value = true;
 };
 
@@ -378,6 +381,7 @@ const saveReview = async (immediate = false) => {
 // 校验复检表单并根据复检结果决定是否需要二次确认。
 const handleConfirm = async () => {
   if (!selectedRow.value.id) return ElMessage.warning("请选择要复检的血袋");
+  if (isInventoryLocked.value) return ElMessage.warning("库存已锁定，无法进行复检");
   try {
     await reviewFormRef.value?.validate?.();
   } catch (error) {
