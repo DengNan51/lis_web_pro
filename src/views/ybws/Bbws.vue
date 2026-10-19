@@ -474,7 +474,8 @@ const handlePackSaved = async ({ samples, printAfterPack }) => {
     if (!printAfterPack) return;
     const rows = [];
     for (const sample of samples) {
-      const response = await ybws_getDeliveryList({ barCode: sample.barCode, pageNum: 1, pageSize: 20 });
+      // 外送状态为查询必填字段，与当前筛选条件保持一致
+      const response = await ybws_getDeliveryList({ barCode: sample.barCode, isSend: queryForm.value.isSend, pageNum: 1, pageSize: 20 });
       rows.push(...response.data.vos.records.filter((item) => item.barCode == sample.barCode && item.labApplyId == sample.labApplyId));
     }
     await printPackageBarcodes(rows);
