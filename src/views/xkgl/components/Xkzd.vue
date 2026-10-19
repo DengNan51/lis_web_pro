@@ -81,7 +81,7 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { addDict, deleteUser, getBloodDictTypes, getDictList, updateUser } from "@/api/server/xtsz/jcsjsz/ywzd.js";
+import { addDict, deleteUser, getBloodDictTypes, getDictList, getDictNextCode, updateUser } from "@/api/server/xtsz/jcsjsz/ywzd.js";
 import ShowTable from "@/components/showTable/index.vue";
 
 const tableRef = ref();
@@ -159,11 +159,13 @@ const switchType = (key) => {
 };
 // 更新右侧表格当前行
 const handleCurrentChange = (row) => (currentRow.value = row || null);
-// 打开新增弹窗
-const openAdd = () => {
+// 获取当前字典类型的下一编码后打开新增弹窗，编码可手动修改
+const openAdd = async () => {
   if (validateReadonly()) return;
+  const res = await getDictNextCode({ type: activeType.value });
+  if (res.code != "200") return;
   dialog.title = "新增";
-  Object.assign(form, emptyForm);
+  Object.assign(form, emptyForm, { code: res.data });
   dialog.visible = true;
 };
 // 打开编辑弹窗
