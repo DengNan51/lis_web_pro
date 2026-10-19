@@ -196,17 +196,17 @@ const handleExpiryCodeInput = (value) => {
   if (expiryTime) form.value.expiryTime = expiryTime;
 };
 
+// 选择血液品种后带入接口返回的血量单位，单位不允许手动修改。
+const handleBloodProductChange = (value, data) => {
+  console.log(data);
+  form.value.bloodUnit = data?.unit || "";
+};
+
 // 价格输入完成后统一显示两位小数。
 const handlePriceBlur = () => {
   const price = String(form.value.price).trim();
   if (!price || !Number.isFinite(Number(price))) return;
   form.value.price = Number(price).toFixed(2);
-};
-
-// 选择血液品种后带入接口返回的血量单位，单位不允许手动修改。
-const handleBloodProductChange = (value, data) => {
-  console.log(data);
-  form.value.bloodUnit = data?.unit || "";
 };
 
 // 保存前校验并组装入库登记接口参数。
@@ -217,11 +217,16 @@ const handleSave = async () => {
       ElMessage.warning("请选择单位");
       return;
     }
-    await saveBloodInbound({
-      ...form.value,
-      price: Number(form.value.price),
-      bagTemperature: Number(form.value.bagTemperature)
-    });
+    // 提交前校验需要转为数字的字段，阻止无效数字发送到接口。
+    if (!String(form.value.price).trim() || !Number.isFinite(Number(form.value.price))) {
+      ElMessage.warning("价格请输入有效数字");
+      return;
+    }
+    if (!String(form.value.bagTemperature).trim() || !Number.isFinite(Number(form.value.bagTemperature))) {
+      ElMessage.warning("血袋温度请输入有效数字");
+      return;
+    }
+    await saveBloodInbound({ ...form.value, price: Number(form.value.price), bagTemperature: Number(form.value.bagTemperature) });
     ElMessage.success("保存成功");
     // 保存成功后刷新表单，保持弹窗打开以继续登记。
     handleRefresh();

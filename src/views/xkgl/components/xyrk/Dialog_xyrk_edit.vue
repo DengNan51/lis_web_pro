@@ -173,7 +173,7 @@ const handleExpiryCodeInput = (value) => {
   if (expiryTime) form.value.expiryTime = expiryTime;
 };
 
-// 修改价格后保持两位小数显示。
+// 价格输入完成后统一显示两位小数。
 const handlePriceBlur = () => {
   const price = String(form.value.price).trim();
   if (!price || !Number.isFinite(Number(price))) return;
@@ -188,11 +188,16 @@ const handleConfirm = async () => {
       ElMessage.warning("请选择单位");
       return;
     }
-    await saveBloodInbound({
-      ...form.value,
-      price: Number(form.value.price),
-      bagTemperature: Number(form.value.bagTemperature)
-    });
+    // 提交前校验需要转为数字的字段，阻止无效数字发送到接口。
+    if (!String(form.value.price).trim() || !Number.isFinite(Number(form.value.price))) {
+      ElMessage.warning("价格请输入有效数字");
+      return;
+    }
+    if (!String(form.value.bagTemperature).trim() || !Number.isFinite(Number(form.value.bagTemperature))) {
+      ElMessage.warning("血袋温度请输入有效数字");
+      return;
+    }
+    await saveBloodInbound({ ...form.value, price: Number(form.value.price), bagTemperature: Number(form.value.bagTemperature) });
     ElMessage.success("保存成功");
     visible.value = false;
     emit("saved");
