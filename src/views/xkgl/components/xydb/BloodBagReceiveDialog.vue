@@ -172,7 +172,11 @@ const handlePriceBlur = () => {
 const handleConfirm = async () => {
   const valid = await formRef.value?.validate?.();
   if (!valid) return;
-  // 提交前校验需要转为数字的字段，阻止无效数字发送到接口。
+  // 提交前校验血量、价格和血袋温度，阻止无效数字发送到接口。
+  if (!String(form.value.bloodVolume).trim() || !Number.isFinite(Number(form.value.bloodVolume))) {
+    ElMessage.warning("血量请输入有效数字");
+    return;
+  }
   if (!String(form.value.price).trim() || !Number.isFinite(Number(form.value.price))) {
     ElMessage.warning("价格请输入有效数字");
     return;
