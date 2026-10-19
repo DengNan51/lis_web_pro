@@ -170,7 +170,7 @@ const getFirstLeaf = (list = []) => {
 
 // 按授权菜单路径过滤原目录，保留原有名称、图标和顺序，移除空分组。
 const filterTreeData = (menus) => {
-  const menuPaths = menus.flatMap((item) => item.children).filter((item) => item.path).map((item) => item.path.replace("/", ""));
+  const menuPaths = menus.flatMap((item) => item.children.map((child) => child.path));
   return treeData.value.map((item) => ({
     ...item,
     children: item.children.filter((child) => menuPaths.includes(child.path))
