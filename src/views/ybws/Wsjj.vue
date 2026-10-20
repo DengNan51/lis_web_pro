@@ -331,11 +331,19 @@ const printSelectedBarcodes = async (rows = selectedSampleRows.value) => {
     token: res.token,
     projectCode: res.projectCode
   };
-  const printResult = await printBarcodeByVisitType(rows, baseConfig);
-  return !!printResult;
+  // 按送检机构分批打印，orgId 使用对应样本行的 sendOrgId
+  const sendOrgIds = [...new Set(rows.map((row) => row.sendOrgId))];
+  for (const sendOrgId of sendOrgIds) {
+    const printResult = await printBarcodeByVisitType(rows.filter((row) => row.sendOrgId == sendOrgId), {
+      ...baseConfig,
+      queryParams: { orgId: sendOrgId }
+    });
+    if (!printResult) return false;
+  }
+  return true;
 };
 
-// 按包裹号去重后合并 packageCode，一次提交打印任务
+// 按包裹号去重，再按送检机构合并 packageCode 提交打印任务
 const handlePrintPackageBarcode = async () => {
   const packageNos = [...new Set(selectedSampleRows.value.map((row) => row.packageNo).filter(Boolean))];
   if (!packageNos.length) {
@@ -353,18 +361,23 @@ const handlePrintPackageBarcode = async () => {
 
   try {
     const res = await getPrintConfigApi();
-    await printPdf({
-      serverUrl: res.serverUrl,
-      token: res.token,
-      projectCode: res.projectCode,
-      templateId,
-      mode: "realtime",
-      printMode: "auto",
-      headless: true,
-      forceRemount: true,
-      waitForReady: true,
-      queryParams: { packageCode: packageNos.join(",") }
-    });
+    // 包裹码查询使用对应样本行的送检机构
+    const sendOrgIds = [...new Set(packageSamples.map((row) => row.sendOrgId))];
+    for (const sendOrgId of sendOrgIds) {
+      const packageCodes = packageSamples.filter((row) => row.sendOrgId == sendOrgId).map((row) => row.packageNo);
+      await printPdf({
+        serverUrl: res.serverUrl,
+        token: res.token,
+        projectCode: res.projectCode,
+        templateId,
+        mode: "realtime",
+        printMode: "auto",
+        headless: true,
+        forceRemount: true,
+        waitForReady: true,
+        queryParams: { packageCode: packageCodes.join(","), orgId: sendOrgId }
+      });
+    }
   } catch (error) {
     console.error("包裹码打印失败:", error);
   } finally {
