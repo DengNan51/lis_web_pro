@@ -937,6 +937,9 @@ const handleReceive = async () => {
     return;
   }
 
+  const isAutoIncrement = receiveForm.autoIncrement == 1;
+  const currentSampleNo = receiveForm.sampleNo;
+
   try {
     // 调用后端核收接口 - 这里使用检验确认接口
     const requestData = {
@@ -994,13 +997,15 @@ const handleReceive = async () => {
         ybBaseInfoRef.value?.clearForm();
       }
 
-      // 自动新增核收成功后，重新获取下一次可用样本号
-      if (receiveForm.autoIncrement == 1) {
-        await fetchAutoSampleNo(receiveForm.sampleNo);
+      // 刷新列表会自动选中首行，恢复自动新增状态后再生成下一样本号
+      if (isAutoIncrement) {
+        receiveForm.autoIncrement = 1;
+        await fetchAutoSampleNo(currentSampleNo);
       }
 
       // 3. 清空条码输入，保留当前样本选择
       clearFilters(["barcode"]);
+      focusBarcodeInput();
     } else {
       // ElMessage.error(res.message || "核收失败");
     }
