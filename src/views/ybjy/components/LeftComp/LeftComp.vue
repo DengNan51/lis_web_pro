@@ -938,7 +938,6 @@ const handleReceive = async () => {
   }
 
   const isAutoIncrement = receiveForm.autoIncrement == 1;
-  const currentSampleNo = receiveForm.sampleNo;
 
   try {
     // 调用后端核收接口 - 这里使用检验确认接口
@@ -997,10 +996,10 @@ const handleReceive = async () => {
         ybBaseInfoRef.value?.clearForm();
       }
 
-      // 刷新列表会自动选中首行，恢复自动新增状态后再生成下一样本号
+      // 恢复自动新增状态，并获取当前检验组最新可用样本号
       if (isAutoIncrement) {
         receiveForm.autoIncrement = 1;
-        await fetchAutoSampleNo(currentSampleNo);
+        await fetchAutoSampleNo();
       }
 
       // 3. 清空条码输入，保留当前样本选择
