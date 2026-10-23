@@ -104,7 +104,7 @@ const props = defineProps({
   showHeader: { type: Boolean, default: true }, //是否显示表头
   highlightCurrentRow: { type: Boolean, default: false }, //是否要高亮当前行
   isShowSelection: { type: Boolean, default: false }, //是否开启多选
-  selectionWidth: { type: [Number, String], default: 55 }, //多选列宽度
+  selectionWidth: { type: [Number, String], default: 40 }, //多选列宽度
   selectable: { type: Function, default: null }, //是否可选择
   rowClickToSelect: { type: Boolean, default: false }, //点击行是否自动勾选（需配合isShowSelection使用）
   rowClickSelectOnly: { type: Boolean, default: false }, //点击行只勾选当前行，不反向取消已勾选行
