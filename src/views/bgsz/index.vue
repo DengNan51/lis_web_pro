@@ -235,7 +235,7 @@ const statusColumnWidth = computed(() => {
   if (!tableRef.value) return 80;
   const context = document.createElement("canvas").getContext("2d");
   context.font = `12px ${getComputedStyle(tableRef.value.$el).fontFamily}`;
-  let width = 80;
+  let width = 70;
   tableRef.value.tableData.forEach((row) => {
     width = Math.max(width, Math.ceil(context.measureText(row.status).width) + 34);
   });
