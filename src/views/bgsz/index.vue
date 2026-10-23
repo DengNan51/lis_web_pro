@@ -253,7 +253,7 @@ const columns = [
   { prop: "applyDeptName", label: "申请科室", minWidth: 90 }, // 对应 applyDeptName
   { prop: "applyUserName", label: "申请医生", minWidth: 160 }, // 对应 applyUserName
   { prop: "applyCode", label: "申请单号", minWidth: 180 }, // 对应 applyCode
-  { prop: "visitType", label: "病人类型", minWidth: 100, format: (row) => dicts.value.visitType?.find((item) => item.value == row.visitType)?.name || "" }, // 对应 visitType
+  { prop: "visitType", label: "病人类型", minWidth: 80, format: (row) => dicts.value.visitType?.find((item) => item.value == row.visitType)?.name || "" }, // 对应 visitType
   { prop: "wardName", label: "病区", minWidth: 120 }, // 对应 wardName
   { prop: "phone", label: "联系电话", minWidth: 120 }, // 对应 phone
   { prop: "diagnosis", label: "诊断", minWidth: 120 } // 对应 diagnosis

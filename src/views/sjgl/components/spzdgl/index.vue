@@ -121,7 +121,7 @@ onMounted(async () => {
     <div class="flex items-center justify-between gap-4 px-[16px] py-[8px] border-b border-[#e5e6eb]">
       <div class="flex items-center gap-[16px]">
         <span class="text-[14px] font-bold text-[#303133]">商品字典管理</span>
-        <span class="text-[13px] text-[#909399]">试剂/耗材/质控品/校准品</span>
+        <!--<span class="text-[13px] text-[#909399]">试剂/耗材/质控品/校准品</span>-->
       </div>
       <div class="flex items-center gap-[12px]">
         <el-input v-model="keyword" placeholder="请输入商品名称/编码/简称" clearable class="!w-[240px]" @input="search" @clear="search" />

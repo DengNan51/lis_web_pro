@@ -108,7 +108,7 @@ onMounted(async () => {
     <div class="flex items-center justify-between gap-4 px-[16px] py-[8px] border-b border-[#e5e6eb]">
       <div class="flex items-center gap-[16px]">
         <span class="text-[14px] font-bold text-[#303133]">仓库管理</span>
-        <span class="text-[13px] text-[#909399]">三级库体系：中心库-科室库-专业组</span>
+        <!--<span class="text-[13px] text-[#909399]">三级库体系：中心库-科室库-专业组</span>-->
       </div>
       <el-button type="primary" @click="dialogRef.open()">新建仓库</el-button>
     </div>
