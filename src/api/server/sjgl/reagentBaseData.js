@@ -1,0 +1,102 @@
+import { http } from "@/api/index";
+
+/**
+ * 试剂管理-基础数据
+ *
+ * 包含仓库管理、商品字典管理、商品证书管理三部分接口。
+ * 下拉选项来自后端枚举，通过 getReagentEnums 一次取回。
+ */
+
+// 试剂管理用到的枚举：分类、专业、存储条件、仓库层级、证书类型、证书状态
+export const REAGENT_ENUM_TYPES = [
+  "ReagentCategoryEnum",
+  "ReagentProfessionEnum",
+  "ReagentStorageConditionEnum",
+  "ReagentWarehouseLevelEnum",
+  "ReagentCertificateTypeEnum",
+  "ReagentCertificateStatusEnum"
+];
+
+/** 批量获取枚举，返回 { 枚举名: [{ label, value }] } */
+export const getReagentEnums = async () => {
+  const res = await http.request("post", "/pub/dict/types", { data: REAGENT_ENUM_TYPES });
+  const result = {};
+  REAGENT_ENUM_TYPES.forEach((type) => {
+    result[type] = (res.data?.[type] || []).map((item) => ({ label: item.name, value: item.value }));
+  });
+  return result;
+};
+
+// 仓库管理
+export const getWarehouseTree = () => {
+  return http.request("get", "/reagent/warehouse/tree");
+};
+
+export const getWarehousePage = (data) => {
+  return http.request("post", "/reagent/warehouse/page", { data });
+};
+
+/** 启用的仓库，level 不传时不限层级 */
+export const getEnabledWarehouseList = (level) => {
+  return http.request("get", "/reagent/warehouse/list", { params: { level } });
+};
+
+export const saveOrUpdateWarehouse = (data) => {
+  return http.request("post", "/reagent/warehouse/saveOrUpdate", { data });
+};
+
+export const enableWarehouses = (data) => {
+  return http.request("post", "/reagent/warehouse/batchEnable", { data });
+};
+
+export const disableWarehouses = (data) => {
+  return http.request("post", "/reagent/warehouse/batchDisable", { data });
+};
+
+// 商品字典管理
+export const getProductPage = (data) => {
+  return http.request("post", "/reagent/product/page", { data });
+};
+
+/** 启用的商品（最多 500 条），keyword 匹配名称/编码/简称 */
+export const getEnabledProductList = (keyword) => {
+  return http.request("get", "/reagent/product/list", { params: { keyword } });
+};
+
+export const saveOrUpdateProduct = (data) => {
+  return http.request("post", "/reagent/product/saveOrUpdate", { data });
+};
+
+export const enableProducts = (data) => {
+  return http.request("post", "/reagent/product/batchEnable", { data });
+};
+
+export const disableProducts = (data) => {
+  return http.request("post", "/reagent/product/batchDisable", { data });
+};
+
+// 商品证书管理
+export const getCertificatePage = (data) => {
+  return http.request("post", "/reagent/certificate/page", { data });
+};
+
+/** 临期证书数量（今天起 90 天内到期，不含已过期） */
+export const getCertificateWarningCount = () => {
+  return http.request("get", "/reagent/certificate/warningCount");
+};
+
+export const saveOrUpdateCertificate = (data) => {
+  return http.request("post", "/reagent/certificate/saveOrUpdate", { data });
+};
+
+/** 上传扫描件，返回 MinIO 文件名 */
+export const uploadScanFile = (file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  return http.request("post", "/system/minio/uploadAndGetName", { data: formData }, { headers: { "Content-Type": "multipart/form-data" } });
+};
+
+/** 获取扫描件临时访问地址（7 天有效） */
+export const getScanFileUrl = (filename) => {
+  return http.request("get", "/system/minio/download", { params: { filename } });
+};
