@@ -7,10 +7,10 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-[12px] flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
-      <!-- 左侧筛选条件 -->
+      <!-- 左侧筛选条件：下拉选择和日期变更时自动查询 -->
       <el-input v-model="query.barCode" placeholder="请输入条码号" clearable class="w-[150px]" @keyup.enter="handleSearch" />
 
-      <el-select v-model="query.dateType" placeholder="检验日期" clearable class="w-[150px]">
+      <el-select v-model="query.dateType" placeholder="检验日期" clearable class="w-[150px]" @change="handleSearch">
         <el-option label="申请日期" value="1"></el-option>
         <el-option label="检验日期" value="2"></el-option>
         <el-option label="核收日期" value="3"></el-option>
@@ -28,22 +28,23 @@
           format="YYYY-MM-DD HH:mm:ss"
           class="!w-[250px]"
           :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]"
+          @change="handleSearch"
         />
       </div>
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600 flex-shrink-0">送检机构</span>
-        <searchSelectVal v-model="query.externalOrgId" placeholder="请选择送检机构" :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="!w-[150px] ml-2" />
+        <searchSelectVal v-model="query.externalOrgId" placeholder="请选择送检机构" :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="!w-[150px] ml-2" @change="handleSearch" />
       </div>
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600 flex-shrink-0">检测机构</span>
-        <searchSelectVal v-model="query.inspectionOrgId" placeholder="请选择检测机构" :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="!w-[150px] ml-2" />
+        <searchSelectVal v-model="query.inspectionOrgId" placeholder="请选择检测机构" :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="!w-[150px] ml-2" @change="handleSearch" />
       </div>
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">科室</span>
-        <el-select v-model="query.applyDeptId" placeholder="请选择科室" class="w-[150px] ml-2" clearable>
+        <el-select v-model="query.applyDeptId" placeholder="请选择科室" class="w-[150px] ml-2" clearable @change="handleSearch">
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
       </div>
@@ -55,7 +56,7 @@
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">打印状态</span>
-        <el-select v-model="query.isPrinted" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="">
+        <el-select v-model="query.isPrinted" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="" @change="handleSearch">
           <el-option label="全部" value=""></el-option>
           <el-option label="未打印" value="0"></el-option>
           <el-option label="已打印" value="1"></el-option>
@@ -64,7 +65,7 @@
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">样本状态</span>
-        <el-select v-model="query.status" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="">
+        <el-select v-model="query.status" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="" @change="handleSearch">
           <el-option v-for="item in fixedDicts.LabApplyStatus" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
       </div>
@@ -229,9 +230,21 @@ const statusTypeMap = {
   未采样: "primary"
 };
 
-// 短内容列使用紧凑固定宽度，为就诊号、姓名和申请项目留出展示空间
-const columns = [
-  { prop: "status", label: "样本状态", width: 80 }, // 对应 status5
+// 按当前页状态文案计算列宽，保留标签左右边距 20px、单元格左右边距 12px 和边框空间
+const statusColumnWidth = computed(() => {
+  if (!tableRef.value) return 80;
+  const context = document.createElement("canvas").getContext("2d");
+  context.font = `12px ${getComputedStyle(tableRef.value.$el).fontFamily}`;
+  let width = 80;
+  tableRef.value.tableData.forEach((row) => {
+    width = Math.max(width, Math.ceil(context.measureText(row.status).width) + 34);
+  });
+  return width;
+});
+
+// 样本状态动态适配文案，其余短内容列保持紧凑宽度
+const columns = computed(() => [
+  { prop: "status", label: "样本状态", width: statusColumnWidth.value }, // 对应 status5
   { prop: "visitNo", label: "就诊号", minWidth: 160 }, // 对应 visitNo
   { prop: "bedNo", label: "床号", width: 48 }, // 对应 bedNo
   { prop: "patientName", label: "姓名", minWidth: 200 }, // 对应 patientName
@@ -257,7 +270,7 @@ const columns = [
   { prop: "wardName", label: "病区", minWidth: 120 }, // 对应 wardName
   { prop: "phone", label: "联系电话", minWidth: 120 }, // 对应 phone
   { prop: "diagnosis", label: "诊断", minWidth: 120 } // 对应 diagnosis
-];
+]);
 
 const detailList = ref([]);
 const timelineList = ref([]);
