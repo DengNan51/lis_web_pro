@@ -4,108 +4,138 @@ import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import AssociationPanel from "./AssociationPanel.vue";
 import AssociationDialog from "./AssociationDialog.vue";
+import { yqsz_yqxm_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { getAllInstrumentProducts, getInstrumentList, getItemProductDetail, getItemProductOptions, getProductItemDetail, getProductItemOptions, removeItemProducts, saveItemProduct, saveProductItem } from "@/api/server/sjgl/instrumentReagent";
 
 const instrumentTableRef = ref();
 const dialogRef = ref();
 const keyword = ref("");
 const pendingRelation = ref({});
-const instruments = [
-  { instrumentCode: "1001", instrumentName: "BS-2000M" },
-  { instrumentCode: "1002", instrumentName: "ELISA300" },
-  { instrumentCode: "1003", instrumentName: "C3510" }
-];
-const activeInstrument = ref(instruments[0]);
+const instruments = ref([]);
+const activeInstrument = ref({});
+const projects = ref([]);
+const reagents = ref([]);
+const relatedRows = ref([]);
+const sourceLoading = ref(false);
+const relationLoading = ref(false);
+const currentContext = ref({});
 const instrumentColumns = [
-  { prop: "instrumentCode", label: "仪器编码", width: 100 },
-  { prop: "instrumentName", label: "仪器名称", minWidth: 150 }
+  { prop: "code", label: "仪器编码", width: 100 },
+  { prop: "tname", label: "仪器名称", minWidth: 150 }
 ];
 const projectColumns = [
-  { prop: "lisCode", label: "LIS编码", minWidth: 100 },
-  { prop: "projectName", label: "项目名称", minWidth: 220 },
-  { prop: "shortName", label: "项目简称", minWidth: 100 },
-  { prop: "englishName", label: "英文名称", minWidth: 100 }
+  { prop: "itemCode", label: "LIS编码", minWidth: 100 },
+  { prop: "itemName", label: "项目名称", minWidth: 220 },
+  { prop: "itemNameShort", label: "项目简称", minWidth: 100 },
+  { prop: "enName", label: "英文名称", minWidth: 100 }
 ];
 const reagentColumns = [
   { prop: "productCode", label: "商品编码", minWidth: 130 },
   { prop: "productName", label: "商品名称", minWidth: 220 },
-  { prop: "unit", label: "单位", minWidth: 80 },
-  { prop: "specification", label: "规格", minWidth: 120 }
+  { prop: "packageUnit", label: "单位", minWidth: 80 },
+  { prop: "spec", label: "规格", minWidth: 120 },
+  { prop: "singleDosage", label: "单次用量", minWidth: 120 }
 ];
 
-// 按原型分别提供生化和免疫仪器项目，未填写的编码及名称字段保持空白。
-const projects = {
-  "1001": [
-    { id: "globulin", lisCode: "", projectName: "球蛋白", shortName: "", englishName: "" },
-    { id: "albumin", lisCode: "", projectName: "白蛋白", shortName: "", englishName: "" },
-    { id: "protein", lisCode: "", projectName: "总蛋白", shortName: "", englishName: "" }
-  ],
-  "1002": [
-    { id: "hbeab", lisCode: "", projectName: "乙型肝炎e抗体测定", shortName: "HBeAb", englishName: "HBeAb" },
-    { id: "hbsab", lisCode: "", projectName: "乙型肝炎表面抗体测定", shortName: "HBsAb", englishName: "HBsAb" }
-  ],
-  "1003": []
-};
-
-// 按确认结果统一商品编码，不与上一页的试剂示例进行推断映射。
-const reagents = {
-  "1001": [
-    { id: "reagent1", productCode: "SJ-SH-01", productName: "球蛋白试剂", unit: "", specification: "", conversionRatio: "" },
-    { id: "reagent2", productCode: "SJ-SH-02", productName: "白蛋白试剂", unit: "", specification: "", conversionRatio: "" }
-  ],
-  "1002": [],
-  "1003": []
-};
-const relations = ref({
-  "1001": [{ projectId: "globulin", reagentId: "reagent1" }, { projectId: "albumin", reagentId: "reagent2" }],
-  "1002": [],
-  "1003": []
-});
-
-// 按已提供的仪器名称或编码检索。
+// 按接口返回的仪器名称或编码检索。
 const filteredInstruments = computed(() => {
   const text = keyword.value.trim().toLowerCase();
-  return instruments.filter((item) => `${item.instrumentCode} ${item.instrumentName}`.toLowerCase().includes(text));
+  return instruments.value.filter((item) => `${item.code} ${item.tname}`.toLowerCase().includes(text));
 });
 
-// 切换仪器后子面板重新初始化选中项，各仪器关联分别保存。
-const selectInstrument = (row) => {
+// 仪器项目逐页读取，使用接口itemId作为项目标识。
+const loadProjects = async (instrumentId) => {
+  const rows = [];
+  let pageNum = 1;
+  let total = 0;
+  do {
+    const res = await yqsz_yqxm_getTableList({ instrumentId, pageNum, pageSize: 100 });
+    rows.push(...res.data.records);
+    total = res.data.total;
+    pageNum += 1;
+  } while (rows.length < total);
+  return rows;
+};
+
+// 切换仪器重新加载项目和试剂，旧请求不得覆盖当前仪器。
+const selectInstrument = async (row) => {
   activeInstrument.value = row;
+  sourceLoading.value = true;
+  projects.value = [];
+  reagents.value = [];
+  relatedRows.value = [];
+  currentContext.value = {};
+  try {
+    const [itemRows, productRows] = await Promise.all([loadProjects(row.id), getAllInstrumentProducts(row.id)]);
+    if (row.id != activeInstrument.value.id) return;
+    projects.value = itemRows;
+    reagents.value = productRows;
+  } finally {
+    if (row.id == activeInstrument.value.id) sourceLoading.value = false;
+  }
 };
 
-// 根据查看方向打开本仪器的未关联试剂或项目候选列表。
-const openAssociation = (context) => {
-  pendingRelation.value = context;
-  const code = activeInstrument.value.instrumentCode;
+// 两个方向分别查询详情，保留关联记录ID用于删除。
+const loadRelations = async (context) => {
+  currentContext.value = context;
+  relatedRows.value = [];
+  relationLoading.value = false;
+  if (!context.sourceId) return;
+  const instrumentId = activeInstrument.value.id;
+  relationLoading.value = true;
+  try {
+    const res = await (context.view == "project" ? getItemProductDetail : getProductItemDetail)({ instrumentId, ...(context.view == "project" ? { itemId: context.sourceId } : { productId: context.sourceId }) });
+    if (instrumentId != activeInstrument.value.id || currentContext.value.view != context.view || currentContext.value.sourceId != context.sourceId) return;
+    relatedRows.value = context.view == "project" ? res.data.productList : res.data.itemList;
+  } finally {
+    if (instrumentId == activeInstrument.value.id && currentContext.value.view == context.view && currentContext.value.sourceId == context.sourceId) relationLoading.value = false;
+  }
+};
+
+// 可添加范围由接口限定为当前仪器已关联、当前入口尚未关联的记录。
+const openAssociation = async (context) => {
+  const instrumentId = activeInstrument.value.id;
   const projectView = context.view == "project";
-  const linkedIds = relations.value[code].filter((item) => (projectView ? item.projectId : item.reagentId) == context.sourceId)
-    .map((item) => projectView ? item.reagentId : item.projectId);
-  const rows = (projectView ? reagents[code] : projects[code]).filter((item) => !linkedIds.includes(item.id));
-  dialogRef.value.open(projectView ? "新增关联试剂" : "新增关联项目", projectView ? reagentColumns : projectColumns, rows);
+  const res = await (projectView ? getItemProductOptions : getProductItemOptions)({ instrumentId, ...(projectView ? { itemId: context.sourceId } : { productId: context.sourceId }) });
+  if (instrumentId != activeInstrument.value.id || context.sourceId != currentContext.value.sourceId || context.view != currentContext.value.view) return;
+  pendingRelation.value = { ...context, instrumentId };
+  dialogRef.value.open(projectView ? "新增关联试剂" : "新增关联项目", projectView ? reagentColumns : projectColumns, res.data, projectView ? "productId" : "itemId");
 };
 
-// 两个方向都写入相同的项目与试剂关系，保存后立即同步双向列表。
-const addRelations = (rows) => {
+// 接口一次保存一条关联，弹窗逐条提交已勾选记录。
+const saveRelation = async (row) => {
   const context = pendingRelation.value;
-  const links = rows.map((item) => context.view == "project"
-    ? { projectId: context.sourceId, reagentId: item.id }
-    : { projectId: item.id, reagentId: context.sourceId });
-  relations.value[activeInstrument.value.instrumentCode].push(...links);
-  ElMessage.success("新增关联成功");
+  if (context.view == "project") {
+    await saveItemProduct({ instrumentId: context.instrumentId, itemId: context.sourceId, productId: row.productId, singleDosage: row.singleDosage });
+  } else {
+    await saveProductItem({ instrumentId: context.instrumentId, productId: context.sourceId, itemId: row.itemId });
+  }
 };
 
-// 删除仅作用于当前仪器、当前入口中勾选的关系，不删除项目或试剂。
-const removeRelations = ({ view, sourceId, ids }) => {
-  const code = activeInstrument.value.instrumentCode;
-  relations.value[code] = relations.value[code].filter((item) => view == "project"
-    ? !(item.projectId == sourceId && ids.includes(item.reagentId))
-    : !(item.reagentId == sourceId && ids.includes(item.projectId)));
-  ElMessage.success("删除关联成功");
+// 每条保存完成后刷新当前方向，双向列表均从接口读取。
+const afterSave = () => {
+  loadRelations(currentContext.value);
+};
+
+// 只移除勾选的关联记录，不删除项目或商品。
+const removeRelations = async ({ ids }) => {
+  relationLoading.value = true;
+  try {
+    await removeItemProducts({ ids });
+    ElMessage.success("删除关联成功");
+    await loadRelations(currentContext.value);
+  } finally {
+    relationLoading.value = false;
+  }
 };
 
 // 初始化高亮原型中的第一台仪器。
 onMounted(async () => {
+  const res = await getInstrumentList({ status: 1 });
+  instruments.value = res.data;
+  if (instruments.value.length) await selectInstrument(instruments.value[0]);
   await nextTick();
-  instrumentTableRef.value.elTableRef.setCurrentRow(activeInstrument.value);
+  if (activeInstrument.value.id) instrumentTableRef.value.elTableRef.setCurrentRow(activeInstrument.value);
 });
 </script>
 
@@ -113,19 +143,19 @@ onMounted(async () => {
   <div class="h-full flex flex-col bg-white">
     <div class="flex items-center justify-between px-[16px] py-[8px] border-b border-[#e5e6eb]">
       <span class="text-[14px] font-bold text-[#303133]">仪器项目试剂关联</span>
-      <span class="text-[14px] text-[#606266]">{{ activeInstrument.instrumentName }}</span>
+      <span class="text-[14px] text-[#606266]">{{ activeInstrument.tname }}</span>
     </div>
     <div class="flex flex-1 min-h-0">
       <div class="w-[280px] shrink-0 flex flex-col gap-[8px] p-[8px] border-r border-[#e5e6eb]">
         <el-input v-model="keyword" placeholder="请输入仪器名称/编码" clearable />
         <div class="flex-1 min-h-0">
-          <ShowTable ref="instrumentTableRef" :columns="instrumentColumns" :data="filteredInstruments" :index-type="false" :pagination-is-show="false" :highlight-current-row="true" row-key="instrumentCode" @handleRowClick="selectInstrument" />
+          <ShowTable ref="instrumentTableRef" :columns="instrumentColumns" :data="filteredInstruments" :index-type="false" :pagination-is-show="false" :highlight-current-row="true" row-key="id" @handleRowClick="selectInstrument" />
         </div>
       </div>
-      <div class="flex-1 min-w-0">
-        <AssociationPanel :key="activeInstrument.instrumentCode" :projects="projects[activeInstrument.instrumentCode]" :reagents="reagents[activeInstrument.instrumentCode]" :relations="relations[activeInstrument.instrumentCode]" @add="openAssociation" @remove="removeRelations" />
+      <div v-loading="sourceLoading" class="flex-1 min-w-0">
+        <AssociationPanel v-if="activeInstrument.id && !sourceLoading" :key="activeInstrument.id" :projects="projects" :reagents="reagents" :related-rows="relatedRows" :loading="relationLoading" @select="loadRelations" @add="openAssociation" @remove="removeRelations" />
       </div>
     </div>
-    <AssociationDialog ref="dialogRef" @save="addRelations" />
+    <AssociationDialog ref="dialogRef" :save-relation="saveRelation" @save="afterSave" />
   </div>
 </template>

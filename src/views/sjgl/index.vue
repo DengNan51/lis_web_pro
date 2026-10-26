@@ -74,20 +74,20 @@ const treeData = ref([
     </div>
 
     <div class="flex-1 min-w-0 h-full overflow-hidden bg-white">
-      <Warehouse v-show="activeKey == 'ckgl'" />
-      <ProductDictionary v-show="activeKey == 'spzdgl'" />
-      <ProductCertificates v-show="activeKey == 'spzsgl'" />
-      <InstrumentReagents v-show="activeKey == 'yqsj'" />
-      <InstrumentProjectReagents v-show="activeKey == 'yqxmsjgl'" />
-      <SystemParameters v-show="activeKey == 'xtcssz'" />
-      <Receipt v-show="activeKey == 'sprkys'" />
-      <Transfer v-show="activeKey == 'spyk'" />
-      <Requisition v-show="activeKey == 'lysq'" />
-      <RequisitionReview v-show="activeKey == 'lysh'" />
-      <Outbound v-show="activeKey == 'spck'" />
-      <DirectOutbound v-show="activeKey == 'zjck'" />
-      <Adjustment v-show="activeKey == 'tkpyrk'" />
-      <Adjustment v-show="activeKey == 'bsppck'" :outbound="true" />
+      <Warehouse v-if="activeKey == 'ckgl'" />
+      <ProductDictionary v-if="activeKey == 'spzdgl'" />
+      <ProductCertificates v-if="activeKey == 'spzsgl'" />
+      <InstrumentReagents v-if="activeKey == 'yqsj'" />
+      <InstrumentProjectReagents v-if="activeKey == 'yqxmsjgl'" />
+      <SystemParameters v-if="activeKey == 'xtcssz'" />
+      <Receipt v-if="activeKey == 'sprkys'" />
+      <Transfer v-if="activeKey == 'spyk'" />
+      <Requisition v-if="activeKey == 'lysq'" />
+      <RequisitionReview v-if="activeKey == 'lysh'" />
+      <Outbound v-if="activeKey == 'spck'" />
+      <DirectOutbound v-if="activeKey == 'zjck'" />
+      <Adjustment v-if="activeKey == 'tkpyrk'" />
+      <Adjustment v-if="activeKey == 'bsppck'" :outbound="true" />
     </div>
   </div>
 </template>
