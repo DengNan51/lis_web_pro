@@ -8,7 +8,7 @@ import triangleAlert from "@/assets/svgicon/inventory/triangle-alert.svg";
 import timer from "@/assets/svgicon/inventory/timer.svg";
 import ShowTable from "@/components/showTable/index.vue";
 import Pagination from "@/components/pagination/index.vue";
-import InventoryPage from "./InventoryPage.vue";
+import InventoryPage from "../InventoryPage.vue";
 import CountDialogs from "./CountDialogs.vue";
 import CountExecution from "./CountExecution.vue";
 

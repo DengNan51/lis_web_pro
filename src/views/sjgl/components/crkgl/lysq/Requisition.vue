@@ -1,9 +1,9 @@
 <script setup>
 import { ref } from "vue";
 import dayjs from "dayjs";
-import StockPage from "./StockPage.vue";
+import StockPage from "../StockPage.vue";
 import RequisitionDialog from "./RequisitionDialog.vue";
-import { requestRecords } from "./requestRecords";
+import { requestRecords } from "../requestRecords";
 
 const dialogRef = ref();
 const columns = [

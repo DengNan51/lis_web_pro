@@ -3,7 +3,7 @@ import { ref } from "vue";
 import { Download } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import Pagination from "@/components/pagination/index.vue";
-import InventoryPage from "./InventoryPage.vue";
+import InventoryPage from "../InventoryPage.vue";
 import TransactionDetail from "./TransactionDetail.vue";
 
 const query = ref({ date: "", type: "", keyword: "" });

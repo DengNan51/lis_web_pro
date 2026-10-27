@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import Pagination from "@/components/pagination/index.vue";
-import InventoryPage from "./InventoryPage.vue";
+import InventoryPage from "../InventoryPage.vue";
 import WarningSettings from "./WarningSettings.vue";
 
 const activeTab = ref("全部");

@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from "vue";
 import dayjs from "dayjs";
-import StockPage from "./StockPage.vue";
+import StockPage from "../StockPage.vue";
 import DirectOutboundDialog from "./DirectOutboundDialog.vue";
 
 const dialogRef = ref();

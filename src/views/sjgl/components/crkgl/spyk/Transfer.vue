@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from "vue";
-import StockPage from "./StockPage.vue";
+import StockPage from "../StockPage.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 
 const visible = ref(false);

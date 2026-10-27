@@ -34,7 +34,7 @@ defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="新建领用申请" width="950px" append-to-body destroy-on-close :close-on-click-modal="false">
+  <el-dialog v-model="visible" title="新建领用申请" width="1200px" append-to-body destroy-on-close :close-on-click-modal="false">
     <CustomForm :form-data="form" :form-config="formConfig" :gutter="24" />
     <el-tabs v-model="mode">
       <el-tab-pane label="按商品申领" name="product" />

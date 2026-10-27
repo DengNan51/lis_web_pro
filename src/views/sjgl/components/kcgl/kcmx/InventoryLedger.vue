@@ -3,7 +3,7 @@ import { ref } from "vue";
 import { ArrowDown, ArrowRight, Download } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import Pagination from "@/components/pagination/index.vue";
-import InventoryPage from "./InventoryPage.vue";
+import InventoryPage from "../InventoryPage.vue";
 import InventoryTrace from "./InventoryTrace.vue";
 
 const query = ref({ keyword: "", warehouse: "", status: "", profession: "", expiryDate: "", receiptDate: "" });

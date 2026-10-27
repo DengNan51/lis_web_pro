@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from "vue";
-import StockPage from "./StockPage.vue";
-import DocumentWizard from "./DocumentWizard.vue";
+import StockPage from "../StockPage.vue";
+import DocumentWizard from "../DocumentWizard.vue";
 
 const wizardRef = ref();
 const acceptanceVisible = ref(false);

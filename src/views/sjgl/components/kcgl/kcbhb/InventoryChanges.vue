@@ -1,5 +1,5 @@
 <script setup>
-import InventoryPage from "./InventoryPage.vue";
+import InventoryPage from "../InventoryPage.vue";
 </script>
 
 <template>

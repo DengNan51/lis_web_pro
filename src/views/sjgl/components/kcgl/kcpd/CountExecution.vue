@@ -2,7 +2,7 @@
 import { ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import Pagination from "@/components/pagination/index.vue";
-import InventoryPage from "./InventoryPage.vue";
+import InventoryPage from "../InventoryPage.vue";
 
 defineProps({ order: { type: Object, required: true } });
 defineEmits(["back"]);
