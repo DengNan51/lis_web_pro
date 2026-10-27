@@ -126,6 +126,8 @@ onMounted(async () => {
       <div class="flex items-center gap-[12px]">
         <el-input v-model="keyword" placeholder="请输入商品名称/编码/简称" clearable class="!w-[240px]" @input="search" @clear="search" />
         <el-button type="primary" @click="dialogRef.open(null, { category, profession })">新建商品</el-button>
+        <!-- 静态导入入口，清除按钮默认左边距，统一使用容器间距 -->
+        <el-button class="!ml-0">EXCEL导入</el-button>
       </div>
     </div>
     <div class="flex flex-1 min-h-0">

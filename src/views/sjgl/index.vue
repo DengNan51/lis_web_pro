@@ -15,6 +15,11 @@ import RequisitionReview from "./components/crkgl/RequisitionReview.vue";
 import Outbound from "./components/crkgl/Outbound.vue";
 import DirectOutbound from "./components/crkgl/DirectOutbound.vue";
 import Adjustment from "./components/crkgl/Adjustment.vue";
+import InventoryCount from "./components/kcgl/InventoryCount.vue";
+import InventoryWarning from "./components/kcgl/InventoryWarning.vue";
+import InventoryLedger from "./components/kcgl/InventoryLedger.vue";
+import InventoryTransactions from "./components/kcgl/InventoryTransactions.vue";
+import InventoryChanges from "./components/kcgl/InventoryChanges.vue";
 
 const activeKey = ref("ckgl");
 // 当前菜单配置的组件参数。
@@ -35,7 +40,12 @@ const componentMap = {
   spck: Outbound,
   zjck: DirectOutbound,
   tkpyrk: Adjustment,
-  bsppck: Adjustment
+  bsppck: Adjustment,
+  kcpd: InventoryCount,
+  kcyj: InventoryWarning,
+  kcmx: InventoryLedger,
+  crkmx: InventoryTransactions,
+  kcbhb: InventoryChanges
 };
 
 // 仅叶子菜单切换右侧内容，未实现的功能暂时保持空白。
@@ -83,6 +93,19 @@ const treeData = ref([
       { path: "zjck", menuName: "直接出库", attrs: {} },
       { path: "tkpyrk", menuName: "退库/盘盈入库", attrs: {} },
       { path: "bsppck", menuName: "报损/盘亏出库", attrs: { outbound: true } }
+    ]
+  },
+  {
+    path: "kcgl",
+    menuName: "库存管理",
+    icon: markRaw(Box),
+    slot: true,
+    children: [
+      { path: "kcpd", menuName: "库存盘点", attrs: {} },
+      { path: "kcyj", menuName: "库存预警", attrs: {} },
+      { path: "kcmx", menuName: "库存明细", attrs: {} },
+      { path: "crkmx", menuName: "出入库明细", attrs: {} },
+      { path: "kcbhb", menuName: "库存变化报表", attrs: {} }
     ]
   }
 ]);
