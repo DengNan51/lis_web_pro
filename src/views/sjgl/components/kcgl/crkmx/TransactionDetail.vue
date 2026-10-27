@@ -1,8 +1,9 @@
 <script setup>
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 
-const type = defineModel({ type: String, required: true });
+const type = ref("");
+const visible = ref(false);
 // 各类详情采用蓝湖中独立的静态单据示例，不与流水列表做业务联动。
 const details = {
   入库: { title: "入库单详情", label: "商品入库", orderNo: "RK20260615-012", relatedOrder: "CG20261023-0001", section: "验收与质检信息" },
@@ -19,12 +20,23 @@ const columns = [
   { prop: "specification", label: "规格", width: 110 }, { prop: "unit", label: "单位", width: 70 },
   { prop: "quantity", label: "数量", width: 80 }, { prop: "price", label: "单价", width: 90 }, { prop: "amount", label: "总金额", width: 100 }
 ];
-// 关闭详情仅清空当前展示类别。
-const close = () => { type.value = ""; };
+// 打开指定类别的单据详情示例。
+const open = (value) => {
+  type.value = value;
+  visible.value = true;
+};
+
+// 关闭详情并清空当前展示类别。
+const close = () => {
+  visible.value = false;
+  type.value = "";
+};
+
+defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-if="detail" :model-value="true" :title="detail.title" width="960px" append-to-body destroy-on-close @close="close">
+  <el-dialog v-if="detail" v-model="visible" :title="detail.title" width="960px" append-to-body destroy-on-close @close="close">
     <div class="transaction-detail">
       <div class="document-type">{{ detail.label }}</div>
       <div class="document-info"><div><span>单据编号</span><strong>{{ detail.orderNo }}</strong></div><div><span>制单时间</span><strong>2026-06-15 08:52</strong></div><div><span>库房</span><strong>生化</strong></div><div><span>操作人</span><strong>张三</strong></div><div><span>审核状态</span><strong class="audited">已审核</strong></div><div><span>{{ type == '入库' ? '关联申请单/采购单' : '关联申请单' }}</span><strong>{{ detail.relatedOrder }}</strong></div></div>

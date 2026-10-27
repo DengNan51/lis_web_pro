@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from "vue";
+import { nextTick, onMounted, ref } from "vue";
 import { Plus } from "@element-plus/icons-vue";
 import clipboardList from "@/assets/svgicon/inventory/clipboard-list.svg";
 import badgeCheck from "@/assets/svgicon/inventory/badge-check.svg";
@@ -7,13 +7,16 @@ import listFilter from "@/assets/svgicon/inventory/list-filter.svg";
 import triangleAlert from "@/assets/svgicon/inventory/triangle-alert.svg";
 import timer from "@/assets/svgicon/inventory/timer.svg";
 import ShowTable from "@/components/showTable/index.vue";
-import Pagination from "@/components/pagination/index.vue";
-import InventoryPage from "../InventoryPage.vue";
-import CountDialogs from "./CountDialogs.vue";
+import CountCreateDialog from "./CountCreateDialog.vue";
+import CountReportDialog from "./CountReportDialog.vue";
+import CountReviewDialog from "./CountReviewDialog.vue";
 import CountExecution from "./CountExecution.vue";
 
 const query = ref({ keyword: "", operator: "", date: ["2026-06-01", "2026-06-30"], result: "" });
-const dialog = ref("");
+const createRef = ref();
+const reportRef = ref();
+const reviewRef = ref();
+const tableRef = ref();
 const currentOrder = ref({});
 const executing = ref(false);
 const summary = [
@@ -38,60 +41,98 @@ const columns = [
   { prop: "difference", label: "差异", minWidth: 155 }, { prop: "status", label: "状态", width: 100 },
   { prop: "operation", label: "操作", width: 210, fixed: "right" }
 ];
-// 打开对应的静态弹窗，并传入当前单据供标题展示。
-const openDialog = (name, row) => {
-  currentOrder.value = row;
-  dialog.value = name;
-};
 // 执行页独立展示，返回时仍保留原型中的盘点单列表。
 const openExecution = (row) => {
   currentOrder.value = row;
   executing.value = true;
 };
+
+// 使用现有示例模拟分页响应，分页参数由 ShowTable 提供。
+const getListApi = async (params) => {
+  const start = (params.pageNum - 1) * params.pageSize;
+  return { code: 200, data: { records: rows.slice(start, start + params.pageSize), total: rows.length } };
+};
+
+// 查询时重置页码，翻页由 ShowTable 处理。
+const search = () => {
+  tableRef.value.getList({}, true);
+};
+
+// 返回列表后等待表格重新挂载，再加载盘点单。
+const backToList = async () => {
+  executing.value = false;
+  await nextTick();
+  search();
+};
+
+onMounted(search);
 </script>
 
 <template>
-  <CountExecution v-if="executing" :order="currentOrder" @back="executing = false" />
-  <InventoryPage v-else title="库存盘点" subtitle="支持全盘 / 抽盘 / 效期盘">
-    <template #actions><el-button type="primary" :icon="Plus" @click="openDialog('create', {})">新建盘点单</el-button></template>
-    <template #summary>
-      <div class="summary-grid count-summary">
-        <div v-for="item in summary" :key="item.label" class="summary-card count-card" :class="`is-${item.theme}`" :style="{ '--metric-color': item.color }">
-          <div class="metric-copy"><div class="summary-label">{{ item.label }}</div><div class="summary-value">{{ item.value }}</div></div>
-          <!-- 沿用统计分析页的渐变圆形图标、白色描边和柔和阴影。 -->
-          <span class="summary-icon" aria-hidden="true"><span :style="{ maskImage: `url(${item.icon})` }"></span></span>
-        </div>
+  <CountExecution v-if="executing" :order="currentOrder" @back="backToList" />
+  <section v-else class="inventory-page">
+    <header class="page-header">
+      <h2>库存盘点</h2>
+      <div class="header-actions"><el-button type="primary" :icon="Plus" @click="createRef.open()">新建盘点单</el-button></div>
+    </header>
+    <div class="summary-grid count-summary">
+      <div v-for="item in summary" :key="item.label" class="summary-card count-card" :class="`is-${item.theme}`" :style="{ '--metric-color': item.color }">
+        <div class="metric-copy"><div class="summary-label">{{ item.label }}</div><div class="summary-value">{{ item.value }}</div></div>
+        <!-- 沿用统计分析页的渐变圆形图标、白色描边和柔和阴影。 -->
+        <span class="summary-icon" aria-hidden="true"><span :style="{ maskImage: `url(${item.icon})` }"></span></span>
       </div>
-    </template>
-    <template #filters>
+    </div>
+    <div class="filter-panel">
       <label class="filter-item">盘点单号/商品名称<el-input v-model="query.keyword" class="keyword-input" placeholder="输入单号/商品名称" clearable /></label>
       <label class="filter-item">操作人<el-select v-model="query.operator" placeholder="全部" clearable><el-option v-for="name in ['张三', '李四']" :key="name" :label="name" :value="name" /></el-select></label>
       <label class="filter-item">盘点时间<el-date-picker v-model="query.date" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[270px]" /></label>
       <label class="filter-item">盘点结果<el-select v-model="query.result" placeholder="全部" clearable><el-option v-for="item in ['有差异', '账面相符']" :key="item" :label="item" :value="item" /></el-select></label>
-      <el-button type="primary">查询</el-button>
-    </template>
-    <div class="list-heading"><h3 class="section-title">盘点单列表</h3><span class="muted">共 6 单 · 支持断点续盘</span></div>
-    <div class="table-area">
-      <ShowTable :columns="columns" :data="rows" :index-type="false" :pagination-is-show="false" row-key="id">
-        <template #progress="{ row }"><div v-if="row.progressText"><el-progress :percentage="row.progress" :show-text="false" :stroke-width="7" color="#398b51" /><span class="muted">{{ row.progressText }}</span></div></template>
-        <template #difference="{ row }"><span :class="{ danger: row.difference != '0' }">{{ row.difference }}</span></template>
-        <!-- 状态颜色统一使用 Tag 原生类型，与其他页面保持一致。 -->
-        <template #status="{ row }"><el-tag v-if="row.status" :type="row.status == '已入账' ? 'success' : row.status == '待审核' ? 'primary' : 'warning'" size="small" effect="light">{{ row.status }}</el-tag></template>
-        <template #operation="{ row }">
-          <el-button v-if="row.status == '盘点中'" link type="primary" @click="openExecution(row)">继续盘点</el-button>
-          <el-button v-if="row.status != '待盘点' && row.id != '5'" link type="primary" @click="openDialog('report', row)">差异报告</el-button>
-          <el-button v-if="row.status == '待审核'" link type="primary" @click="openDialog('review', row)">审核入账</el-button>
-          <el-button v-if="row.status == '待盘点'" link disabled>作废</el-button>
-          <el-button v-if="row.status == '已入账'" link disabled>已归档</el-button>
-        </template>
-      </ShowTable>
+      <el-button type="primary" @click="search">查询</el-button>
     </div>
-    <template #footer><Pagination :total="6" :page="1" :size="20" /></template>
-    <template #dialogs><CountDialogs v-model="dialog" :order="currentOrder" /></template>
-  </InventoryPage>
+    <div class="page-content">
+
+      <div class="list-heading"><h3 class="section-title">盘点单列表</h3><span class="muted">共 6 单 · 支持断点续盘</span></div>
+      <div class="table-area">
+        <ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="id">
+          <template #progress="{ row }"><div v-if="row.progressText"><el-progress :percentage="row.progress" :show-text="false" :stroke-width="7" color="#398b51" /><span class="muted">{{ row.progressText }}</span></div></template>
+          <template #difference="{ row }"><span :class="{ danger: row.difference != '0' }">{{ row.difference }}</span></template>
+          <!-- 状态颜色统一使用 Tag 原生类型，与其他页面保持一致。 -->
+          <template #status="{ row }"><el-tag v-if="row.status" :type="row.status == '已入账' ? 'success' : row.status == '待审核' ? 'primary' : 'warning'" size="small" effect="light">{{ row.status }}</el-tag></template>
+          <template #operation="{ row }">
+            <el-button v-if="row.status == '盘点中'" link type="primary" @click="openExecution(row)">继续盘点</el-button>
+            <el-button v-if="row.status != '待盘点' && row.id != '5'" link type="primary" @click="reportRef.open(row)">差异报告</el-button>
+            <el-button v-if="row.status == '待审核'" link type="primary" @click="reviewRef.open()">审核入账</el-button>
+            <el-button v-if="row.status == '待盘点'" link disabled>作废</el-button>
+            <el-button v-if="row.status == '已入账'" link disabled>已归档</el-button>
+          </template>
+        </ShowTable>
+      </div>
+    </div>
+    <CountCreateDialog ref="createRef" />
+    <CountReportDialog ref="reportRef" />
+    <CountReviewDialog ref="reviewRef" />
+  </section>
 </template>
 
 <style scoped>
+.inventory-page { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 0 16px 8px; background: #fff; color: #303133; overflow: hidden; }
+.page-header { box-sizing: border-box; height: 49px; margin: 0 -16px; padding: 8px 16px; border-bottom: 1px solid #e5e6eb; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-shrink: 0; line-height: 20px; }
+.page-header h2 { margin: 0; font-size: 14px; font-weight: bold; color: #303133; line-height: 20px; }
+.header-actions { display: flex; align-items: center; gap: 12px; }
+.filter-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex-shrink: 0; }
+.filter-item { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.filter-panel :deep(.el-select) { width: 150px; }
+.filter-panel :deep(.keyword-input) { width: 235px; }
+.page-content { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: auto; }
+.table-area { flex: 1; min-height: 220px; }
+.summary-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; flex-shrink: 0; }
+.summary-card { min-height: 94px; padding: 14px 16px; border: 1px solid #e7efff; border-radius: 6px; background: #fafcff; }
+.summary-label { font-size: 14px; color: #606266; }
+.summary-value { margin-top: 14px; font-size: 24px; font-weight: 500; }
+@media (max-width: 1200px) { .summary-grid { gap: 8px; } .summary-card { padding: 12px; } }
+.section-title { font-size: 14px; font-weight: bold; line-height: 20px; margin: 0; }
+.muted { color: #909399; font-size: 12px; }
+.danger { color: #f56c6c; }
 .count-summary { padding: 8px 0 12px; }
 /* 指标卡使用项目已有的渐变配色，装饰层不影响内容布局。 */
 .count-summary .summary-card.count-card { position: relative; min-height: 112px; padding: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; overflow: hidden; border: 1px solid #e8edf5; border-radius: 10px; background: linear-gradient(135deg, #fff 20%, #f0f5ff 100%); box-shadow: 0 3px 12px rgba(32, 65, 117, 0.04); }

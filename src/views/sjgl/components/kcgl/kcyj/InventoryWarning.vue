@@ -1,13 +1,14 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
-import Pagination from "@/components/pagination/index.vue";
-import InventoryPage from "../InventoryPage.vue";
-import WarningSettings from "./WarningSettings.vue";
+import StockThresholdDialog from "./StockThresholdDialog.vue";
+import ExpiryWarningDialog from "./ExpiryWarningDialog.vue";
 
 const activeTab = ref("全部");
 const warehouse = ref("");
-const dialog = ref("");
+const stockRef = ref();
+const expiryRef = ref();
+const tableRef = ref();
 const tabs = [{ name: "全部", count: 30 }, { name: "效期预警", count: 16 }, { name: "下限预警", count: 1 }, { name: "上限预警", count: 2 }, { name: "证件到期", count: 3 }, { name: "滞销/库龄", count: 1 }];
 const rows = [
   { id: "1", level: "一级", type: "效期预警", productName: "雌二醇测定试剂盒", batchNo: "456456", warehouse: "免疫组冷库", currentValue: "已过期 26 天", threshold: "0" },
@@ -33,26 +34,52 @@ const rules = ref([
   { name: "证照到期预警", description: "注册证/经营许可到期前___天", enabled: true },
   { name: "滞销(库龄)预警", description: "库龄 >_____ 天未动销触发", enabled: true }
 ]);
+
+// 使用现有示例模拟分页响应，分页参数由 ShowTable 提供。
+const getListApi = async (params) => {
+  const start = (params.pageNum - 1) * params.pageSize;
+  return { code: 200, data: { records: visibleRows.value.slice(start, start + params.pageSize), total: visibleRows.value.length } };
+};
+
+// 查询时重置页码，翻页由 ShowTable 处理。
+const search = () => {
+  tableRef.value.getList({}, true);
+};
+
+onMounted(search);
 </script>
 
 <template>
-  <InventoryPage title="库存预警" subtitle="效期 / 低储 / 超储 / 证照到期 · 智能预警与流转">
-    <template #actions><el-tag type="danger" size="small" effect="light">一级预警3条</el-tag><el-select v-model="warehouse" placeholder="全部仓库" clearable class="!w-[150px]"><el-option v-for="item in ['二级', '三级']" :key="item" :label="item" :value="item" /></el-select></template>
-    <el-tabs v-model="activeTab" class="warning-tabs"><el-tab-pane v-for="item in tabs" :key="item.name" :name="item.name" :label="`${item.name}　${item.count}`" /></el-tabs>
-    <div class="warning-body">
-      <div class="table-area"><ShowTable :columns="columns" :data="visibleRows" :index-type="false" :pagination-is-show="false" row-key="id"><template #level="{ row }"><el-tag :type="row.level == '一级' ? 'danger' : row.level == '二级' ? 'warning' : 'info'" size="small" effect="light">{{ row.level }}</el-tag></template><template #currentValue="{ row }"><span :class="{ danger: row.level == '一级' }">{{ row.currentValue }}</span></template></ShowTable></div>
-      <aside class="warning-rules">
-        <h3 class="section-title">预警规则</h3>
-        <div v-for="rule in rules" :key="rule.name" class="rule-item"><div class="rule-heading"><el-button v-if="rule.dialog" link type="primary" @click="dialog = rule.dialog">{{ rule.name }}</el-button><strong v-else>{{ rule.name }}</strong><el-switch v-model="rule.enabled" :aria-label="rule.name" size="small" /></div><p>{{ rule.description }}</p></div>
-        <el-button type="primary" plain class="!ml-0 !w-full" @click="dialog = 'stock'">配置商品库存上下阈值</el-button>
-      </aside>
+  <section class="inventory-page">
+    <header class="page-header">
+      <h2>库存预警</h2>
+      <div class="header-actions"><el-tag type="danger" size="small" effect="light">一级预警3条</el-tag><el-select v-model="warehouse" placeholder="全部仓库" clearable class="!w-[150px]"><el-option v-for="item in ['二级', '三级']" :key="item" :label="item" :value="item" /></el-select></div>
+    </header>
+    <div class="page-content">
+      <el-tabs v-model="activeTab" @tab-change="search" class="warning-tabs"><el-tab-pane v-for="item in tabs" :key="item.name" :name="item.name" :label="`${item.name}　${item.count}`" /></el-tabs>
+      <div class="warning-body">
+        <div class="table-area"><ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="id"><template #level="{ row }"><el-tag :type="row.level == '一级' ? 'danger' : row.level == '二级' ? 'warning' : 'info'" size="small" effect="light">{{ row.level }}</el-tag></template><template #currentValue="{ row }"><span :class="{ danger: row.level == '一级' }">{{ row.currentValue }}</span></template></ShowTable></div>
+        <aside class="warning-rules">
+          <h3 class="section-title">预警规则</h3>
+          <div v-for="rule in rules" :key="rule.name" class="rule-item"><div class="rule-heading"><el-button v-if="rule.dialog" link type="primary" @click="expiryRef.open()">{{ rule.name }}</el-button><strong v-else>{{ rule.name }}</strong><el-switch v-model="rule.enabled" :aria-label="rule.name" size="small" /></div><p>{{ rule.description }}</p></div>
+          <el-button type="primary" plain class="!ml-0 !w-full" @click="stockRef.open()">配置商品库存上下阈值</el-button>
+        </aside>
+      </div>
     </div>
-    <template #footer><Pagination :total="30" :page="1" :size="20" /></template>
-    <template #dialogs><WarningSettings v-model="dialog" /></template>
-  </InventoryPage>
+    <StockThresholdDialog ref="stockRef" />
+    <ExpiryWarningDialog ref="expiryRef" />
+  </section>
 </template>
 
 <style scoped>
+.inventory-page { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 0 16px 8px; background: #fff; color: #303133; overflow: hidden; }
+.page-header { box-sizing: border-box; height: 49px; margin: 0 -16px; padding: 8px 16px; border-bottom: 1px solid #e5e6eb; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-shrink: 0; line-height: 20px; }
+.page-header h2 { margin: 0; font-size: 14px; font-weight: bold; color: #303133; line-height: 20px; }
+.header-actions { display: flex; align-items: center; gap: 12px; }
+.page-content { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: auto; }
+.table-area { flex: 1; min-height: 220px; }
+.section-title { font-size: 14px; font-weight: bold; line-height: 20px; margin: 0; }
+.danger { color: #f56c6c; }
 .warning-tabs { flex-shrink: 0; }
 .warning-tabs :deep(.el-tabs__header) { margin: 0; }
 .warning-body { display: flex; flex: 1; min-height: 0; gap: 16px; }
