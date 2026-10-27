@@ -23,7 +23,16 @@ const pageSize = ref(20);
 const filteredRows = computed(() => {
   const text = appliedQuery.value.keyword.trim().toLowerCase();
   return props.rows.filter((row) => {
-    if (text && !props.searchFields.map((key) => row[key]).filter(Boolean).join(" ").toLowerCase().includes(text)) return false;
+    if (
+      text &&
+      !props.searchFields
+        .map((key) => row[key])
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(text)
+    )
+      return false;
     if (props.filters.some((item) => appliedQuery.value[item.prop] && row[item.prop] != appliedQuery.value[item.prop])) return false;
     const date = appliedQuery.value.date;
     if (!date) return true;
@@ -65,7 +74,17 @@ const changePage = ({ page: nextPage, size }) => {
       <el-select v-for="item in filters" :key="item.prop" v-model="query[item.prop]" :placeholder="item.placeholder" clearable class="!w-[150px]">
         <el-option v-for="option in item.options" :key="option" :label="option" :value="option" />
       </el-select>
-      <el-date-picker v-model="query.date" :type="dateRange ? 'daterange' : 'date'" value-format="YYYY-MM-DD" placeholder="选择日期" start-placeholder="开始日期" end-placeholder="结束日期" class="!w-[260px]" />
+      <div>
+        <el-date-picker
+          v-model="query.date"
+          :type="dateRange ? 'daterange' : 'date'"
+          value-format="YYYY-MM-DD"
+          placeholder="选择日期"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          class="!w-[260px]"
+        />
+      </div>
       <el-button type="primary" @click="search">查询</el-button>
     </div>
     <div v-if="$slots.tabs" class="px-[16px]"><slot name="tabs" /></div>
@@ -73,7 +92,20 @@ const changePage = ({ page: nextPage, size }) => {
       <ShowTable :columns="columns" :data="pageRows" :index-type="false" :pagination-is-show="false" row-key="id">
         <template #operation="scope"><slot name="operation" v-bind="scope" /></template>
         <template #status="{ row }">
-          <el-tag v-if="row.status" :type="['不合格', '已驳回', '已取消'].includes(row.status) ? 'danger' : ['未验收', '待审批', '未完成'].includes(row.status) ? 'warning' : 'success'" size="small" effect="light">{{ row.status }}</el-tag>
+          <el-tag
+            v-if="row.status"
+            :type="
+              ['不合格', '已驳回', '已取消'].includes(row.status)
+                ? 'danger'
+                : ['未验收', '待审批', '未完成'].includes(row.status)
+                  ? 'warning'
+                  : 'success'
+            "
+            size="small"
+            effect="light"
+          >
+            {{ row.status }}
+          </el-tag>
         </template>
       </ShowTable>
     </div>
