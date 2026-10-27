@@ -17,6 +17,8 @@ import DirectOutbound from "./components/crkgl/DirectOutbound.vue";
 import Adjustment from "./components/crkgl/Adjustment.vue";
 
 const activeKey = ref("ckgl");
+// 当前菜单配置的组件参数。
+const activeAttrs = ref();
 
 // 菜单路径对应右侧组件，未配置的菜单保持空白。
 const componentMap = {
@@ -40,6 +42,7 @@ const componentMap = {
 const onTreeClick = ({ data }) => {
   if (data.children && data.children.length) return;
   activeKey.value = data.path;
+  activeAttrs.value = data.attrs;
 };
 
 const defaultProps = {
@@ -55,13 +58,13 @@ const treeData = ref([
     icon: markRaw(SetUp),
     slot: true,
     children: [
-      { path: "ckgl", menuName: "仓库管理" },
-      { path: "spzdgl", menuName: "商品字典管理" },
-      { path: "spzsgl", menuName: "商品证书管理" },
-      { path: "yqsj", menuName: "仪器试剂" },
-      { path: "yqxmsjgl", menuName: "仪器项目试剂关联" },
-      { path: "xtcssz", menuName: "系统参数设置" },
-      { path: "bqtmgz", menuName: "标签条码规则" }
+      { path: "ckgl", menuName: "仓库管理", attrs: {} },
+      { path: "spzdgl", menuName: "商品字典管理", attrs: {} },
+      { path: "spzsgl", menuName: "商品证书管理", attrs: {} },
+      { path: "yqsj", menuName: "仪器试剂", attrs: {} },
+      { path: "yqxmsjgl", menuName: "仪器项目试剂关联", attrs: {} },
+      { path: "xtcssz", menuName: "系统参数设置", attrs: {} },
+      { path: "bqtmgz", menuName: "标签条码规则", attrs: {} }
     ]
   },
   {
@@ -70,16 +73,16 @@ const treeData = ref([
     icon: markRaw(Box),
     slot: true,
     children: [
-      { path: "sprkys", menuName: "商品入库验收" },
-      { path: "spyk", menuName: "商品移库(直接移库)" },
-      { path: "yksq", menuName: "移库申请(暂定)" },
-      { path: "yksp", menuName: "移库审批(暂定)" },
-      { path: "lysq", menuName: "领用申请" },
-      { path: "lysh", menuName: "领用审核" },
-      { path: "spck", menuName: "商品出库" },
-      { path: "zjck", menuName: "直接出库" },
-      { path: "tkpyrk", menuName: "退库/盘盈入库" },
-      { path: "bsppck", menuName: "报损/盘亏出库" }
+      { path: "sprkys", menuName: "商品入库验收", attrs: {} },
+      { path: "spyk", menuName: "商品移库(直接移库)", attrs: {} },
+      { path: "yksq", menuName: "移库申请(暂定)", attrs: {} },
+      { path: "yksp", menuName: "移库审批(暂定)", attrs: {} },
+      { path: "lysq", menuName: "领用申请", attrs: {} },
+      { path: "lysh", menuName: "领用审核", attrs: {} },
+      { path: "spck", menuName: "商品出库", attrs: {} },
+      { path: "zjck", menuName: "直接出库", attrs: {} },
+      { path: "tkpyrk", menuName: "退库/盘盈入库", attrs: {} },
+      { path: "bsppck", menuName: "报损/盘亏出库", attrs: { outbound: true } }
     ]
   }
 ]);
@@ -93,7 +96,7 @@ const treeData = ref([
 
     <div class="flex-1 min-w-0 h-full overflow-hidden bg-white">
       <!-- 按菜单重新创建组件，避免共用 Adjustment 的出入库页面复用状态。 -->
-      <component :is="componentMap[activeKey]" :key="activeKey" v-bind="activeKey == 'bsppck' ? { outbound: true } : {}" />
+      <component :is="componentMap[activeKey]" :key="activeKey" v-bind="activeAttrs" />
     </div>
   </div>
 </template>
