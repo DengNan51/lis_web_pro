@@ -119,7 +119,8 @@ onMounted(async () => {
 
 <template>
   <div class="h-full flex flex-col bg-white">
-    <div class="flex items-center justify-between gap-4 px-[16px] py-[8px] border-b border-[#e5e6eb]">
+    <!-- 基础数据页标题栏统一高度、间距和文字行高。 -->
+    <div class="box-border h-[49px] shrink-0 flex items-center justify-between gap-4 px-[16px] py-[8px] border-b border-[#e5e6eb] leading-[20px]">
       <div class="flex items-center gap-[16px]">
         <span class="text-[14px] font-bold text-[#303133]">商品字典管理</span>
         <!--<span class="text-[13px] text-[#909399]">试剂/耗材/质控品/校准品</span>-->

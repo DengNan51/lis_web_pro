@@ -51,10 +51,11 @@ const changePage = ({ page: nextPage, size }) => {
 
 <template>
   <div class="h-full flex flex-col gap-[8px] bg-white">
-    <div class="flex items-center justify-between gap-[16px] px-[16px] py-[8px] border-b border-[#e5e6eb]">
+    <!-- 标题栏与基础数据页保持相同的高度、间距和行高。 -->
+    <div class="box-border h-[49px] shrink-0 flex items-center justify-between gap-4 px-[16px] py-[8px] border-b border-[#e5e6eb] leading-[20px]">
       <div class="min-w-0">
         <div class="text-[14px] font-bold text-[#303133]">{{ title }}</div>
-        <div class="text-[12px] text-[#909399] mt-[4px]">{{ subtitle }}</div>
+        <!-- <div class="text-[12px] text-[#909399] mt-[4px]">{{ subtitle }}</div> -->
       </div>
       <div class="shrink-0"><slot name="actions" /></div>
     </div>

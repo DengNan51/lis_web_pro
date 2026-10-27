@@ -32,8 +32,9 @@ onMounted(getParameters);
 
 <template>
   <div class="h-full flex flex-col bg-white">
-    <div class="flex items-center justify-between px-[16px] py-[8px] border-b border-[#e5e6eb] text-[14px] font-bold text-[#303133]">
-      <span>系统参数</span>
+    <!-- 基础数据页标题栏统一高度、间距和文字行高。 -->
+    <div class="box-border h-[49px] shrink-0 flex items-center justify-between gap-4 px-[16px] py-[8px] border-b border-[#e5e6eb] leading-[20px]">
+      <span class="text-[14px] font-bold text-[#303133]">系统参数</span>
     </div>
     <div class="flex-1 overflow-auto px-[16px] py-[8px]">
       <div class="max-w-[900px]">

@@ -69,7 +69,8 @@ const openExecution = (row) => {
       <ShowTable :columns="columns" :data="rows" :index-type="false" :pagination-is-show="false" row-key="id">
         <template #progress="{ row }"><div v-if="row.progressText"><el-progress :percentage="row.progress" :show-text="false" :stroke-width="7" color="#398b51" /><span class="muted">{{ row.progressText }}</span></div></template>
         <template #difference="{ row }"><span :class="{ danger: row.difference != '0' }">{{ row.difference }}</span></template>
-        <template #status="{ row }"><span class="status-dot" :class="{ success: row.status == '已入账', reviewing: row.status == '待审核' }">{{ row.status }}</span></template>
+        <!-- 状态颜色统一使用 Tag 原生类型，与其他页面保持一致。 -->
+        <template #status="{ row }"><el-tag v-if="row.status" :type="row.status == '已入账' ? 'success' : row.status == '待审核' ? 'primary' : 'warning'" size="small" effect="light">{{ row.status }}</el-tag></template>
         <template #operation="{ row }">
           <el-button v-if="row.status == '盘点中'" link type="primary" @click="openExecution(row)">继续盘点</el-button>
           <el-button v-if="row.status != '待盘点' && row.id != '5'" link type="primary" @click="openDialog('report', row)">差异报告</el-button>
@@ -87,8 +88,4 @@ const openExecution = (row) => {
 <style scoped>
 .count-card { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .list-heading { display: flex; justify-content: space-between; align-items: center; }
-.status-dot { color: #c5a500; font-weight: 600; white-space: nowrap; }
-.status-dot::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 7px; }
-.status-dot.success { color: #67c23a; }
-.status-dot.reviewing { color: #0058dc; }
 </style>

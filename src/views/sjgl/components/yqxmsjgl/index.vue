@@ -134,8 +134,9 @@ onMounted(async () => {
 
 <template>
   <div class="association-page h-full flex flex-col bg-white">
-    <div class="association-header">
-      <div class="association-title">仪器项目试剂关联</div>
+    <!-- 基础数据页标题栏统一高度、间距和文字行高。 -->
+    <div class="box-border h-[49px] shrink-0 flex items-center justify-between gap-4 px-[16px] py-[8px] border-b border-[#e5e6eb] leading-[20px]">
+      <span class="text-[14px] font-bold text-[#303133]">仪器项目试剂关联</span>
     </div>
     <div class="flex flex-1 min-h-0">
       <div class="association-instruments">
@@ -160,8 +161,6 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.association-header { padding: 8px 16px; border-bottom: 1px solid #e5e6eb; }
-.association-title { color: #303133; font-size: 14px; font-weight: bold; }
 .association-tabs :deep(.el-tabs__header) { margin: 0 0 8px; }
 .association-instruments { width: 280px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-right: 1px solid #e5e6eb; }
 </style>

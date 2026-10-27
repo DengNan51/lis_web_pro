@@ -108,7 +108,10 @@ onMounted(async () => {
 
 <template>
   <div class="h-full flex flex-col bg-white">
-    <div class="px-[16px] py-[8px] border-b border-[#e5e6eb] text-[14px] font-bold text-[#303133]">仪器试剂</div>
+    <!-- 基础数据页标题栏统一高度、间距和文字行高。 -->
+    <div class="box-border h-[49px] shrink-0 flex items-center justify-between gap-4 px-[16px] py-[8px] border-b border-[#e5e6eb] leading-[20px]">
+      <span class="text-[14px] font-bold text-[#303133]">仪器试剂</span>
+    </div>
     <div class="flex flex-1 min-h-0">
       <div class="w-[280px] shrink-0 flex flex-col gap-[8px] p-[8px] border-r border-[#e5e6eb]">
         <el-input v-model="keyword" placeholder="请输入仪器名称/编码" clearable />

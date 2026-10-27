@@ -37,10 +37,10 @@ const rules = ref([
 
 <template>
   <InventoryPage title="库存预警" subtitle="效期 / 低储 / 超储 / 证照到期 · 智能预警与流转">
-    <template #actions><el-tag type="danger" effect="light">一级预警3条</el-tag><el-select v-model="warehouse" placeholder="全部仓库" clearable class="!w-[150px]"><el-option v-for="item in ['二级', '三级']" :key="item" :label="item" :value="item" /></el-select></template>
+    <template #actions><el-tag type="danger" size="small" effect="light">一级预警3条</el-tag><el-select v-model="warehouse" placeholder="全部仓库" clearable class="!w-[150px]"><el-option v-for="item in ['二级', '三级']" :key="item" :label="item" :value="item" /></el-select></template>
     <el-tabs v-model="activeTab" class="warning-tabs"><el-tab-pane v-for="item in tabs" :key="item.name" :name="item.name" :label="`${item.name}　${item.count}`" /></el-tabs>
     <div class="warning-body">
-      <div class="table-area"><ShowTable :columns="columns" :data="visibleRows" :index-type="false" :pagination-is-show="false" row-key="id"><template #level="{ row }"><el-tag :type="row.level == '一级' ? 'danger' : row.level == '二级' ? 'warning' : 'info'" size="small">{{ row.level }}</el-tag></template><template #currentValue="{ row }"><span :class="{ danger: row.level == '一级' }">{{ row.currentValue }}</span></template></ShowTable></div>
+      <div class="table-area"><ShowTable :columns="columns" :data="visibleRows" :index-type="false" :pagination-is-show="false" row-key="id"><template #level="{ row }"><el-tag :type="row.level == '一级' ? 'danger' : row.level == '二级' ? 'warning' : 'info'" size="small" effect="light">{{ row.level }}</el-tag></template><template #currentValue="{ row }"><span :class="{ danger: row.level == '一级' }">{{ row.currentValue }}</span></template></ShowTable></div>
       <aside class="warning-rules">
         <h3 class="section-title">预警规则</h3>
         <div v-for="rule in rules" :key="rule.name" class="rule-item"><div class="rule-heading"><el-button v-if="rule.dialog" link type="primary" @click="dialog = rule.dialog">{{ rule.name }}</el-button><strong v-else>{{ rule.name }}</strong><el-switch v-model="rule.enabled" :aria-label="rule.name" size="small" /></div><p>{{ rule.description }}</p></div>

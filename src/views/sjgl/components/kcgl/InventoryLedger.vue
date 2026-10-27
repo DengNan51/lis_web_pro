@@ -43,7 +43,7 @@ const columns = [
     <div class="ledger-total">共 <strong>1,286</strong> 品项 <span class="total-divider">|</span> 库存总金额 <strong>¥3,864,200.00</strong><span class="muted">（当前筛选 22 行 / 合计 ¥356,125.00）</span></div>
     <section v-for="group in groups" :key="group.name" class="warehouse-group">
       <button class="group-title" type="button" :aria-expanded="group.expanded" @click="group.expanded = !group.expanded"><el-icon><ArrowDown v-if="group.expanded" /><ArrowRight v-else /></el-icon>{{ group.name }}<span>（共{{ group.count }}个商品）</span></button>
-      <div v-if="group.expanded" class="warehouse-table"><ShowTable :columns="columns" :data="rows" :index-type="false" :pagination-is-show="false" row-key="id"><template #expiryDate="{ row }"><div>{{ row.expiryDate }}</div><span :class="row.status == '正常' ? 'success' : row.status == '过期' ? 'danger' : 'near-expiry'">{{ row.expiryDescription }}</span></template><template #status="{ row }"><el-tag :type="row.status == '正常' ? 'success' : row.status == '过期' ? 'danger' : 'warning'" size="small">{{ row.status }}</el-tag></template><template #operation><el-button link type="primary" @click="traceVisible = true">追溯</el-button></template></ShowTable></div>
+      <div v-if="group.expanded" class="warehouse-table"><ShowTable :columns="columns" :data="rows" :index-type="false" :pagination-is-show="false" row-key="id"><template #expiryDate="{ row }"><div>{{ row.expiryDate }}</div><span :class="row.status == '正常' ? 'success' : row.status == '过期' ? 'danger' : 'near-expiry'">{{ row.expiryDescription }}</span></template><template #status="{ row }"><el-tag :type="row.status == '正常' ? 'success' : row.status == '过期' ? 'danger' : 'warning'" size="small" effect="light">{{ row.status }}</el-tag></template><template #operation><el-button link type="primary" @click="traceVisible = true">追溯</el-button></template></ShowTable></div>
     </section>
     <template #footer><Pagination :total="1286" :page="1" :size="20" /></template>
     <template #dialogs><InventoryTrace v-model="traceVisible" /></template>
@@ -55,7 +55,7 @@ const columns = [
 .ledger-total { border: 1px solid #e5e6eb; border-radius: 5px; padding: 14px 16px; font-size: 13px; }
 .total-divider { color: #dcdfe6; padding: 0 12px; }
 .warehouse-group { flex-shrink: 0; border: 1px solid #e5e6eb; }
-.group-title { width: 100%; display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: #f5f7fa; text-align: left; border: 0; cursor: pointer; font-size: 14px; font-weight: 600; color: #303133; }
+.group-title { width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #f5f7fa; text-align: left; border: 0; cursor: pointer; font-size: 14px; font-weight: bold; line-height: 20px; color: #303133; }
 .group-title span { color: #909399; font-size: 13px; font-weight: 400; }
 .warehouse-table { height: 220px; }
 .near-expiry { color: #e6a23c; }

@@ -112,7 +112,7 @@ defineExpose({ open });
       <h3>已关联{{ projectView ? '试剂' : '项目' }}（{{ relatedRows.length }}）</h3>
       <div v-loading="loading" class="related-list">
         <div v-for="row in relatedRows" :key="row.id" class="related-item">
-          <el-tag v-if="projectView" type="info" round>{{ row.categoryName }}</el-tag>
+          <el-tag v-if="projectView" type="info" size="small" effect="light">{{ row.categoryName }}</el-tag>
           <span class="related-name" :title="projectView ? row.productName : row.itemName">{{ projectView ? row.productName : row.itemName }}</span>
           <template v-if="projectView">
             <span v-if="row.singleDosage" class="related-value">{{ row.singleDosage }}</span>
