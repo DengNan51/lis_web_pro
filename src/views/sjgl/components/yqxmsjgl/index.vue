@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -8,7 +8,6 @@ import AssociationDialog from "./AssociationDialog.vue";
 import { yqsz_yqxm_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import { getAllInstrumentProducts, getInstrumentList, getItemProductDetail, getItemProductOptions, getProductItemDetail, getProductItemOptions, removeItemProducts, saveItemProduct, saveProductItem } from "@/api/server/sjgl/instrumentReagent";
 
-const instrumentTableRef = ref();
 const dialogRef = ref();
 const keyword = ref("");
 const pendingRelation = ref({});
@@ -32,6 +31,11 @@ const filteredInstruments = computed(() => {
   const text = keyword.value.trim().toLowerCase();
   return instruments.value.filter((item) => [item.tname, item.nameShort, item.code].filter(Boolean).join(" ").toLowerCase().includes(text));
 });
+
+// 按当前仪器设置高亮，避免异步初始化结束后访问已卸载的表格实例。
+const instrumentRowStyle = ({ row }) => {
+  if (row.id == activeInstrument.value.id) return { backgroundColor: "#d7e0fb" };
+};
 
 // 仪器项目逐页读取，使用接口itemId作为项目标识。
 const loadProjects = async (instrumentId) => {
@@ -127,8 +131,6 @@ onMounted(async () => {
   const res = await getInstrumentList({ status: 1 });
   instruments.value = res.data;
   if (instruments.value.length) await selectInstrument(instruments.value[0]);
-  await nextTick();
-  if (activeInstrument.value.id) instrumentTableRef.value.elTableRef.setCurrentRow(activeInstrument.value);
 });
 </script>
 
@@ -142,7 +144,7 @@ onMounted(async () => {
       <div class="association-instruments">
         <el-input v-model="keyword" :prefix-icon="Search" placeholder="仪器名称/简称" clearable />
         <div class="flex-1 min-h-0">
-          <ShowTable ref="instrumentTableRef" :columns="instrumentColumns" :data="filteredInstruments" :index-type="false" :pagination-is-show="false" :highlight-current-row="true" row-key="id" @handleRowClick="selectInstrument" />
+          <ShowTable :columns="instrumentColumns" :data="filteredInstruments" :index-type="false" :pagination-is-show="false" :row-style="instrumentRowStyle" row-key="id" @handleRowClick="selectInstrument" />
         </div>
       </div>
       <div v-loading="sourceLoading" class="flex flex-col flex-1 min-w-0 min-h-0 px-[16px] py-[8px]">

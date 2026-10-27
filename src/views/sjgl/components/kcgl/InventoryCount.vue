@@ -1,6 +1,11 @@
 <script setup>
 import { ref } from "vue";
-import { Coin, PieChart, ScaleToOriginal, WarningFilled, Timer, Plus } from "@element-plus/icons-vue";
+import { Plus } from "@element-plus/icons-vue";
+import clipboardList from "@/assets/svgicon/inventory/clipboard-list.svg";
+import badgeCheck from "@/assets/svgicon/inventory/badge-check.svg";
+import listFilter from "@/assets/svgicon/inventory/list-filter.svg";
+import triangleAlert from "@/assets/svgicon/inventory/triangle-alert.svg";
+import timer from "@/assets/svgicon/inventory/timer.svg";
 import ShowTable from "@/components/showTable/index.vue";
 import Pagination from "@/components/pagination/index.vue";
 import InventoryPage from "./InventoryPage.vue";
@@ -12,11 +17,11 @@ const dialog = ref("");
 const currentOrder = ref({});
 const executing = ref(false);
 const summary = [
-  { label: "本月盘点", value: "3次", icon: Coin, color: "#287aa6" },
-  { label: "账物相符率", value: "99.99%", icon: PieChart, color: "#8d9fd4" },
-  { label: "待审核差异", value: "2项", icon: ScaleToOriginal, color: "#d8754e" },
-  { label: "近效期/过期预警", value: "12项", icon: WarningFilled, color: "#d62127" },
-  { label: "平均盘点耗时", value: "36分钟", icon: Timer, color: "#303133" }
+  { label: "本月盘点", value: "3次", icon: clipboardList, color: "#3266e3", theme: "blue" },
+  { label: "账物相符率", value: "99.99%", icon: badgeCheck, color: "#36a375", theme: "green" },
+  { label: "待审核差异", value: "2项", icon: listFilter, color: "#e89532", theme: "orange" },
+  { label: "近效期/过期预警", value: "12项", icon: triangleAlert, color: "#e45b67", theme: "red" },
+  { label: "平均盘点耗时", value: "36分钟", icon: timer, color: "#3266e3", theme: "blue" }
 ];
 // 静态数据保留原型展示的状态和操作入口，不执行库存变更。
 const rows = [
@@ -50,10 +55,11 @@ const openExecution = (row) => {
   <InventoryPage v-else title="库存盘点" subtitle="支持全盘 / 抽盘 / 效期盘">
     <template #actions><el-button type="primary" :icon="Plus" @click="openDialog('create', {})">新建盘点单</el-button></template>
     <template #summary>
-      <div class="summary-grid">
-        <div v-for="item in summary" :key="item.label" class="summary-card count-card">
-          <div><div class="summary-label">{{ item.label }}</div><div class="summary-value" :style="{ color: item.color }">{{ item.value }}</div></div>
-          <el-icon :size="34" :color="item.color"><component :is="item.icon" /></el-icon>
+      <div class="summary-grid count-summary">
+        <div v-for="item in summary" :key="item.label" class="summary-card count-card" :class="`is-${item.theme}`" :style="{ '--metric-color': item.color }">
+          <div class="metric-copy"><div class="summary-label">{{ item.label }}</div><div class="summary-value">{{ item.value }}</div></div>
+          <!-- 沿用统计分析页的渐变圆形图标、白色描边和柔和阴影。 -->
+          <span class="summary-icon" aria-hidden="true"><span :style="{ maskImage: `url(${item.icon})` }"></span></span>
         </div>
       </div>
     </template>
@@ -86,6 +92,21 @@ const openExecution = (row) => {
 </template>
 
 <style scoped>
-.count-card { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.count-summary { padding: 8px 0 12px; }
+/* 指标卡使用项目已有的渐变配色，装饰层不影响内容布局。 */
+.count-summary .summary-card.count-card { position: relative; min-height: 112px; padding: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; overflow: hidden; border: 1px solid #e8edf5; border-radius: 10px; background: linear-gradient(135deg, #fff 20%, #f0f5ff 100%); box-shadow: 0 3px 12px rgba(32, 65, 117, 0.04); }
+.count-card::after { content: ""; position: absolute; right: -22px; bottom: -54px; width: 130px; height: 130px; border: 18px solid var(--metric-color); border-radius: 50%; opacity: 0.04; pointer-events: none; }
+.count-summary .count-card.is-green { background: linear-gradient(135deg, #fff 20%, #eff9f4 100%); }
+.count-summary .count-card.is-orange { background: linear-gradient(135deg, #fff 20%, #fff6ec 100%); }
+.count-summary .count-card.is-red { background: linear-gradient(135deg, #fff 20%, #fff1f2 100%); }
+.metric-copy { position: relative; z-index: 1; min-width: 0; }
+.count-summary .count-card .summary-label { color: #66748a; font-size: 13px; line-height: 20px; }
+.count-summary .count-card .summary-value { margin-top: 12px; color: #26364d; font-size: 28px; line-height: 34px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+.count-summary .is-orange .summary-value, .count-summary .is-red .summary-value { color: var(--metric-color); }
+.summary-icon { position: relative; z-index: 1; box-sizing: border-box; width: 54px; height: 54px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 4px solid rgba(255, 255, 255, 0.55); border-radius: 50%; background: linear-gradient(155deg, #79a8ff, #3266e3); box-shadow: 0 4px 10px rgba(50, 102, 227, 0.18); }
+.is-green .summary-icon { background: linear-gradient(155deg, #83d5ad, #36a375); box-shadow: 0 4px 10px rgba(54, 163, 117, 0.18); }
+.is-orange .summary-icon { background: linear-gradient(155deg, #ffcd88, #ed9635); box-shadow: 0 4px 10px rgba(237, 150, 53, 0.18); }
+.is-red .summary-icon { background: linear-gradient(155deg, #ff9da5, #e45b67); box-shadow: 0 4px 10px rgba(228, 91, 103, 0.18); }
+.summary-icon > span { width: 25px; height: 25px; background: #fff; mask-size: contain; mask-position: center; mask-repeat: no-repeat; }
 .list-heading { display: flex; justify-content: space-between; align-items: center; }
 </style>
