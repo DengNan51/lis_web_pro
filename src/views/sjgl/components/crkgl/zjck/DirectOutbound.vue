@@ -1,7 +1,7 @@
 <script setup>
-import { ref } from "vue";
+import { onMounted, ref } from "vue";
 import dayjs from "dayjs";
-import StockPage from "../StockPage.vue";
+import ShowTable from "@/components/showTable/index.vue";
 import DirectOutboundDialog from "./DirectOutboundDialog.vue";
 
 const dialogRef = ref();
@@ -21,13 +21,58 @@ const columns = [
 const submitOutbound = (form) => {
   const createdAt = dayjs().format("YYYY-MM-DD HH:mm");
   records.value.push(...form.items.map((item) => ({ ...form, ...item, id: crypto.randomUUID(), orderNo: "", createdAt, quantity: `${item.quantity}${item.unit}`, status: "已出库" })));
+  search();
 };
+
+const tableRef = ref();
+const query = ref({ keyword: "", date: "" });
+
+// 使用现有示例模拟分页接口，分页参数由 ShowTable 提供。
+const getListApi = async (params) => {
+  const text = query.value.keyword.trim().toLowerCase();
+  const filtered = records.value.filter((row) => {
+    if (text && ![row.orderNo, row.productName, row.batchNo].filter(Boolean).join(" ").toLowerCase().includes(text)) return false;
+    const date = query.value.date;
+    if (!date) return true;
+    if (!row.createdAt) return false;
+    const rowDate = row.createdAt.slice(0, 10);
+    return rowDate >= date[0] && rowDate <= date[1];
+  });
+  const start = (params.pageNum - 1) * params.pageSize;
+  return { code: 200, data: { records: filtered.slice(start, start + params.pageSize), total: filtered.length } };
+};
+
+// 查询时重置页码，翻页由 ShowTable 处理。
+const search = () => {
+  tableRef.value.getList({}, true);
+};
+
+onMounted(search);
 </script>
 
 <template>
-  <StockPage title="直接出库" subtitle="不经过领用申请/审批：新增出库 → 选库房 → 双击批号加入 → 填数量与使用仪器 → 确认出库" :columns="columns" :rows="records" :search-fields="['orderNo', 'productName', 'batchNo']">
-    <template #actions><el-button type="primary" @click="dialogRef.open()">新增出库</el-button></template>
-    <template #tabs><div class="text-[14px] font-bold py-[4px]">直接出库记录</div></template>
-    <template #dialogs><DirectOutboundDialog ref="dialogRef" @submit="submitOutbound" /></template>
-  </StockPage>
+  <div class="h-full flex flex-col gap-[8px] bg-white">
+    <div class="box-border h-[49px] shrink-0 flex items-center justify-between gap-4 px-[16px] py-[8px] border-b border-[#e5e6eb] leading-[20px]">
+      <div class="text-[14px] font-bold text-[#303133]">直接出库</div>
+      <div class="shrink-0"><el-button type="primary" @click="dialogRef.open()">新增出库</el-button></div>
+    </div>
+    <div class="flex items-center flex-wrap gap-[12px] px-[16px]">
+      <el-input v-model="query.keyword" placeholder="请输入单号/商品名称/批号" clearable class="!w-[240px]" @keyup.enter="search" />
+      <div>
+        <el-date-picker v-model="query.date" type="daterange" value-format="YYYY-MM-DD" placeholder="选择日期" start-placeholder="开始日期" end-placeholder="结束日期" class="!w-[260px]" />
+      </div>
+      <el-button type="primary" @click="search">查询</el-button>
+    </div>
+    <div class="px-[16px]">
+      <div class="text-[14px] font-bold py-[4px]">直接出库记录</div>
+    </div>
+    <div class="min-h-0 flex-1 px-[16px]">
+      <ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="id">
+        <template #status="{ row }">
+          <el-tag v-if="row.status" type="success" size="small" effect="light">{{ row.status }}</el-tag>
+        </template>
+      </ShowTable>
+    </div>
+    <DirectOutboundDialog ref="dialogRef" @submit="submitOutbound" />
+  </div>
 </template>
