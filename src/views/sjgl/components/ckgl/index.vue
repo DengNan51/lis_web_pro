@@ -28,7 +28,8 @@ const columns = [
   { prop: "managerName", label: "负责人", minWidth: 100 },
   { prop: "phone", label: "联系方式", minWidth: 150 },
   { prop: "parentName", label: "上级库房", minWidth: 150 },
-  { prop: "operation", label: "操作", width: 180, fixed: "right", align: "center" }
+  { prop: "status", label: "状态", width: 100, fixed: "right", align: "center" },
+  { prop: "operation", label: "操作", width: 80, fixed: "right", align: "center" }
 ];
 
 // 接口返回的仓库树转换为通用目录树节点，停用的仓库在名称后标注。
@@ -76,7 +77,7 @@ const changePage = ({ page: nextPage, size }) => {
   loadPage();
 };
 
-// 启用/停用，失败时恢复开关状态。
+// 提交启停，失败时恢复开关状态。
 const changeStatus = async (row, value) => {
   try {
     await (value == 1 ? enableWarehouses : disableWarehouses)({ ids: [row.id] });
@@ -120,11 +121,12 @@ onMounted(async () => {
       <div class="min-w-0 flex-1 flex flex-col gap-[8px] pt-[8px] px-[16px]">
         <div class="min-h-0 flex-1" v-loading="loading">
           <ShowTable :columns="columns" :data="rows" :index-type="false" :pagination-is-show="false" row-key="id">
+            <template #status="{ row }">
+              <!-- 表格列初始化会传入空行，仅为实际仓库行创建开关。 -->
+              <el-switch v-if="row.id" v-model="row.status" :active-value="1" :inactive-value="0" :aria-label="`${row.warehouseName}启用状态`" @change="(value) => changeStatus(row, value)" />
+            </template>
             <template #operation="{ row }">
-              <div class="flex items-center justify-center gap-[16px]">
-                <el-switch v-model="row.status" :active-value="1" :inactive-value="0" inline-prompt active-text="启用" inactive-text="停用" :aria-label="`${row.warehouseName}启用状态`" @change="(value) => changeStatus(row, value)" />
-                <el-button link type="primary" size="small" @click="dialogRef.open(row)">编辑</el-button>
-              </div>
+              <el-button link type="primary" size="small" @click="dialogRef.open(row)">编辑</el-button>
             </template>
           </ShowTable>
         </div>

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, ref } from "vue";
 import { ElMessage } from "element-plus";
+import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import AssociationPanel from "./AssociationPanel.vue";
 import AssociationDialog from "./AssociationDialog.vue";
@@ -19,28 +20,17 @@ const relatedRows = ref([]);
 const sourceLoading = ref(false);
 const relationLoading = ref(false);
 const currentContext = ref({});
+const view = ref("project");
+const relationDetail = ref({});
 const instrumentColumns = [
-  { prop: "code", label: "仪器编码", width: 100 },
-  { prop: "tname", label: "仪器名称", minWidth: 150 }
-];
-const projectColumns = [
-  { prop: "itemCode", label: "LIS编码", minWidth: 100 },
-  { prop: "itemName", label: "项目名称", minWidth: 220 },
-  { prop: "itemNameShort", label: "项目简称", minWidth: 100 },
-  { prop: "enName", label: "英文名称", minWidth: 100 }
-];
-const reagentColumns = [
-  { prop: "productCode", label: "商品编码", minWidth: 130 },
-  { prop: "productName", label: "商品名称", minWidth: 220 },
-  { prop: "packageUnit", label: "单位", minWidth: 80 },
-  { prop: "spec", label: "规格", minWidth: 120 },
-  { prop: "singleDosage", label: "单次用量", minWidth: 120 }
+  { prop: "tname", label: "仪器名称", minWidth: 130 },
+  { prop: "code", label: "仪器编码", width: 100 }
 ];
 
-// 按接口返回的仪器名称或编码检索。
+// 按仪器接口的名称、简称和编码检索。
 const filteredInstruments = computed(() => {
   const text = keyword.value.trim().toLowerCase();
-  return instruments.value.filter((item) => `${item.code} ${item.tname}`.toLowerCase().includes(text));
+  return instruments.value.filter((item) => [item.tname, item.nameShort, item.code].filter(Boolean).join(" ").toLowerCase().includes(text));
 });
 
 // 仪器项目逐页读取，使用接口itemId作为项目标识。
@@ -65,6 +55,7 @@ const selectInstrument = async (row) => {
   reagents.value = [];
   relatedRows.value = [];
   currentContext.value = {};
+  relationDetail.value = {};
   try {
     const [itemRows, productRows] = await Promise.all([loadProjects(row.id), getAllInstrumentProducts(row.id)]);
     if (row.id != activeInstrument.value.id) return;
@@ -77,6 +68,7 @@ const selectInstrument = async (row) => {
 
 // 两个方向分别查询详情，保留关联记录ID用于删除。
 const loadRelations = async (context) => {
+  if (currentContext.value.view != context.view || currentContext.value.sourceId != context.sourceId) relationDetail.value = {};
   currentContext.value = context;
   relatedRows.value = [];
   relationLoading.value = false;
@@ -87,6 +79,7 @@ const loadRelations = async (context) => {
     const res = await (context.view == "project" ? getItemProductDetail : getProductItemDetail)({ instrumentId, ...(context.view == "project" ? { itemId: context.sourceId } : { productId: context.sourceId }) });
     if (instrumentId != activeInstrument.value.id || currentContext.value.view != context.view || currentContext.value.sourceId != context.sourceId) return;
     relatedRows.value = context.view == "project" ? res.data.productList : res.data.itemList;
+    relationDetail.value = res.data;
   } finally {
     if (instrumentId == activeInstrument.value.id && currentContext.value.view == context.view && currentContext.value.sourceId == context.sourceId) relationLoading.value = false;
   }
@@ -99,10 +92,10 @@ const openAssociation = async (context) => {
   const res = await (projectView ? getItemProductOptions : getProductItemOptions)({ instrumentId, ...(projectView ? { itemId: context.sourceId } : { productId: context.sourceId }) });
   if (instrumentId != activeInstrument.value.id || context.sourceId != currentContext.value.sourceId || context.view != currentContext.value.view) return;
   pendingRelation.value = { ...context, instrumentId };
-  dialogRef.value.open(projectView ? "新增关联试剂" : "新增关联项目", projectView ? reagentColumns : projectColumns, res.data, projectView ? "productId" : "itemId");
+  dialogRef.value.open(context.view, res.data);
 };
 
-// 接口一次保存一条关联，弹窗逐条提交已勾选记录。
+// 原型逐条添加关联，仅提交接口支持的字段。
 const saveRelation = async (row) => {
   const context = pendingRelation.value;
   if (context.view == "project") {
@@ -112,9 +105,9 @@ const saveRelation = async (row) => {
   }
 };
 
-// 每条保存完成后刷新当前方向，双向列表均从接口读取。
-const afterSave = () => {
-  loadRelations(currentContext.value);
+// 添加成功后刷新详情，弹窗保持打开以便继续配置。
+const afterSave = async () => {
+  await loadRelations(currentContext.value);
 };
 
 // 只移除勾选的关联记录，不删除项目或商品。
@@ -140,22 +133,31 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col bg-white">
-    <div class="flex items-center justify-between px-[16px] py-[8px] border-b border-[#e5e6eb]">
-      <span class="text-[14px] font-bold text-[#303133]">仪器项目试剂关联</span>
-      <span class="text-[14px] text-[#606266]">{{ activeInstrument.tname }}</span>
+  <div class="association-page h-full flex flex-col bg-white">
+    <div class="association-header">
+      <div class="association-title">仪器项目试剂关联</div>
+      <div class="flex gap-[8px]">
+        <el-button :type="view == 'project' ? 'primary' : 'default'" @click="view = 'project'">选择项目配置试剂</el-button>
+        <el-button class="!ml-0" :type="view == 'reagent' ? 'primary' : 'default'" @click="view = 'reagent'">选择试剂配置项目</el-button>
+      </div>
     </div>
     <div class="flex flex-1 min-h-0">
-      <div class="w-[280px] shrink-0 flex flex-col gap-[8px] p-[8px] border-r border-[#e5e6eb]">
-        <el-input v-model="keyword" placeholder="请输入仪器名称/编码" clearable />
+      <div class="association-instruments">
+        <el-input v-model="keyword" :prefix-icon="Search" placeholder="仪器名称/简称" clearable />
         <div class="flex-1 min-h-0">
           <ShowTable ref="instrumentTableRef" :columns="instrumentColumns" :data="filteredInstruments" :index-type="false" :pagination-is-show="false" :highlight-current-row="true" row-key="id" @handleRowClick="selectInstrument" />
         </div>
       </div>
-      <div v-loading="sourceLoading" class="flex-1 min-w-0">
-        <AssociationPanel v-if="activeInstrument.id && !sourceLoading" :key="activeInstrument.id" :projects="projects" :reagents="reagents" :related-rows="relatedRows" :loading="relationLoading" @select="loadRelations" @add="openAssociation" @remove="removeRelations" />
+      <div v-loading="sourceLoading" class="flex-1 min-w-0 px-[16px] py-[8px]">
+        <AssociationPanel v-if="activeInstrument.id && !sourceLoading" :key="activeInstrument.id" :view="view" :instrument-name="activeInstrument.tname" :projects="projects" :reagents="reagents" :related-rows="relatedRows" :loading="relationLoading" @select="loadRelations" @add="openAssociation" @remove="removeRelations" />
       </div>
     </div>
-    <AssociationDialog ref="dialogRef" :save-relation="saveRelation" @save="afterSave" />
+    <AssociationDialog ref="dialogRef" :detail="relationDetail" :related-rows="relatedRows" :loading="relationLoading" :save-relation="saveRelation" :refresh-relations="afterSave" :remove-relations="removeRelations" />
   </div>
 </template>
+
+<style scoped>
+.association-header { padding: 8px 16px; border-bottom: 1px solid #e5e6eb; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.association-title { color: #303133; font-size: 14px; font-weight: bold; }
+.association-instruments { width: 280px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-right: 1px solid #e5e6eb; }
+</style>

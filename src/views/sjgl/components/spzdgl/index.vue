@@ -37,7 +37,8 @@ const columns = [
   { prop: "supplier", label: "供应商", minWidth: 160 },
   { prop: "openBottleExpiry", label: "开瓶后效期", minWidth: 130 },
   { prop: "storageConditionName", label: "存储条件", minWidth: 150 },
-  { prop: "operation", label: "操作", width: 180, fixed: "right", align: "center" }
+  { prop: "status", label: "状态", width: 100, fixed: "right", align: "center" },
+  { prop: "operation", label: "操作", width: 80, fixed: "right", align: "center" }
 ];
 
 // 目录：分类下挂专业，分类和专业都来自后端枚举。
@@ -137,11 +138,12 @@ onMounted(async () => {
       <div class="min-w-0 flex-1 flex flex-col gap-[8px] pt-[8px] px-[16px]">
         <div class="min-h-0 flex-1" v-loading="loading">
           <ShowTable :columns="columns" :data="rows" :index-type="false" :pagination-is-show="false" row-key="id">
+            <template #status="{ row }">
+              <!-- 表格列初始化会传入空行，仅为实际商品行创建开关。 -->
+              <el-switch v-if="row.id" v-model="row.status" :active-value="1" :inactive-value="0" :aria-label="`${row.productName}启用状态`" @change="(value) => changeStatus(row, value)" />
+            </template>
             <template #operation="{ row }">
-              <div class="flex items-center justify-center gap-[16px]">
-                <el-switch v-model="row.status" :active-value="1" :inactive-value="0" inline-prompt active-text="启用" inactive-text="停用" :aria-label="`${row.productName}启用状态`" @change="(value) => changeStatus(row, value)" />
-                <el-button link type="primary" size="small" @click="dialogRef.open(row)">编辑</el-button>
-              </div>
+              <el-button link type="primary" size="small" @click="dialogRef.open(row)">编辑</el-button>
             </template>
           </ShowTable>
         </div>
