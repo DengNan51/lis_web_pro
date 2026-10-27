@@ -18,6 +18,24 @@ import Adjustment from "./components/crkgl/Adjustment.vue";
 
 const activeKey = ref("ckgl");
 
+// 菜单路径对应右侧组件，未配置的菜单保持空白。
+const componentMap = {
+  ckgl: Warehouse,
+  spzdgl: ProductDictionary,
+  spzsgl: ProductCertificates,
+  yqsj: InstrumentReagents,
+  yqxmsjgl: InstrumentProjectReagents,
+  xtcssz: SystemParameters,
+  sprkys: Receipt,
+  spyk: Transfer,
+  lysq: Requisition,
+  lysh: RequisitionReview,
+  spck: Outbound,
+  zjck: DirectOutbound,
+  tkpyrk: Adjustment,
+  bsppck: Adjustment
+};
+
 // 仅叶子菜单切换右侧内容，未实现的功能暂时保持空白。
 const onTreeClick = ({ data }) => {
   if (data.children && data.children.length) return;
@@ -74,20 +92,8 @@ const treeData = ref([
     </div>
 
     <div class="flex-1 min-w-0 h-full overflow-hidden bg-white">
-      <Warehouse v-if="activeKey == 'ckgl'" />
-      <ProductDictionary v-if="activeKey == 'spzdgl'" />
-      <ProductCertificates v-if="activeKey == 'spzsgl'" />
-      <InstrumentReagents v-if="activeKey == 'yqsj'" />
-      <InstrumentProjectReagents v-if="activeKey == 'yqxmsjgl'" />
-      <SystemParameters v-if="activeKey == 'xtcssz'" />
-      <Receipt v-if="activeKey == 'sprkys'" />
-      <Transfer v-if="activeKey == 'spyk'" />
-      <Requisition v-if="activeKey == 'lysq'" />
-      <RequisitionReview v-if="activeKey == 'lysh'" />
-      <Outbound v-if="activeKey == 'spck'" />
-      <DirectOutbound v-if="activeKey == 'zjck'" />
-      <Adjustment v-if="activeKey == 'tkpyrk'" />
-      <Adjustment v-if="activeKey == 'bsppck'" :outbound="true" />
+      <!-- 按菜单重新创建组件，避免共用 Adjustment 的出入库页面复用状态。 -->
+      <component :is="componentMap[activeKey]" :key="activeKey" v-bind="activeKey == 'bsppck' ? { outbound: true } : {}" />
     </div>
   </div>
 </template>
