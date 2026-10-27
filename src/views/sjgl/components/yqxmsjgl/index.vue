@@ -136,10 +136,6 @@ onMounted(async () => {
   <div class="association-page h-full flex flex-col bg-white">
     <div class="association-header">
       <div class="association-title">仪器项目试剂关联</div>
-      <div class="flex gap-[8px]">
-        <el-button :type="view == 'project' ? 'primary' : 'default'" @click="view = 'project'">选择项目配置试剂</el-button>
-        <el-button class="!ml-0" :type="view == 'reagent' ? 'primary' : 'default'" @click="view = 'reagent'">选择试剂配置项目</el-button>
-      </div>
     </div>
     <div class="flex flex-1 min-h-0">
       <div class="association-instruments">
@@ -148,8 +144,15 @@ onMounted(async () => {
           <ShowTable ref="instrumentTableRef" :columns="instrumentColumns" :data="filteredInstruments" :index-type="false" :pagination-is-show="false" :highlight-current-row="true" row-key="id" @handleRowClick="selectInstrument" />
         </div>
       </div>
-      <div v-loading="sourceLoading" class="flex-1 min-w-0 px-[16px] py-[8px]">
-        <AssociationPanel v-if="activeInstrument.id && !sourceLoading" :key="activeInstrument.id" :view="view" :instrument-name="activeInstrument.tname" :projects="projects" :reagents="reagents" :related-rows="relatedRows" :loading="relationLoading" @select="loadRelations" @add="openAssociation" @remove="removeRelations" />
+      <div v-loading="sourceLoading" class="flex flex-col flex-1 min-w-0 min-h-0 px-[16px] py-[8px]">
+        <!-- Tab 仅切换右侧关联配置视角，左侧仪器列表共用。 -->
+        <el-tabs v-model="view" class="association-tabs shrink-0">
+          <el-tab-pane label="按项目配置" name="project" />
+          <el-tab-pane label="按试剂配置" name="reagent" />
+        </el-tabs>
+        <div class="flex-1 min-h-0">
+          <AssociationPanel v-if="activeInstrument.id && !sourceLoading" :key="activeInstrument.id" :view="view" :instrument-name="activeInstrument.tname" :projects="projects" :reagents="reagents" :related-rows="relatedRows" :loading="relationLoading" @select="loadRelations" @add="openAssociation" @remove="removeRelations" />
+        </div>
       </div>
     </div>
     <AssociationDialog ref="dialogRef" :detail="relationDetail" :related-rows="relatedRows" :loading="relationLoading" :save-relation="saveRelation" :refresh-relations="afterSave" :remove-relations="removeRelations" />
@@ -157,7 +160,8 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.association-header { padding: 8px 16px; border-bottom: 1px solid #e5e6eb; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.association-header { padding: 8px 16px; border-bottom: 1px solid #e5e6eb; }
 .association-title { color: #303133; font-size: 14px; font-weight: bold; }
+.association-tabs :deep(.el-tabs__header) { margin: 0 0 8px; }
 .association-instruments { width: 280px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-right: 1px solid #e5e6eb; }
 </style>
