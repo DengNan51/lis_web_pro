@@ -3,10 +3,13 @@
         <!-- 顶部筛选区域 -->
         <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
             <div class="flex items-center gap-[12px] flex-wrap">
-                <span class="text-sm text-gray-600">签收时间</span>
-                <el-date-picker v-model="query.date" type="daterange" range-separator="-" start-placeholder="开始日期"
+                <span class="text-sm text-gray-600">申请时间</span>
+                <!-- 固定日期控件宽度，避免在 flex 布局中拉伸 -->
+                <div class="w-[320px] flex-shrink-0">
+                <el-date-picker v-model="query.date" class="!w-full" type="daterange" range-separator="-" start-placeholder="开始日期"
                     end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD"
                     :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]" />
+                </div>
 
                 <span class="text-sm text-gray-600">送检机构</span>
                 <searchSelectVal v-model="query.patientOrgId" placeholder="请选择" clearable class="!w-[200px]"
