@@ -2,7 +2,7 @@
     <div class="w-full h-full p-[12px] flex flex-col">
         <!-- 顶部筛选区域 -->
         <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
-            <!-- 模糊查询框自适应剩余宽度，空间不足时保留换行 -->
+            <!-- 查询框可收缩，筛选项空间不足时保留换行 -->
             <div class="flex items-center gap-[12px] flex-wrap w-full">
                 <span class="text-sm text-gray-600">申请时间</span>
                 <!-- 固定日期控件宽度，避免在 flex 布局中拉伸 -->
@@ -28,7 +28,7 @@
                 </el-select>
 
                 <!-- 模糊查询条件同时用于统计和导出 -->
-                <el-input v-model="keyword" placeholder="请输入条码号、项目名称、项目简码、姓名、登记号、就诊号" class="flex-1 min-w-[200px]" clearable @keyup.enter="handleSearch" />
+                <el-input v-model="keyword" placeholder="请输入条码号、项目名称、项目简码、姓名、登记号、就诊号" class="flex-1 min-w-[200px] max-w-[450px]" clearable @keyup.enter="handleSearch" />
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
                 <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
