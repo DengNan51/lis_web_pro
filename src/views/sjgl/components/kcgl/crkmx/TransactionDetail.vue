@@ -14,7 +14,13 @@ const details = {
 };
 // 只有选择了详情类别后才渲染对应弹窗。
 const detail = computed(() => details[type.value]);
-const rows = [{ id: "1", productName: "雌二醇测定试剂盒", batchNo: "240315", specification: "100人份", unit: "盒", quantity: 20, price: "￥23", amount: "￥400" }];
+// 按原型类别展示商品明细，商品B未标明的字段保持空白。
+const rows = computed(() => {
+  const items = [{ id: "1", productName: "雌二醇测定试剂盒", batchNo: "240315", specification: "100人份", unit: "盒", quantity: 20, price: "￥23", amount: "￥400" }];
+  if (type.value == "入库") items[0].productName = "商品A";
+  if (type.value == "入库" || type.value == "盘亏") items.push({ id: "2", productName: "商品B" });
+  return items;
+});
 const columns = [
   { prop: "productName", label: "商品名称", minWidth: 220 }, { prop: "batchNo", label: "批号", width: 100 },
   { prop: "specification", label: "规格", width: 110 }, { prop: "unit", label: "单位", width: 70 },
@@ -39,7 +45,7 @@ defineExpose({ open });
   <el-dialog v-if="detail" v-model="visible" :title="detail.title" width="960px" append-to-body destroy-on-close @close="close">
     <div class="transaction-detail">
       <div class="document-type">{{ detail.label }}</div>
-      <div class="document-info"><div><span>单据编号</span><strong>{{ detail.orderNo }}</strong></div><div><span>制单时间</span><strong>2026-06-15 08:52</strong></div><div><span>库房</span><strong>生化</strong></div><div><span>操作人</span><strong>张三</strong></div><div><span>审核状态</span><strong class="audited">已审核</strong></div><div><span>{{ type == '入库' ? '关联申请单/采购单' : '关联申请单' }}</span><strong>{{ detail.relatedOrder }}</strong></div></div>
+      <div class="document-info"><div><span>单据编号</span><strong>{{ detail.orderNo }}</strong></div><div><span>制单时间</span><strong>2026-06-15 08:52</strong></div><div><span>库房</span><strong>{{ type == '入库' ? '生化/免疫' : '生化' }}</strong></div><div><span>操作人</span><strong>张三</strong></div><div><span>审核状态</span><strong class="audited">已审核</strong></div><div><span>{{ type == '入库' ? '关联申请单/采购单' : '关联申请单' }}</span><strong>{{ detail.relatedOrder }}</strong></div></div>
       <h4>商品明细</h4><div class="document-table"><ShowTable :columns="columns" :data="rows" :index-type="false" :pagination-is-show="false" /></div>
       <h4 v-if="detail.section">{{ detail.section }}</h4>
       <div v-if="type == '入库'" class="inspection-info"><span>温度记录: 正常</span><span>外观包装验收: 合格</span><span>验收入库数量: 一致</span></div>
