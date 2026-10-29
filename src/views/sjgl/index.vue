@@ -86,9 +86,9 @@ const treeData = ref([
     slot: true,
     children: [
       { path: "sprkys", menuName: "商品入库验收", attrs: {} },
-      { path: "spyk", menuName: "商品移库(直接移库)", attrs: {} },
-      { path: "yksq", menuName: "移库申请(暂定)", attrs: {} },
-      { path: "yksp", menuName: "移库审批(暂定)", attrs: {} },
+      { path: "spyk", menuName: "商品移库", attrs: {} },
+      { path: "yksq", menuName: "移库申请", attrs: {} },
+      { path: "yksp", menuName: "移库审批", attrs: {} },
       { path: "lysq", menuName: "领用申请", attrs: {} },
       { path: "lysh", menuName: "领用审核", attrs: {} },
       { path: "spck", menuName: "商品出库", attrs: {} },
