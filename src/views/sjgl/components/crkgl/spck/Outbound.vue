@@ -91,6 +91,8 @@ onMounted(search);
       <div class="text-[14px] font-bold mb-[8px]">已审批领用单（待出库）</div>
       <div class="h-[190px]">
         <ShowTable ref="pendingRef" :columns="pendingColumns" :get-list-api="getPendingListApi" :index-type="false" row-key="id">
+          <!-- 待出库为空时仅显示文字，不显示空状态图标。 -->
+          <template #empty><span>暂无数据</span></template>
           <template #operation="{ row }">
             <el-button link type="primary" @click="confirmationRef.open(row)">确认出库</el-button>
           </template>
