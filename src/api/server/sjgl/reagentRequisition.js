@@ -1,41 +1,61 @@
 import { http } from "@/api/index";
-const root = "/reagent/requisition";
-export const createRequisition = data => http.request("post", `${root}/create`, { data });
-export const reviewRequisition = data => http.request("post", `${root}/review`, { data });
-export const issueRequisition = id => http.request("post", `${root}/issue/${id}`);
-const normalize = row => ({ ...row, statusCode: row.status, status: ({1:"待审批",2:"审批通过",3:"已驳回",4:"已出库"})[row.status], group: row.profession, createdAt: row.createTime });
-export const getRequisitionDetail = async id => {
-  const res = await http.request("get", `${root}/${id}`);
-  return { ...res, data: normalize(res.data) };
-};
-export const getRequisitionPage = async data => {
-  const res = await http.request("post", `${root}/page`, { data });
-  return { ...res, data: { ...res.data, records: res.data.records.map(normalize) } };
-};
-export const getAvailableStock = keyword => http.request("post", "/reagent/stock/available", { data: { keyword } });
-export const queryParams = (params, query) => ({ ...params, keyword: query.keyword, profession: query.group || null, instrumentId: query.instrument || null, startDate: query.date?.[0], endDate: query.date?.[1] });
 
-/** 商品出库顶部统计，金额缺失时保持为空。 */
-export const getOutboundSummary = () => http.request("get", `${root}/summary`);
-/** 出库流水按商品批次明细分页。 */
-export const getOutboundPage = async data => {
-  const res = await http.request("post", `${root}/outbound/page`, { data });
-  return { ...res, data: { ...res.data, records: res.data.records.map(row => ({ ...normalize(row), createdAt: row.outboundTime, quantity: `${row.quantity}${row.packageUnit || ""}` })) } };
+// 提交领用申请，返回申领单号，申请阶段不扣减库存。
+export const createRequisition = (data) => {
+  return http.request("post", "/reagent/requisition/create", { data });
 };
-/** 审批通过当前筛选范围内的全部待审批单据。 */
-export const reviewAllRequisitions = data => http.request("post", `${root}/reviewAll`, { data });
-/** 组合套餐来自 LIS 项目字典，项目类型沿用现有组合项目查询枚举。 */
-export const getCombinationPackages = keyword => http.request("post", "/pubItem/query/page", { data: { itemType: "3", status: 1, keyword, pageNum: 1, pageSize: 100 } });
-/** 完整读取套餐关联项目，避免只展示第一页；嵌套组合由调用方继续展开。 */
-export const getCombinationItems = async itemId => {
-  const rows = [];
-  let total = 0;
-  do {
-    const res = await http.request("post", "/pubItemRelComb/query/page", { data: { itemId, pageNum: Math.floor(rows.length / 100) + 1, pageSize: 100 } });
-    const records = res.data.records || [];
-    total = Number(res.data.total || 0);
-    rows.push(...records);
-    if (!records.length && rows.length < total) throw new Error("套餐项目数据不完整，请刷新后重试");
-  } while (rows.length < total);
-  return rows;
+
+// 批量审批指定领用单，支持通过或驳回。
+export const reviewRequisition = (data) => {
+  return http.request("post", "/reagent/requisition/review", { data });
+};
+
+// 审批通过当前筛选范围内的全部待审批领用单。
+export const reviewAllRequisitions = (data) => {
+  return http.request("post", "/reagent/requisition/reviewAll", { data });
+};
+
+// 确认领用单出库并扣减库存，返回出库单号。
+export const issueRequisition = (id) => {
+  return http.request("post", `/reagent/requisition/issue/${id}`);
+};
+
+// 查询领用单详情及商品批次明细。
+export const getRequisitionDetail = (id) => {
+  return http.request("get", `/reagent/requisition/${id}`);
+};
+
+// 分页查询领用申请、领用审批及待出库单据。
+export const getRequisitionPage = (data) => {
+  return http.request("post", "/reagent/requisition/page", { data });
+};
+
+// 查询今日出库单量、待出库单量及今日出库金额。
+export const getOutboundSummary = () => {
+  return http.request("get", "/reagent/requisition/summary");
+};
+
+// 按商品批次明细分页查询出库流水。
+export const getOutboundPage = (data) => {
+  return http.request("post", "/reagent/requisition/outbound/page", { data });
+};
+
+// 按商品名称、编码或批号查询可用库存批次。
+export const getAvailableStock = (data) => {
+  return http.request("post", "/reagent/stock/available", { data });
+};
+
+// 查询启用的 LIS 组合套餐下拉列表。
+export const getCombinationPackages = () => {
+  return http.request("get", "/reagent/requisition/package/list");
+};
+
+// 展开套餐检测项目，返回关联试剂、库存批次及可选仪器。
+export const getPackageItems = (id) => {
+  return http.request("get", `/reagent/requisition/package/${id}`);
+};
+
+// 查询商品已关联且启用的仪器，未配置关联时返回空列表。
+export const getProductInstruments = (id) => {
+  return http.request("get", `/reagent/requisition/product/${id}/instruments`);
 };

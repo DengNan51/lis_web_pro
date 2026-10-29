@@ -1,32 +1,56 @@
 <script setup>
 import { onMounted, ref } from "vue";
-import { getRequisitionPage, queryParams } from "@/api/server/sjgl/reagentRequisition";
-import { getInstrumentList } from "@/api/server/sjgl/instrumentReagent";
 import ShowTable from "@/components/showTable/index.vue";
 import RequisitionDialog from "./RequisitionDialog.vue";
-const instruments = ref([]);
+import { getRequisitionPage } from "@/api/server/sjgl/reagentRequisition";
+import { getInstrumentList } from "@/api/server/sjgl/instrumentReagent";
 
 const dialogRef = ref();
+const tableRef = ref();
+const instruments = ref([]);
+const query = ref({ keyword: "", date: "", group: "", instrument: "" });
 const columns = [
-  { prop: "orderNo", label: "申领单号", minWidth: 190 }, { prop: "createdAt", label: "申领时间", minWidth: 160 },
-  { prop: "productSummary", label: "商品", minWidth: 240 }, { prop: "amount", label: "预估金额", minWidth: 100 },
+  { prop: "orderNo", label: "申领单号", minWidth: 190 },
+  { prop: "createTime", label: "申领时间", minWidth: 160 },
+  { prop: "productSummary", label: "商品", minWidth: 240 },
   { prop: "quantitySummary", label: "数量", width: 90 },
-  { prop: "group", label: "专业组", minWidth: 140 },
-  { prop: "applyUserName", label: "申领人", minWidth: 100 }, { prop: "purpose", label: "用途", minWidth: 140 },
-  { prop: "status", label: "状态", width: 110 }, { prop: "operation", label: "操作", width: 110, fixed: "right" }
+  { prop: "amount", label: "预估金额", minWidth: 100 },
+  { prop: "profession", label: "专业组", minWidth: 140 },
+  { prop: "applyUserName", label: "申领人", minWidth: 100 },
+  { prop: "purpose", label: "用途", minWidth: 140 },
+  { prop: "status", label: "状态", width: 110 },
+  { prop: "operation", label: "操作", width: 110, fixed: "right" }
 ];
 
-const submitRequest = () => search();
-const tableRef = ref();
-const query = ref({ keyword: "", date: "", group: "", instrument: "" });
-const getListApi = params => getRequisitionPage(queryParams(params, query.value));
-
-// 查询时重置页码，翻页由 ShowTable 处理。
+// 页面筛选项直接组成后端查询条件，分页参数由 ShowTable 提供。
+const getListApi = (params) => {
+  return getRequisitionPage({
+    ...params,
+    keyword: query.value.keyword,
+    profession: query.value.group || null,
+    instrumentId: query.value.instrument || null,
+    startDate: query.value.date?.[0],
+    endDate: query.value.date?.[1]
+  });
+};
+// 查询或申领成功后重置页码并刷新列表。
 const search = () => {
   tableRef.value.getList({}, true);
 };
+const submitRequest = () => {
+  search();
+};
 
-onMounted(async () => { search(); const res = await getInstrumentList({ status: 1 }); instruments.value = res.data || []; });
+// 筛选栏展示启用仪器；具体商品的申领仪器由弹窗按关联配置加载。
+const loadInstruments = async () => {
+  const res = await getInstrumentList({ status: 1 });
+  instruments.value = res.data || [];
+};
+
+onMounted(async () => {
+  search();
+  await loadInstruments();
+});
 </script>
 
 <template>
@@ -44,7 +68,15 @@ onMounted(async () => { search(); const res = await getInstrumentList({ status: 
         <el-option v-for="item in instruments" :key="item.id" :label="item.tname" :value="item.id" />
       </el-select>
       <div>
-        <el-date-picker v-model="query.date" type="daterange" value-format="YYYY-MM-DD" placeholder="选择日期" start-placeholder="开始日期" end-placeholder="结束日期" class="!w-[260px]" />
+        <el-date-picker
+          v-model="query.date"
+          type="daterange"
+          value-format="YYYY-MM-DD"
+          placeholder="选择日期"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          class="!w-[260px]"
+        />
       </div>
       <el-button type="primary" @click="search">查询</el-button>
     </div>
@@ -54,7 +86,9 @@ onMounted(async () => { search(); const res = await getInstrumentList({ status: 
           <el-button link type="primary" @click="dialogRef.open(row)">再次申领</el-button>
         </template>
         <template #status="{ row }">
-          <el-tag v-if="row.status" :type="row.status == '已驳回' ? 'danger' : row.status == '待审批' ? 'warning' : 'success'" size="small" effect="light">{{ row.status }}</el-tag>
+          <el-tag v-if="row.status" :type="row.status === '3' ? 'danger' : row.status === '1' ? 'warning' : 'success'" size="small" effect="light">
+            {{ row.statusName }}
+          </el-tag>
         </template>
       </ShowTable>
     </div>
