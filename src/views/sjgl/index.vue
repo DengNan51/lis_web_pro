@@ -8,6 +8,7 @@ import ProductCertificates from "./components/jcsj/spzsgl/index.vue";
 import InstrumentReagents from "./components/jcsj/yqsj/index.vue";
 import InstrumentProjectReagents from "./components/jcsj/yqxmsjgl/index.vue";
 import SystemParameters from "./components/jcsj/xtcssz/index.vue";
+import BarcodeRules from "./components/jcsj/bqtmgz/index.vue";
 import Receipt from "./components/crkgl/sprkys/Receipt.vue";
 import Transfer from "./components/crkgl/spyk/Transfer.vue";
 import Requisition from "./components/crkgl/lysq/Requisition.vue";
@@ -33,6 +34,7 @@ const componentMap = {
   yqsj: InstrumentReagents,
   yqxmsjgl: InstrumentProjectReagents,
   xtcssz: SystemParameters,
+  bqtmgz: BarcodeRules,
   sprkys: Receipt,
   spyk: Transfer,
   lysq: Requisition,
