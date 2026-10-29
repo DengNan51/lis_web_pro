@@ -4,10 +4,12 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import ReceiptRegisterDialog from "./ReceiptRegisterDialog.vue";
 import AcceptanceDialog from "./AcceptanceDialog.vue";
+import LabelBindingDialog from "./LabelBindingDialog.vue";
 import { cancelStockIn, getReagentEnums, getStockInPage, getStockInSummary } from "@/api/server/sjgl/reagentBaseData";
 
 const wizardRef = ref();
 const acceptanceRef = ref();
+const bindingRef = ref();
 const summary = ref({ todayCount: 0, pendingCount: 0, todayAmount: 0 });
 const typeOptions = ref([]);
 const methodOptions = ref([]);
@@ -112,7 +114,7 @@ onMounted(async () => {
     <div class="min-h-0 flex-1 px-[16px]">
       <ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="id">
         <template #operation="{ row }">
-          <el-button link type="primary" disabled>打印标签</el-button>
+          <el-button link type="primary" @click="bindingRef.open(row)">绑定标签</el-button>
           <el-button link type="primary" :disabled="row.status != '1'" @click="acceptanceRef.open(row)">验收入库</el-button>
           <el-button link type="danger" :disabled="row.status != '1'" @click="cancelReceipt(row)">取消入库</el-button>
         </template>
@@ -124,5 +126,6 @@ onMounted(async () => {
     </div>
     <ReceiptRegisterDialog ref="wizardRef" :type-options="typeOptions" @saved="refresh" />
     <AcceptanceDialog ref="acceptanceRef" :reject-action-options="rejectActionOptions" @saved="refresh" />
+    <LabelBindingDialog ref="bindingRef" />
   </div>
 </template>

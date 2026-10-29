@@ -14,6 +14,8 @@ const detailRef = ref();
 const form = ref({});
 const warehouses = ref([]);
 const products = ref([]);
+// 条码策略暂作静态选择，接口字段确认后再随入库单提交。
+const barcodeStrategy = ref("batch");
 
 const warehouseOptions = computed(() => warehouses.value.map((item) => ({ label: item.warehouseName, value: item.id })));
 const productOptions = computed(() => products.value.map((item) => ({ label: `${item.productName}（${item.specification || item.productCode}）`, value: item.id })));
@@ -58,6 +60,7 @@ const changeWarehouse = (value) => {
 const open = async () => {
   form.value = { inType: props.typeOptions[0]?.value || "", warehouseId: undefined, keeperName: "", productId: undefined, batchNo: "", productionDate: "", expiryDate: "", quantity: undefined, unitPrice: undefined };
   step.value = 0;
+  barcodeStrategy.value = "batch";
   visible.value = true;
   const [warehouseRes, productRes] = await Promise.all([getEnabledWarehouseList(), getEnabledProductList()]);
   warehouses.value = warehouseRes.data || [];
@@ -100,11 +103,19 @@ defineExpose({ open });
     </el-steps>
     <div class="min-h-[250px]">
       <CustomForm v-show="step == 0" ref="infoRef" :form-data="form" :form-config="infoConfig" :form-rules="infoRules" :gutter="24" />
+      <div v-if="step == 0" class="flex items-center gap-[16px] mb-[16px]">
+        <span>条码策略：</span>
+        <el-radio-group v-model="barcodeStrategy" aria-label="条码策略">
+          <el-radio value="batch">批条码（整批入库）</el-radio>
+          <el-radio value="box">盒条码（一盒一码）</el-radio>
+        </el-radio-group>
+      </div>
       <CustomForm v-show="step == 1" ref="detailRef" :form-data="form" :form-config="detailConfig" :form-rules="detailRules" :gutter="24" />
       <el-descriptions v-if="step == 2" :column="2" border>
         <el-descriptions-item label="入库类型">{{ labelOf(typeOptions, form.inType) }}</el-descriptions-item>
         <el-descriptions-item label="入库仓库">{{ labelOf(warehouseOptions, form.warehouseId) }}</el-descriptions-item>
         <el-descriptions-item label="库管员">{{ form.keeperName }}</el-descriptions-item>
+        <el-descriptions-item label="条码策略">{{ barcodeStrategy == 'batch' ? '批条码（整批入库）' : '盒条码（一盒一码）' }}</el-descriptions-item>
         <el-descriptions-item label="商品名称">{{ selectedProduct?.productName }}</el-descriptions-item>
         <el-descriptions-item label="规格">{{ selectedProduct?.specification }}</el-descriptions-item>
         <el-descriptions-item label="批号">{{ form.batchNo }}</el-descriptions-item>

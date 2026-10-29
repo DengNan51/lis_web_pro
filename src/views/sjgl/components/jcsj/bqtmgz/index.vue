@@ -3,21 +3,33 @@ import { ref } from "vue";
 import LabelPreview from "./LabelPreview.vue";
 
 // 静态配置沿用原型示例，暂不接入规则保存和条码生成。
-const ruleName = ref("试剂入库");
+const applicationLevel = ref("box");
 const prefix = ref("XXXX");
 const codeType = ref("qr");
 const separator = ref("");
+const serialNumberEnabled = ref(false);
 const fields = ref([
   { name: "商品编码", example: "SJ-SH-0001", enabled: false },
   { name: "批号", example: "23444", enabled: false },
   { name: "有效期", example: "20261227", enabled: false },
   { name: "入库时间", example: "20261027", enabled: false }
 ]);
-const barcodeFields = ref([
-  { name: "商品编码", length: "10", value: "SJ-SH-0001", enabled: false },
-  { name: "批号", length: "6", value: "45345344", enabled: false },
-  { name: "有效期", length: "6", value: "261027", enabled: false }
-]);
+// 两种应用层级严格保留新版原型的示例值和空白单元格。
+const barcodeFields = ref({
+  box: [
+    { name: "固定前值", length: "10", value: "XXXXX", enabled: false },
+    { name: "商品编码", length: "6", value: "45345344", enabled: false },
+    { name: "批号", length: "6", value: "261027", enabled: false },
+    { name: "有效期", length: "5", value: "00001", enabled: false },
+    { name: "盒流水号", length: "", value: "", enabled: false }
+  ],
+  batch: [
+    { name: "固定前值", length: "10", value: "XXXXX", enabled: false },
+    { name: "商品编码", length: "6", value: "45345344", enabled: false },
+    { name: "批号", length: "6", value: "261027", enabled: false },
+    { name: "有效期", length: "6", value: "261231", enabled: false }
+  ]
+});
 </script>
 
 <template>
@@ -30,16 +42,15 @@ const barcodeFields = ref([
       <div class="rules-layout">
         <section class="rules-config">
           <h3 class="section-title">生成规则配置</h3>
-          <div class="rule-inputs">
-            <div>
-              <label class="field-label" for="reagent-rule-name">规则名称</label>
-              <el-input id="reagent-rule-name" v-model="ruleName" />
-            </div>
-            <div>
-              <label class="field-label" for="reagent-rule-prefix">固定前置（选填）</label>
-              <el-input id="reagent-rule-prefix" v-model="prefix" />
-            </div>
-          </div>
+          <div class="field-label">应用层级</div>
+          <el-radio-group v-model="applicationLevel" class="code-types" aria-label="应用层级">
+            <el-radio value="box" border>
+              <span class="code-type-text"><span>盒级条码（一盒一码）</span><span>包含唯一流水号，高值试剂追溯</span></span>
+            </el-radio>
+            <el-radio value="batch" border>
+              <span class="code-type-text"><span>批级条码（一批一码）</span><span>大批量入库，整批扫码免拆箱</span></span>
+            </el-radio>
+          </el-radio-group>
           <div class="field-label">选择条形码类型（二选一）</div>
           <el-radio-group v-model="codeType" class="code-types" aria-label="条形码类型">
             <el-radio value="qr" border>
@@ -50,6 +61,8 @@ const barcodeFields = ref([
             </el-radio>
           </el-radio-group>
           <div v-if="codeType == 'qr'" class="qr-fields">
+            <label class="field-label" for="reagent-rule-prefix">固定前置（选填）</label>
+            <el-input id="reagent-rule-prefix" v-model="prefix" class="mb-[24px]" />
             <div class="fields-heading">
               <span class="font-bold">包含字段与拼接顺序</span>
               <div class="separator-select">
@@ -64,6 +77,7 @@ const barcodeFields = ref([
             </div>
             <div class="field-options">
               <el-checkbox v-for="field in fields" :key="field.name" v-model="field.enabled">{{ field.name }}({{ field.example }})</el-checkbox>
+              <el-checkbox v-if="applicationLevel == 'box'" v-model="serialNumberEnabled">流水号（00001）</el-checkbox>
             </div>
           </div>
           <!-- 一维码按原型切换为定长字段表，实际拼接值仅作静态展示。 -->
@@ -72,7 +86,7 @@ const barcodeFields = ref([
               <tr><th>启用</th><th>包含字段</th><th>截取长度</th><th>实际拼接值</th></tr>
             </thead>
             <tbody>
-              <tr v-for="field in barcodeFields" :key="field.name">
+              <tr v-for="field in barcodeFields[applicationLevel]" :key="applicationLevel + field.name">
                 <td><el-checkbox v-model="field.enabled" :aria-label="'启用' + field.name" /></td>
                 <td>{{ field.name }}</td>
                 <td><el-input v-model="field.length" :aria-label="field.name + '截取长度'" /></td>
@@ -92,7 +106,6 @@ const barcodeFields = ref([
 .rules-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-width: 960px; min-height: 100%; }
 .rules-config { padding: 16px; background: #fcfcfc; }
 .section-title { margin: 0 0 36px; font-size: 16px; font-weight: 700; line-height: 24px; }
-.rule-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-bottom: 28px; }
 .field-label { display: block; margin-bottom: 12px; font-weight: 700; line-height: 20px; }
 .code-types { display: flex; flex-wrap: nowrap; gap: 16px; margin-bottom: 28px; width: 100%; }
 .code-types :deep(.el-radio) { flex: 1; min-width: 0; height: 72px; margin-right: 0; padding: 12px; border-radius: 8px; }

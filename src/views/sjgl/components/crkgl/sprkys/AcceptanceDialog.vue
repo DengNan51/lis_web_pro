@@ -11,6 +11,8 @@ const activeRow = ref({});
 const checks = ref([]);
 const remark = ref("");
 const rejectedAction = ref("");
+// 新增策略选择仅展示界面，不向既有验收接口猜测提交字段。
+const barcodeStrategy = ref("batch");
 const inspectionItems = ["外包装完好、无破损渗漏", "冷链温度符合 2-8℃ 要求", "合格证、说明书齐全", "注册证在效期内", "数量与入库登记一致"];
 
 // 打开单据时重置验收草稿，取消不更改列表。
@@ -19,6 +21,7 @@ const open = (row) => {
   checks.value = [];
   remark.value = "";
   rejectedAction.value = "";
+  barcodeStrategy.value = "batch";
   acceptanceVisible.value = true;
 };
 
@@ -53,6 +56,13 @@ defineExpose({ open });
       <el-checkbox v-for="item in inspectionItems" :key="item" :value="item">{{ item }}：合格</el-checkbox>
     </el-checkbox-group>
     <el-input v-model="remark" type="textarea" placeholder="备注" :rows="2" maxlength="500" />
+    <div class="flex items-center gap-[16px] mt-[16px]">
+      <span>条码策略：</span>
+      <el-radio-group v-model="barcodeStrategy" aria-label="条码策略">
+        <el-radio value="batch">批条码（整批入库）</el-radio>
+        <el-radio value="box">盒条码（一盒一码）</el-radio>
+      </el-radio-group>
+    </div>
     <div class="flex items-center gap-[12px] mt-[16px]"><span>不合格处理</span><el-select v-model="rejectedAction" placeholder="请选择" class="!w-[160px]"><el-option v-for="item in rejectActionOptions" :key="item.value" :label="item.label" :value="item.value" /></el-select></div>
     <template #footer>
       <el-button @click="acceptanceVisible = false">返回</el-button>
