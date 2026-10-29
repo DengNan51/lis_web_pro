@@ -15,7 +15,7 @@ import Requisition from "./components/crkgl/lysq/Requisition.vue";
 import RequisitionReview from "./components/crkgl/lysh/RequisitionReview.vue";
 import Outbound from "./components/crkgl/spck/Outbound.vue";
 import DirectOutbound from "./components/crkgl/zjck/DirectOutbound.vue";
-import Adjustment from "./components/crkgl/Adjustment.vue";
+import Adjustment from "./components/crkgl/tkpyrk/Adjustment.vue";
 import InventoryCount from "./components/kcgl/kcpd/InventoryCount.vue";
 import InventoryWarning from "./components/kcgl/kcyj/InventoryWarning.vue";
 import InventoryLedger from "./components/kcgl/kcmx/InventoryLedger.vue";

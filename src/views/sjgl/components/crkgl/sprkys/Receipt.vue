@@ -2,7 +2,7 @@
 import { onMounted, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import ReceiptRegisterDialog from "../ReceiptRegisterDialog.vue";
+import ReceiptRegisterDialog from "./ReceiptRegisterDialog.vue";
 import AcceptanceDialog from "./AcceptanceDialog.vue";
 import { cancelStockIn, getReagentEnums, getStockInPage, getStockInSummary } from "@/api/server/sjgl/reagentBaseData";
 
