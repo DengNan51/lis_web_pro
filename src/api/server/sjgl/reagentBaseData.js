@@ -7,14 +7,19 @@ import { http } from "@/api/index";
  * 下拉选项来自后端枚举，通过 getReagentEnums 一次取回。
  */
 
-// 试剂管理用到的枚举：分类、专业、存储条件、仓库层级、证书类型、证书状态
+// 试剂管理用到的枚举：分类、专业、存储条件、仓库层级、证书类型、证书状态、入库类型/方式/验收状态、不合格处理、移库状态
 export const REAGENT_ENUM_TYPES = [
   "ReagentCategoryEnum",
   "ReagentProfessionEnum",
   "ReagentStorageConditionEnum",
   "ReagentWarehouseLevelEnum",
   "ReagentCertificateTypeEnum",
-  "ReagentCertificateStatusEnum"
+  "ReagentCertificateStatusEnum",
+  "ReagentStockInTypeEnum",
+  "ReagentStockInMethodEnum",
+  "ReagentStockInStatusEnum",
+  "ReagentRejectActionEnum",
+  "ReagentTransferStatusEnum"
 ];
 
 /** 批量获取枚举，返回 { 枚举名: [{ label, value }] } */
@@ -99,4 +104,57 @@ export const uploadScanFile = (file) => {
 /** 获取扫描件临时访问地址（7 天有效） */
 export const getScanFileUrl = (filename) => {
   return http.request("get", "/system/minio/download", { params: { filename } });
+};
+
+// 商品入库验收
+export const getStockInPage = (data) => {
+  return http.request("post", "/reagent/stockIn/page", { data });
+};
+
+/** 顶部统计：todayCount 今日入库笔数、pendingCount 待验收笔数、todayAmount 今日入库金额 */
+export const getStockInSummary = () => {
+  return http.request("get", "/reagent/stockIn/summary");
+};
+
+/** 手工登记入库，返回入库单号 */
+export const registerStockIn = (data) => {
+  return http.request("post", "/reagent/stockIn/register", { data });
+};
+
+/** 验收：qualified 为 true 时计入库存，false 时需传 rejectAction */
+export const acceptStockIn = (data) => {
+  return http.request("post", "/reagent/stockIn/accept", { data });
+};
+
+export const cancelStockIn = (id) => {
+  return http.request("post", `/reagent/stockIn/cancel/${id}`);
+};
+
+// 库存
+/** 可用库存（数量大于 0，按有效期从早到晚，最多 500 条），keyword 匹配商品名称/编码/简称/批号 */
+export const getAvailableStock = (data) => {
+  return http.request("post", "/reagent/stock/available", { data });
+};
+
+// 商品移库
+export const getTransferPage = (data) => {
+  return http.request("post", "/reagent/transfer/page", { data });
+};
+
+/** 新建移库单，返回移库单号 */
+export const createTransfer = (data) => {
+  return http.request("post", "/reagent/transfer/create", { data });
+};
+
+export const confirmTransfer = (id) => {
+  return http.request("post", `/reagent/transfer/confirm/${id}`);
+};
+
+export const cancelTransfer = (id) => {
+  return http.request("post", `/reagent/transfer/cancel/${id}`);
+};
+
+/** 仪器下拉（移库目标仪器位） */
+export const getInstrumentList = (data = {}) => {
+  return http.request("post", "/pubInstrument/list", { data });
 };
