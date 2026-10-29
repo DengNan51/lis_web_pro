@@ -1,7 +1,7 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import dayjs from "dayjs";
-import StockPage from "./StockPage.vue";
+import ShowTable from "@/components/showTable/index.vue";
 import DocumentWizard from "./DocumentWizard.vue";
 
 const props = defineProps({ outbound: { type: Boolean, default: false } });
@@ -23,19 +23,66 @@ const columns = [
 
 // 两类调整单据按各自原型保留不同标题和单据类型。
 const types = computed(() => props.outbound ? ["破损出库", "盘亏出库"] : ["退库入库", "盘盈入库"]);
-// 类型筛选使用本页明确的类型选项。
-const filters = computed(() => [{ prop: "type", placeholder: "全部类型", options: types.value }]);
 
 // 提交只生成页面内单据，原型未定义的审批流程不自动流转。
 const submitDocument = (form) => {
   rows.value.push({ ...form, id: crypto.randomUUID(), orderNo: "", createdAt: dayjs().format("YYYY-MM-DD HH:mm"), operator: form.keeper, status: "" });
+  search();
 };
+
+const tableRef = ref();
+const query = ref({ keyword: "", date: "", type: "" });
+
+// 使用现有示例模拟分页接口，分页参数由 ShowTable 提供。
+const getListApi = async (params) => {
+  const text = query.value.keyword.trim().toLowerCase();
+  const filtered = rows.value.filter((row) => {
+    if (text && ![row.orderNo, row.productName, row.batchNo, row.reason].filter(Boolean).join(" ").toLowerCase().includes(text)) return false;
+    if (query.value.type && row.type != query.value.type) return false;
+    const date = query.value.date;
+    if (!date) return true;
+    if (!row.createdAt) return false;
+    const rowDate = row.createdAt.slice(0, 10);
+    return rowDate == date;
+  });
+  const start = (params.pageNum - 1) * params.pageSize;
+  return { code: 200, data: { records: filtered.slice(start, start + params.pageSize), total: filtered.length } };
+};
+
+// 查询时重置页码，翻页由 ShowTable 处理。
+const search = () => {
+  tableRef.value.getList({}, true);
+};
+
+onMounted(search);
 </script>
 
 <template>
-  <StockPage :title="outbound ? '破损出库 / 盘亏出库' : '退库入库 / 盘盈入库'" :subtitle="outbound ? '科室破损出库与盘亏出库处理' : '科室退库入库与盘盈入库处理'" :columns="columns" :rows="rows" :filters="filters" :search-fields="['orderNo', 'productName', 'batchNo', 'reason']" :date-range="false">
-    <template #actions><el-button type="primary" @click="wizardRef.open()">新建单据</el-button></template>
-    <template #operation><el-button link type="primary" disabled>审批</el-button><el-button link type="danger" disabled>驳回</el-button></template>
-    <template #dialogs><DocumentWizard ref="wizardRef" title="新建单据" :direction="outbound ? '出库' : '入库'" :types="types" :reasons="outbound ? ['破损', '过期', '停用', '变质'] : []" @submit="submitDocument" /></template>
-  </StockPage>
+  <div class="h-full flex flex-col gap-[8px] bg-white">
+    <div class="box-border h-[49px] shrink-0 flex items-center justify-between gap-4 px-[16px] py-[8px] border-b border-[#e5e6eb] leading-[20px]">
+      <div class="text-[14px] font-bold text-[#303133]">{{ outbound ? '破损出库 / 盘亏出库' : '退库入库 / 盘盈入库' }}</div>
+      <div class="shrink-0"><el-button type="primary" @click="wizardRef.open()">新建单据</el-button></div>
+    </div>
+    <div class="flex items-center flex-wrap gap-[12px] px-[16px]">
+      <el-input v-model="query.keyword" placeholder="请输入单号/商品名称/批号" clearable class="!w-[240px]" @keyup.enter="search" />
+      <el-select v-model="query.type" placeholder="全部类型" clearable class="!w-[150px]">
+        <el-option v-for="item in types" :key="item" :label="item" :value="item" />
+      </el-select>
+      <div>
+        <el-date-picker v-model="query.date" type="date" value-format="YYYY-MM-DD" placeholder="选择日期" class="!w-[260px]" />
+      </div>
+      <el-button type="primary" @click="search">查询</el-button>
+    </div>
+    <div class="min-h-0 flex-1 px-[16px]">
+      <ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="id">
+        <template #operation>
+          <el-button link type="primary" disabled>审批</el-button><el-button link type="danger" disabled>驳回</el-button>
+        </template>
+        <template #status="{ row }">
+          <el-tag v-if="row.status" :type="row.status == '已驳回' ? 'danger' : 'success'" size="small" effect="light">{{ row.status }}</el-tag>
+        </template>
+      </ShowTable>
+    </div>
+    <DocumentWizard ref="wizardRef" title="新建单据" :direction="outbound ? '出库' : '入库'" :types="types" :reasons="outbound ? ['破损', '过期', '停用', '变质'] : []" @submit="submitDocument" />
+  </div>
 </template>

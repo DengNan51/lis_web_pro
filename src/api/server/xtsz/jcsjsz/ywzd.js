@@ -9,6 +9,13 @@ export const getCurrentUserVisitTypes = () => {
 
 // const baseURL="http://192.168.1.100:8080/api/ybsh";
 
+// 获取指定字典类型的下一编码
+export const getDictNextCode = (data) => {
+  return http.request("get", "/system/dict/nextCode", {
+    params: data
+  });
+};
+
 //  分页查询字典列表
 export const getDictList = (data) => {
   return http.request("post", "/system/dict/list", {

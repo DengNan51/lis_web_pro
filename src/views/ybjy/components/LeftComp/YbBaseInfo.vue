@@ -34,7 +34,7 @@ import { LOCAL_DICTS } from "@/stores/localDicts";
 import { useDicts, useFixedDicts, useGroupSystemCodesDicts } from "@/hooks/useDicts";
 import {
   ybjy_left_getPyAndRemake, //获取评语、样本备注
-  ybjy_left_generateSampleNo //获取最大样本号
+  ybjy_left_getMaxGenerateSampleNo //获取最大样本号
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { getDictList } from "@/api/server/xtsz/jcsjsz/ywzd.js";
 import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
@@ -681,7 +681,9 @@ const initAddForm = async () => {
   getPyAndRemake();
 
   // 新增时自动赋值最大样本号
-  const res = await ybjy_left_generateSampleNo(props.groupId);
+  const res = await ybjy_left_getMaxGenerateSampleNo({
+    groupId: props.groupId
+  });
   if (res.code == 200) {
     form.sampleNo = res.data;
   }

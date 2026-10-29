@@ -662,8 +662,9 @@ export function useCanvasRenderer() {
                       const tdDataList = columnDataLists[tdColumnIndex] || [];
                       const record = tdDataList[rowIdx];
                       if (record && record[key] !== undefined) {
+                        // 文本统一为字符串，避免数值 0 被编辑器误识别为换行；空值保持空白。
                         cloneTd.value[0].control.value.push({
-                          value: record[key] === null ? '' : record[key]
+                          value: String(record[key] ?? '')
                         });
                       }
                     }
@@ -692,8 +693,9 @@ export function useCanvasRenderer() {
                     const cloneTd = cloneDeep(td);
 
                     if (td.value[0] && key) {
+                      // 与多列分支保持一致，保留零值文本，缺失值和 null 显示为空白。
                       cloneTd.value[0].control.value.push({
-                        value: record[key] === null ? '' : record[key]
+                        value: String(record[key] ?? '')
                       });
                     }
 

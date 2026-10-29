@@ -86,15 +86,14 @@ export function usePdfPrint() {
             return null
         }
 
-        const orgId = ssoStore.ssoData?.data?.orgId
-        if (!orgId) {
-            ElMessage.error('当前登录用户机构信息为空，无法打印条码')
-            return null
-        }
-
+        // 允许业务指定打印机构，其他调用仍使用登录机构
         printOptions.queryParams = {
-            ...printOptions.queryParams,
-            orgId
+            orgId: ssoStore.ssoData?.data?.orgId,
+            ...printOptions.queryParams
+        }
+        if (!printOptions.queryParams.orgId) {
+            ElMessage.error('打印机构信息为空，无法打印条码')
+            return null
         }
 
         if (forceRemount) {
@@ -306,6 +305,7 @@ export function usePdfPrint() {
                         forceRemount: true,
                         waitForReady: true,
                         queryParams: {
+                            ...baseConfig.queryParams,
                             barcode: barCodesStr
                         }
                     })

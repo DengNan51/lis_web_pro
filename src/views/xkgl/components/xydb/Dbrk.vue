@@ -96,8 +96,8 @@
         <template #inStatus="{ row }">
           <el-tag :type="row.inStatus == 1 ? 'success' : 'warning'" effect="light">{{ row.inStatus == 1 ? "已入库" : "未入库" }}</el-tag>
         </template>
-        <template #rhdBloodType="{ row }">
-          <span :class="{ 'is-negative': getRhdBloodTypeName(row) == '阴性' }">{{ getRhdBloodTypeName(row) }}</span>
+        <template #rhdBloodTypeName="{ row }">
+          <span :class="{ 'is-negative': row.rhdBloodTypeName == '阴性' }">{{ row.rhdBloodTypeName }}</span>
         </template>
         <template #empty>请选择入库单查看血袋</template>
       </ShowTable>
@@ -127,7 +127,6 @@ import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { useSso } from "@/stores/sso";
 import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl";
-import { useDicts } from "@/hooks/useDicts";
 import {
   confirmBloodTransferIn,
   exportBloodTransferIn,
@@ -140,7 +139,6 @@ import {
 } from "@/api/server/xkgl/xydb/bloodTransferIn";
 import BloodBagReceiveDialog from "./BloodBagReceiveDialog.vue";
 
-const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_product_unit"]);
 const orderList = ref([]);
 const orderTotal = ref(0);
 // 单据和血袋明细分别展示各自请求的加载状态。
@@ -171,14 +169,6 @@ const ssoStore = useSso();
 // 机构搜索时排除当前登录医院，避免调入来源为本院。
 const filterOtherHospitals = (item) => !(item.id == ssoStore.ssoData?.data?.orgId);
 
-// 根据字典编码获取血袋列表展示名称。
-const getDictName = (dict, value) => dict?.find((item) => item.value == value)?.name;
-// 转换血量单位编码为列表展示名称。
-const getBloodUnitName = (row) => getDictName(dicts.value.blood_product_unit, row.bloodUnit);
-// 转换 ABO 血型编码为列表展示名称。
-const getAboBloodTypeName = (row) => getDictName(dicts.value.blood_abo_type, row.aboBloodType);
-// 转换 RhD 血型编码为列表展示名称。
-const getRhdBloodTypeName = (row) => getDictName(dicts.value.blood_rhd_type, row.rhdBloodType);
 // 表格展示时给血袋温度补充摄氏度单位。
 const formatBagTemperature = (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "");
 
@@ -196,11 +186,12 @@ const bagColumns = [
   { prop: "inStatus", label: "入库状态", minWidth: 100, align: "center" },
   { prop: "donationCode", label: "血袋号", minWidth: 145 },
   { prop: "componentCode", label: "产品码", minWidth: 110 },
-  { prop: "bloodProduct", label: "血液名称", minWidth: 180 },
+  // 血液名称直接展示接口返回的品种名、血量和单位，与库存列表一致。
+  { prop: "bloodName", label: "血液名称", minWidth: 180 },
   { prop: "bloodVolume", label: "血量", minWidth: 72, align: "center" },
-  { prop: "bloodUnit", label: "单位", minWidth: 72, align: "center", format: getBloodUnitName },
-  { prop: "aboBloodType", label: "ABO", minWidth: 80, align: "center", format: getAboBloodTypeName },
-  { prop: "rhdBloodType", label: "RhD", minWidth: 80, align: "center", format: getRhdBloodTypeName },
+  { prop: "bloodUnitName", label: "单位", minWidth: 72, align: "center" },
+  { prop: "aboBloodTypeName", label: "ABO", minWidth: 80, align: "center" },
+  { prop: "rhdBloodTypeName", label: "RhD", minWidth: 80, align: "center" },
   { prop: "price", label: "价格", minWidth: 90, align: "right" },
   // 失效时间仅展示到分，保留接口原值。
   { prop: "expiryTime", label: "失效时间", minWidth: 160, format: (row) => row.expiryTime && dayjs(row.expiryTime).format("YYYY-MM-DD HH:mm") },

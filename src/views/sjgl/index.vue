@@ -2,26 +2,59 @@
 import { markRaw, ref } from "vue";
 import { Box, SetUp } from "@element-plus/icons-vue";
 import Tree from "@/views/xtsz/components/tree.vue";
-import Warehouse from "./components/ckgl/index.vue";
-import ProductDictionary from "./components/spzdgl/index.vue";
-import ProductCertificates from "./components/spzsgl/index.vue";
-import InstrumentReagents from "./components/yqsj/index.vue";
-import InstrumentProjectReagents from "./components/yqxmsjgl/index.vue";
-import SystemParameters from "./components/xtcssz/index.vue";
-import Receipt from "./components/crkgl/Receipt.vue";
-import Transfer from "./components/crkgl/Transfer.vue";
-import Requisition from "./components/crkgl/Requisition.vue";
-import RequisitionReview from "./components/crkgl/RequisitionReview.vue";
-import Outbound from "./components/crkgl/Outbound.vue";
-import DirectOutbound from "./components/crkgl/DirectOutbound.vue";
+import Warehouse from "./components/jcsj/ckgl/index.vue";
+import ProductDictionary from "./components/jcsj/spzdgl/index.vue";
+import ProductCertificates from "./components/jcsj/spzsgl/index.vue";
+import InstrumentReagents from "./components/jcsj/yqsj/index.vue";
+import InstrumentProjectReagents from "./components/jcsj/yqxmsjgl/index.vue";
+import SystemParameters from "./components/jcsj/xtcssz/index.vue";
+import BarcodeRules from "./components/jcsj/bqtmgz/index.vue";
+import Receipt from "./components/crkgl/sprkys/Receipt.vue";
+import Transfer from "./components/crkgl/spyk/Transfer.vue";
+import Requisition from "./components/crkgl/lysq/Requisition.vue";
+import RequisitionReview from "./components/crkgl/lysh/RequisitionReview.vue";
+import Outbound from "./components/crkgl/spck/Outbound.vue";
+import DirectOutbound from "./components/crkgl/zjck/DirectOutbound.vue";
 import Adjustment from "./components/crkgl/Adjustment.vue";
+import InventoryCount from "./components/kcgl/kcpd/InventoryCount.vue";
+import InventoryWarning from "./components/kcgl/kcyj/InventoryWarning.vue";
+import InventoryLedger from "./components/kcgl/kcmx/InventoryLedger.vue";
+import InventoryTransactions from "./components/kcgl/crkmx/InventoryTransactions.vue";
+import InventoryChanges from "./components/kcgl/kcbhb/InventoryChanges.vue";
 
 const activeKey = ref("ckgl");
+// 当前菜单配置的组件参数。
+const activeAttrs = ref();
+
+// 菜单路径对应右侧组件，未配置的菜单保持空白。
+const componentMap = {
+  ckgl: Warehouse,
+  spzdgl: ProductDictionary,
+  spzsgl: ProductCertificates,
+  yqsj: InstrumentReagents,
+  yqxmsjgl: InstrumentProjectReagents,
+  xtcssz: SystemParameters,
+  bqtmgz: BarcodeRules,
+  sprkys: Receipt,
+  spyk: Transfer,
+  lysq: Requisition,
+  lysh: RequisitionReview,
+  spck: Outbound,
+  zjck: DirectOutbound,
+  tkpyrk: Adjustment,
+  bsppck: Adjustment,
+  kcpd: InventoryCount,
+  kcyj: InventoryWarning,
+  kcmx: InventoryLedger,
+  crkmx: InventoryTransactions,
+  kcbhb: InventoryChanges
+};
 
 // 仅叶子菜单切换右侧内容，未实现的功能暂时保持空白。
 const onTreeClick = ({ data }) => {
   if (data.children && data.children.length) return;
   activeKey.value = data.path;
+  activeAttrs.value = data.attrs;
 };
 
 const defaultProps = {
@@ -37,13 +70,13 @@ const treeData = ref([
     icon: markRaw(SetUp),
     slot: true,
     children: [
-      { path: "ckgl", menuName: "仓库管理" },
-      { path: "spzdgl", menuName: "商品字典管理" },
-      { path: "spzsgl", menuName: "商品证书管理" },
-      { path: "yqsj", menuName: "仪器试剂" },
-      { path: "yqxmsjgl", menuName: "仪器项目试剂关联" },
-      { path: "xtcssz", menuName: "系统参数设置" },
-      { path: "bqtmgz", menuName: "标签条码规则" }
+      { path: "ckgl", menuName: "仓库管理", attrs: {} },
+      { path: "spzdgl", menuName: "商品字典管理", attrs: {} },
+      { path: "spzsgl", menuName: "商品证书管理", attrs: {} },
+      { path: "yqsj", menuName: "仪器试剂", attrs: {} },
+      { path: "yqxmsjgl", menuName: "仪器项目试剂关联", attrs: {} },
+      { path: "xtcssz", menuName: "系统参数设置", attrs: {} },
+      { path: "bqtmgz", menuName: "标签条码规则", attrs: {} }
     ]
   },
   {
@@ -52,16 +85,29 @@ const treeData = ref([
     icon: markRaw(Box),
     slot: true,
     children: [
-      { path: "sprkys", menuName: "商品入库验收" },
-      { path: "spyk", menuName: "商品移库(直接移库)" },
-      { path: "yksq", menuName: "移库申请(暂定)" },
-      { path: "yksp", menuName: "移库审批(暂定)" },
-      { path: "lysq", menuName: "领用申请" },
-      { path: "lysh", menuName: "领用审核" },
-      { path: "spck", menuName: "商品出库" },
-      { path: "zjck", menuName: "直接出库" },
-      { path: "tkpyrk", menuName: "退库/盘盈入库" },
-      { path: "bsppck", menuName: "报损/盘亏出库" }
+      { path: "sprkys", menuName: "商品入库验收", attrs: {} },
+      { path: "spyk", menuName: "商品移库(直接移库)", attrs: {} },
+      { path: "yksq", menuName: "移库申请(暂定)", attrs: {} },
+      { path: "yksp", menuName: "移库审批(暂定)", attrs: {} },
+      { path: "lysq", menuName: "领用申请", attrs: {} },
+      { path: "lysh", menuName: "领用审核", attrs: {} },
+      { path: "spck", menuName: "商品出库", attrs: {} },
+      { path: "zjck", menuName: "直接出库", attrs: {} },
+      { path: "tkpyrk", menuName: "退库/盘盈入库", attrs: {} },
+      { path: "bsppck", menuName: "报损/盘亏出库", attrs: { outbound: true } }
+    ]
+  },
+  {
+    path: "kcgl",
+    menuName: "库存管理",
+    icon: markRaw(Box),
+    slot: true,
+    children: [
+      { path: "kcpd", menuName: "库存盘点", attrs: {} },
+      { path: "kcyj", menuName: "库存预警", attrs: {} },
+      { path: "kcmx", menuName: "库存明细", attrs: {} },
+      { path: "crkmx", menuName: "出入库明细", attrs: {} },
+      { path: "kcbhb", menuName: "库存变化报表", attrs: {} }
     ]
   }
 ]);
@@ -74,20 +120,8 @@ const treeData = ref([
     </div>
 
     <div class="flex-1 min-w-0 h-full overflow-hidden bg-white">
-      <Warehouse v-show="activeKey == 'ckgl'" />
-      <ProductDictionary v-show="activeKey == 'spzdgl'" />
-      <ProductCertificates v-show="activeKey == 'spzsgl'" />
-      <InstrumentReagents v-show="activeKey == 'yqsj'" />
-      <InstrumentProjectReagents v-show="activeKey == 'yqxmsjgl'" />
-      <SystemParameters v-show="activeKey == 'xtcssz'" />
-      <Receipt v-show="activeKey == 'sprkys'" />
-      <Transfer v-show="activeKey == 'spyk'" />
-      <Requisition v-show="activeKey == 'lysq'" />
-      <RequisitionReview v-show="activeKey == 'lysh'" />
-      <Outbound v-show="activeKey == 'spck'" />
-      <DirectOutbound v-show="activeKey == 'zjck'" />
-      <Adjustment v-show="activeKey == 'tkpyrk'" />
-      <Adjustment v-show="activeKey == 'bsppck'" :outbound="true" />
+      <!-- 按菜单重新创建组件，避免共用 Adjustment 的出入库页面复用状态。 -->
+      <component :is="componentMap[activeKey]" :key="activeKey" v-bind="activeAttrs" />
     </div>
   </div>
 </template>

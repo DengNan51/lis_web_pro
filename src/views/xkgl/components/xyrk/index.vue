@@ -90,7 +90,8 @@ const detailTableRows = computed(() =>
     isGroup: true,
     children: group.specList.map((item) => ({
       id: `item-${item.id}`,
-      bloodName: item.bloodName,
+      // 规格名称拼接品种名、数量及单位，仅用于表格展示。
+      bloodName: `${item.bloodName}${item.bloodVolume}${item.bloodUnitName}`,
       abo: getDictName(dicts.value.blood_abo_type, item.aboBloodType),
       rhd: getDictName(dicts.value.blood_rhd_type, item.rhdBloodType),
       price: item.price

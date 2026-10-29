@@ -22,15 +22,6 @@ const router = createRouter({
       path: "/login",
       name: "login",
       component: () => import("../views/login.vue")
-    },
-    {
-      path: "/sjgl",
-      name: "sjgl",
-      sort: 14,
-      meta: {
-        title: "试剂管理"
-      },
-      component: () => import("@/views/sjgl/index.vue")
     }
   ]
 });

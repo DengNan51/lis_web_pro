@@ -138,9 +138,10 @@ const statusOptions = [
   { value: 6, label: "已删除" }
   // { value: 7, label: "库存锁定" }
 ];
+// 交叉类型传枚举编码，与血液品种维护保持一致。
 const crossTypeOptions = [
-  { value: "交叉类", label: "交叉类" },
-  { value: "非交叉类", label: "非交叉类" }
+  { value: "1", label: "交叉类" },
+  { value: "2", label: "非交叉类" }
 ];
 const categoryOptions = computed(() => dicts.value.blood_category);
 const aboOptions = computed(() => dicts.value.blood_abo_type);

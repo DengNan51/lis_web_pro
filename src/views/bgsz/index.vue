@@ -7,10 +7,10 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-[12px] flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
-      <!-- 左侧筛选条件 -->
+      <!-- 左侧筛选条件：下拉选择和日期变更时自动查询 -->
       <el-input v-model="query.barCode" placeholder="请输入条码号" clearable class="w-[150px]" @keyup.enter="handleSearch" />
 
-      <el-select v-model="query.dateType" placeholder="检验日期" clearable class="w-[150px]">
+      <el-select v-model="query.dateType" placeholder="检验日期" clearable class="w-[150px]" @change="handleSearch">
         <el-option label="申请日期" value="1"></el-option>
         <el-option label="检验日期" value="2"></el-option>
         <el-option label="核收日期" value="3"></el-option>
@@ -28,22 +28,23 @@
           format="YYYY-MM-DD HH:mm:ss"
           class="!w-[250px]"
           :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]"
+          @change="handleSearch"
         />
       </div>
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600 flex-shrink-0">送检机构</span>
-        <searchSelectVal v-model="query.externalOrgId" placeholder="请选择送检机构" :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="!w-[150px] ml-2" />
+        <searchSelectVal v-model="query.externalOrgId" placeholder="请选择送检机构" :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="!w-[150px] ml-2" @change="handleSearch" />
       </div>
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600 flex-shrink-0">检测机构</span>
-        <searchSelectVal v-model="query.inspectionOrgId" placeholder="请选择检测机构" :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="!w-[150px] ml-2" />
+        <searchSelectVal v-model="query.inspectionOrgId" placeholder="请选择检测机构" :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="!w-[150px] ml-2" @change="handleSearch" />
       </div>
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">科室</span>
-        <el-select v-model="query.applyDeptId" placeholder="请选择科室" class="w-[150px] ml-2" clearable>
+        <el-select v-model="query.applyDeptId" placeholder="请选择科室" class="w-[150px] ml-2" clearable @change="handleSearch">
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
       </div>
@@ -55,7 +56,7 @@
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">打印状态</span>
-        <el-select v-model="query.isPrinted" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="">
+        <el-select v-model="query.isPrinted" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="" @change="handleSearch">
           <el-option label="全部" value=""></el-option>
           <el-option label="未打印" value="0"></el-option>
           <el-option label="已打印" value="1"></el-option>
@@ -64,7 +65,7 @@
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">样本状态</span>
-        <el-select v-model="query.status" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="">
+        <el-select v-model="query.status" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="" @change="handleSearch">
           <el-option v-for="item in fixedDicts.LabApplyStatus" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
       </div>
@@ -84,7 +85,7 @@
     <div class="flex-1 overflow-hidden p-[12px]">
       <div class="h-full w-full flex gap-[12px]">
         <div class="flex-1 min-w-0 h-full">
-          <ShowTable ref="tableRef" :indexType="false" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange" @handleCurrentChange="handleCurrentChange">
+          <ShowTable ref="tableRef" :indexType="false" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :selection-width="28" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange" @handleCurrentChange="handleCurrentChange">
             <template #status="{ row }">
               <el-tag effect="plain" :type="statusTypeMap[row.status]">{{ row.status }}</el-tag>
             </template>
@@ -229,18 +230,31 @@ const statusTypeMap = {
   未采样: "primary"
 };
 
-const columns = [
-  { prop: "status", label: "样本状态", minWidth: 150 }, // 对应 status5
-  { prop: "visitNo", label: "就诊号", minWidth: 120 }, // 对应 visitNo
-  { prop: "bedNo", label: "床号", minWidth: 100 }, // 对应 bedNo
-  { prop: "patientName", label: "姓名", minWidth: 100 }, // 对应 patientName
-  { prop: "patientSex", label: "性别", minWidth: 60, format: (row) => dicts.value.gender?.find((item) => item.value == row.patientSex)?.name || "" }, // 对应 patientSex
-  { prop: "age", label: "年龄", minWidth: 70, format: (row) => (row.age && row.ageUnit ? `${row.age}${dicts.value.age_unit?.find((item) => item.value == row.ageUnit)?.name || ""}` : "") }, // 对应 age
+// 按当前页状态文案计算列宽，保留标签左右边距 20px、单元格左右边距 12px 和边框空间
+const statusColumnWidth = computed(() => {
+  if (!tableRef.value) return 80;
+  const context = document.createElement("canvas").getContext("2d");
+  context.font = `12px ${getComputedStyle(tableRef.value.$el).fontFamily}`;
+  let width = 70;
+  tableRef.value.tableData.forEach((row) => {
+    width = Math.max(width, Math.ceil(context.measureText(row.status).width) + 34);
+  });
+  return width;
+});
+
+// 样本状态动态适配文案，其余短内容列保持紧凑宽度
+const columns = computed(() => [
+  { prop: "status", label: "样本状态", width: statusColumnWidth.value }, // 对应 status5
+  { prop: "visitNo", label: "就诊号", minWidth: 160 }, // 对应 visitNo
+  { prop: "bedNo", label: "床号", width: 48 }, // 对应 bedNo
+  { prop: "patientName", label: "姓名", minWidth: 200 }, // 对应 patientName
+  { prop: "patientSex", label: "性别", width: 40, format: (row) => dicts.value.gender?.find((item) => item.value == row.patientSex)?.name || "" }, // 对应 patientSex
+  { prop: "age", label: "年龄", width: 40, format: (row) => (row.age && row.ageUnit ? `${row.age}${dicts.value.age_unit?.find((item) => item.value == row.ageUnit)?.name || ""}` : "") }, // 对应 age
   { prop: "sampleGroupName", label: "检验类型", minWidth: 120 }, // 对应 sampleGroupName
   { prop: "sampleType", label: "样本类型", minWidth: 100 }, // 对应 sampleType
   { prop: "barCode", label: "条码号", minWidth: 140 }, // 对应 barCode
-  { prop: "urgentFlag", label: "急", minWidth: 90 }, // 对应 urgentFlag（加急标识）
-  { prop: "labApplyItem", label: "申请项目", minWidth: 150, showOverflowTooltip: true }, // 对应 labApplyItem
+  { prop: "urgentFlag", label: "急", width: 36 }, // 对应 urgentFlag（加急标识）
+  { prop: "labApplyItem", label: "申请项目", minWidth: 200, showOverflowTooltip: true }, // 对应 labApplyItem
   { prop: "testGroupName", label: "检验组", minWidth: 100 }, //
   { prop: "finalReviewTime", label: "报告时间", minWidth: 160 }, // 对应 finalReviewTime
   { prop: "acceptTime", label: "核收时间", minWidth: 160 }, // 对应 acceptTime
@@ -249,14 +263,14 @@ const columns = [
   { prop: "externalOrgName", label: "送检机构", minWidth: 160 }, // 对应 externalOrgName
   { prop: "inspectionOrgName", label: "检测机构", minWidth: 160 }, // 对应 inspectionOrgName
   { prop: "orderTime", label: "申请时间", minWidth: 160 }, // 申请时间 对应 orderTime
-  { prop: "applyDeptName", label: "申请科室", minWidth: 160 }, // 对应 applyDeptName
+  { prop: "applyDeptName", label: "申请科室", minWidth: 90 }, // 对应 applyDeptName
   { prop: "applyUserName", label: "申请医生", minWidth: 160 }, // 对应 applyUserName
-  { prop: "applyCode", label: "申请单号", minWidth: 160 }, // 对应 applyCode
-  { prop: "visitType", label: "病人类型", minWidth: 100, format: (row) => dicts.value.visitType?.find((item) => item.value == row.visitType)?.name || "" }, // 对应 visitType
+  { prop: "applyCode", label: "申请单号", minWidth: 180 }, // 对应 applyCode
+  { prop: "visitType", label: "病人类型", minWidth: 80, format: (row) => dicts.value.visitType?.find((item) => item.value == row.visitType)?.name || "" }, // 对应 visitType
   { prop: "wardName", label: "病区", minWidth: 120 }, // 对应 wardName
   { prop: "phone", label: "联系电话", minWidth: 120 }, // 对应 phone
   { prop: "diagnosis", label: "诊断", minWidth: 120 } // 对应 diagnosis
-];
+]);
 
 const detailList = ref([]);
 const timelineList = ref([]);

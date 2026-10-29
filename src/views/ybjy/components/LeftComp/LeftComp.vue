@@ -557,26 +557,14 @@ const unauditedSampleNum = ref(0);
 //   return tableClickRow.value?.sampleNo || "";
 // });
 
-/**
- * @property count 当次删除数量
- */
+// 右侧保存后保留当前样本和勾选，避免普通刷新默认勾选首行。
 emitter.on("onRefreshLeftTable", async () => {
   if (!tableClickRow.value?.id) return;
 
-  const id = tableClickRow.value.id;
-  await tableRef.value?.getList();
-
-  // 等待表格数据/DOM 更新，再恢复当前行引用，避免高亮与表单数据不同步
-  await nextTick();
-
-  const row = tableRef.value.tableData?.find((item) => item.id === id);
-  if (row) {
-    tableClickRow.value = row;
-    receiveForm.sampleNo = row?.sampleNo;
-    tableRef.value?.setCurrentRow(row);
-    // 刷新后重新向父级同步当前选中行，保证右侧 sampleData 引用更新
-    emit("rowClick", row);
-  }
+  await refreshListAndKeepSelection({
+    rowId: tableClickRow.value.id,
+    selectedIds: tableSelectedRows.value.map((row) => row.id)
+  });
 });
 
 onUnmounted(() => {
@@ -949,6 +937,8 @@ const handleReceive = async () => {
     return;
   }
 
+  const isAutoIncrement = receiveForm.autoIncrement == 1;
+
   try {
     // 调用后端核收接口 - 这里使用检验确认接口
     const requestData = {
@@ -1006,13 +996,15 @@ const handleReceive = async () => {
         ybBaseInfoRef.value?.clearForm();
       }
 
-      // 自动新增核收成功后，重新获取下一次可用样本号
-      if (receiveForm.autoIncrement == 1) {
-        await fetchAutoSampleNo(receiveForm.sampleNo);
+      // 恢复自动新增状态，并获取当前检验组最新可用样本号
+      if (isAutoIncrement) {
+        receiveForm.autoIncrement = 1;
+        await fetchAutoSampleNo();
       }
 
       // 3. 清空条码输入，保留当前样本选择
       clearFilters(["barcode"]);
+      focusBarcodeInput();
     } else {
       // ElMessage.error(res.message || "核收失败");
     }

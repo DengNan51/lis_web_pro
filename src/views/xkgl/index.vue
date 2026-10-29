@@ -1,7 +1,7 @@
 <template>
   <div class="h-full w-full flex overflow-hidden">
     <div class="h-full" style="width: 185px; background: #fff; border-right: 1px solid #e5e6eb">
-      <Tree ref="treeRef" :tree-data="treeData" :props="defaultProps" node-key="path" @onClickNode="onTreeClick" />
+      <Tree ref="treeRef" :tree-data="visibleTreeData" :props="defaultProps" node-key="path" @onClickNode="onTreeClick" />
     </div>
 
     <div class="flex-1 h-full overflow-hidden bg-white">
@@ -15,6 +15,8 @@
 <script setup>
 import { markRaw, ref, onMounted, nextTick, shallowRef } from "vue";
 import { Box, DataAnalysis, SetUp } from "@element-plus/icons-vue";
+import { useRoute } from "vue-router";
+import { getChildMenu } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import Tree from "@/views/xtsz/components/tree.vue";
 import FloatNotice from "@/views/xkgl/components/FloatNotice.vue";
 import Yxzy from "@/views/xkgl/components/yxzy/index.vue";
@@ -39,9 +41,12 @@ import Fxmjpz from "@/views/xkgl/components/Fxmjpz.vue";
 import Xkzd from "@/views/xkgl/components/Xkzd.vue";
 import Xtcs from "@/views/xkgl/components/Xtcs.vue";
 
+const route = useRoute();
 const treeRef = ref();
 const activeKey = ref("");
 const activeComp = shallowRef();
+// 授权菜单加载成功前不展示目录。
+const visibleTreeData = ref([]);
 
 const defaultProps = {
   children: "children",
@@ -163,9 +168,30 @@ const getFirstLeaf = (list = []) => {
   return null;
 };
 
+// 按授权菜单路径过滤原目录，保留原有名称、图标和顺序，移除空分组。
+const filterTreeData = (menus) => {
+  const menuPaths = menus.flatMap((item) => item.children.map((child) => child.path));
+  return treeData.value.map((item) => ({
+    ...item,
+    children: item.children.filter((child) => menuPaths.includes(child.path))
+  })).filter((item) => item.children.length > 0);
+};
+
+// 获取当前用户的血库菜单权限，只更新用于展示的目录。
+const loadMenuData = async () => {
+  const { menuTreeVOList, userId } = JSON.parse(localStorage.getItem("user-info")).data;
+  const menu = menuTreeVOList.find((item) => item.path == route.path);
+  if (!menu || !userId) return;
+  const menuInfo = await getChildMenu({ userId, parentId: menu.id });
+  if (menuInfo.code == 200) {
+    visibleTreeData.value = filterTreeData(menuInfo.data);
+  }
+};
+
 onMounted(async () => {
+  await loadMenuData();
   await nextTick();
-  const firstLeaf = getFirstLeaf(treeData.value);
+  const firstLeaf = getFirstLeaf(visibleTreeData.value);
   if (!firstLeaf) return;
   treeRef.value?.setCurrent(firstLeaf.path);
   switchComp(firstLeaf.path);
