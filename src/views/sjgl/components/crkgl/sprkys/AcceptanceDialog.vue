@@ -1,7 +1,11 @@
 <script setup>
 import { ref } from "vue";
+import { ElMessage } from "element-plus";
+import { acceptStockIn } from "@/api/server/sjgl/reagentBaseData";
 
-const emit = defineEmits(["submit"]);
+defineProps({ rejectActionOptions: { type: Array, required: true } });
+const emit = defineEmits(["saved"]);
+const accepting = ref(false);
 const acceptanceVisible = ref(false);
 const activeRow = ref({});
 const checks = ref([]);
@@ -18,10 +22,21 @@ const open = (row) => {
   acceptanceVisible.value = true;
 };
 
-// 将验收结果交回页面更新对应单据。
-const finishAcceptance = (qualified) => {
-  emit("submit", { id: activeRow.value.id, qualified, remark: remark.value, rejectedAction: rejectedAction.value });
-  acceptanceVisible.value = false;
+// 合格计入库存，不合格必须选择处理方式；成功后关闭并刷新页面。
+const finishAcceptance = async (qualified) => {
+  if (!qualified && !rejectedAction.value) {
+    ElMessage.warning("请选择不合格处理方式");
+    return;
+  }
+  accepting.value = true;
+  try {
+    await acceptStockIn({ id: activeRow.value.id, qualified, acceptItems: checks.value, acceptRemark: remark.value, rejectAction: qualified ? undefined : rejectedAction.value });
+    ElMessage.success(qualified ? "验收合格，已计入库存" : "已记录验收不合格");
+    acceptanceVisible.value = false;
+    emit("saved");
+  } finally {
+    accepting.value = false;
+  }
 };
 
 defineExpose({ open });
@@ -31,19 +46,19 @@ defineExpose({ open });
   <el-dialog v-model="acceptanceVisible" :title="`验收入库 ${activeRow.orderNo}`" width="800px" append-to-body destroy-on-close :close-on-click-modal="false">
     <el-descriptions :column="2" border class="mb-[16px]">
       <el-descriptions-item label="商品">{{ activeRow.productName }}</el-descriptions-item><el-descriptions-item label="批号">{{ activeRow.batchNo }}</el-descriptions-item>
-      <el-descriptions-item label="数量">{{ activeRow.quantity }}</el-descriptions-item><el-descriptions-item label="入库单号">{{ activeRow.orderNo }}</el-descriptions-item>
-      <el-descriptions-item label="仓库">{{ activeRow.warehouse }}</el-descriptions-item><el-descriptions-item label="供应商">{{ activeRow.supplier }}</el-descriptions-item>
+      <el-descriptions-item label="数量">{{ activeRow.quantity }}{{ activeRow.packageUnit }}</el-descriptions-item><el-descriptions-item label="入库单号">{{ activeRow.orderNo }}</el-descriptions-item>
+      <el-descriptions-item label="仓库">{{ activeRow.warehouseName }}</el-descriptions-item><el-descriptions-item label="供应商">{{ activeRow.supplier }}</el-descriptions-item>
     </el-descriptions>
     <el-checkbox-group v-model="checks" class="flex flex-col gap-[8px] mb-[16px]">
       <el-checkbox v-for="item in inspectionItems" :key="item" :value="item">{{ item }}：合格</el-checkbox>
     </el-checkbox-group>
-    <el-input v-model="remark" type="textarea" placeholder="备注" :rows="2" />
-    <div class="flex items-center gap-[12px] mt-[16px]"><span>不合格处理</span><el-select v-model="rejectedAction" placeholder="请选择" class="!w-[160px]"><el-option label="退货" value="退货" /><el-option label="报损" value="报损" /></el-select></div>
+    <el-input v-model="remark" type="textarea" placeholder="备注" :rows="2" maxlength="500" />
+    <div class="flex items-center gap-[12px] mt-[16px]"><span>不合格处理</span><el-select v-model="rejectedAction" placeholder="请选择" class="!w-[160px]"><el-option v-for="item in rejectActionOptions" :key="item.value" :label="item.label" :value="item.value" /></el-select></div>
     <template #footer>
       <el-button @click="acceptanceVisible = false">返回</el-button>
       <el-button @click="acceptanceVisible = false">取消验收</el-button>
-      <el-button type="danger" plain @click="finishAcceptance(false)">验收不合格</el-button>
-      <el-button type="primary" :disabled="checks.length != inspectionItems.length" @click="finishAcceptance(true)">验收合格入库</el-button>
+      <el-button type="danger" plain :loading="accepting" @click="finishAcceptance(false)">验收不合格</el-button>
+      <el-button type="primary" :loading="accepting" :disabled="checks.length != inspectionItems.length" @click="finishAcceptance(true)">验收合格入库</el-button>
     </template>
   </el-dialog>
 </template>

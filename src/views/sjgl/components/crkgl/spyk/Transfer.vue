@@ -1,49 +1,65 @@
 <script setup>
 import { onMounted, ref } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import TransferDialog from "./TransferDialog.vue";
+import { cancelTransfer, confirmTransfer, getTransferPage } from "@/api/server/sjgl/reagentBaseData";
 
 const dialogRef = ref();
-const rows = ref([
-  { id: "1", orderNo: "YK2061012-0001", createdAt: "2026-10-12 09:05", productName: "需氧血培养瓶", quantity: "2瓶", sourceWarehouse: "检验科二级库", targetWarehouse: "微生物培养室", operator: "XXX", status: "已完成", confirmation: "已确认" },
-  { id: "2", orderNo: "YK2061012-0002", createdAt: "2026-10-12 09:10", productName: "谷丙转氨酶测定试剂盒", quantity: "3盒", sourceWarehouse: "检验科二级库", targetWarehouse: "生化组", operator: "XXX", status: "未完成", confirmation: "未确认" }
-]);
 const columns = [
-  { prop: "orderNo", label: "移库单号", minWidth: 180 }, { prop: "createdAt", label: "移库时间", minWidth: 160 },
+  { prop: "orderNo", label: "移库单号", minWidth: 180 }, { prop: "createTime", label: "移库时间", minWidth: 160 },
   { prop: "productName", label: "商品", minWidth: 240 }, { prop: "batchNo", label: "批号", minWidth: 120 },
-  { prop: "quantity", label: "数量", width: 80 }, { prop: "sourceWarehouse", label: "移出", minWidth: 130 },
-  { prop: "targetWarehouse", label: "移入", minWidth: 130 }, { prop: "operator", label: "操作人", width: 90 },
+  { prop: "quantity", label: "数量", width: 80 }, { prop: "sourceWarehouseName", label: "移出", minWidth: 130 },
+  { prop: "targetWarehouseName", label: "移入", minWidth: 130 }, { prop: "operatorName", label: "操作人", width: 90 },
   { prop: "status", label: "状态", width: 100 }, { prop: "confirmation", label: "确认移库", width: 100 },
-  { prop: "operation", label: "操作", width: 110, fixed: "right" }
+  { prop: "operation", label: "操作", width: 140, fixed: "right" }
 ];
-// 仅更新当前页面明确的移库确认状态。
-const confirmTransfer = (row) => {
-  row.status = "已完成";
-  row.confirmation = "已确认";
-  search();
+// 确认后库存加入移入库位。
+const confirmRow = async (row) => {
+  try {
+    await ElMessageBox.confirm(`确认移库单 ${row.orderNo} 已移入 ${row.targetWarehouseName} 吗？`, "提示", { type: "warning" });
+  } catch (e) {
+    return;
+  }
+  await confirmTransfer(row.id);
+  ElMessage.success("确认成功");
+  refresh();
+};
+
+// 撤销未完成单据后库存退回移出库位。
+const cancelRow = async (row) => {
+  try {
+    await ElMessageBox.confirm(`确定撤销移库单 ${row.orderNo} 吗？库存将退回 ${row.sourceWarehouseName}`, "提示", { type: "warning" });
+  } catch (e) {
+    return;
+  }
+  await cancelTransfer(row.id);
+  ElMessage.success("撤销成功");
+  refresh();
 };
 
 const tableRef = ref();
 const query = ref({ keyword: "", date: "" });
 
-// 使用现有示例模拟分页接口，分页参数由 ShowTable 提供。
-const getListApi = async (params) => {
-  const text = query.value.keyword.trim().toLowerCase();
-  const filtered = rows.value.filter((row) => {
-    if (text && ![row.orderNo, row.productName, row.batchNo].filter(Boolean).join(" ").toLowerCase().includes(text)) return false;
-    const date = query.value.date;
-    if (!date) return true;
-    if (!row.createdAt) return false;
-    const rowDate = row.createdAt.slice(0, 10);
-    return rowDate >= date[0] && rowDate <= date[1];
+// 分页参数由 ShowTable 提供，日期按区间查询。
+const getListApi = (params) => {
+  return getTransferPage({
+    pageNum: params.pageNum,
+    pageSize: params.pageSize,
+    keyword: query.value.keyword.trim(),
+    startDate: query.value.date?.[0],
+    endDate: query.value.date?.[1]
   });
-  const start = (params.pageNum - 1) * params.pageSize;
-  return { code: 200, data: { records: filtered.slice(start, start + params.pageSize), total: filtered.length } };
 };
 
 // 查询时重置页码，翻页由 ShowTable 处理。
 const search = () => {
   tableRef.value.getList({}, true);
+};
+
+// 确认、撤销后保留当前页刷新。
+const refresh = () => {
+  tableRef.value.getList();
 };
 
 onMounted(search);
@@ -68,13 +84,18 @@ onMounted(search);
     <div class="min-h-0 flex-1 px-[16px]">
       <ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="id">
         <template #operation="{ row }">
-          <el-button link type="primary" :disabled="row.confirmation == '已确认'" @click="confirmTransfer(row)">确认移库</el-button>
+          <el-button link type="primary" :disabled="row.status != '1'" @click="confirmRow(row)">确认移库</el-button>
+          <el-button link type="danger" :disabled="row.status != '1'" @click="cancelRow(row)">撤销</el-button>
         </template>
         <template #status="{ row }">
-          <el-tag v-if="row.status" :type="row.status == '未完成' ? 'warning' : 'success'" size="small" effect="light">{{ row.status }}</el-tag>
+          <el-tag v-if="row.status" :type="row.status == '1' ? 'warning' : row.status == '3' ? 'danger' : 'success'" size="small" effect="light">{{ row.statusName }}</el-tag>
         </template>
+        <template #quantity="{ row }">{{ row.quantity }}{{ row.packageUnit }}</template>
+        <template #sourceWarehouseName="{ row }">{{ row.sourceWarehouseName }}{{ row.sourceInstrumentName ? ` / ${row.sourceInstrumentName}` : '' }}</template>
+        <template #targetWarehouseName="{ row }">{{ row.targetWarehouseName }}{{ row.targetInstrumentName ? ` / ${row.targetInstrumentName}` : '' }}</template>
+        <template #confirmation="{ row }">{{ row.status == '2' ? '已确认' : row.status == '1' ? '未确认' : '—' }}</template>
       </ShowTable>
     </div>
-    <TransferDialog ref="dialogRef" />
+    <TransferDialog ref="dialogRef" @saved="search" />
   </div>
 </template>
