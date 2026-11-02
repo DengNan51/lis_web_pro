@@ -12,6 +12,7 @@ window.$ob = observer;
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import ElementPlus, { messageDefaults } from 'element-plus'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import App from './App.vue'
 import router from './router'
 import './style/index.scss';
@@ -60,6 +61,7 @@ app.component('zy-button', ZYButton);
 
 app.use(createPinia())
 app.use(router)
-app.use(ElementPlus, { zIndex: 3000 })
+// 全局设置中文，确保命令式弹窗也使用中文文案
+app.use(ElementPlus, { zIndex: 3000, locale: zhCn })
 app.use(sutable)
 app.mount('#hisDom')
