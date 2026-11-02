@@ -81,7 +81,7 @@ defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="新增出库单（直接出库）" width="90%" append-to-body destroy-on-close :close-on-click-modal="false">
+  <el-dialog v-model="visible" title="新增出库单（直接出库）" width="1200px" append-to-body destroy-on-close :close-on-click-modal="false">
     <div class="max-h-[70vh] overflow-auto pr-[8px]">
       <div class="text-[14px] font-bold mb-[12px]">填写出库信息</div>
       <CustomForm :form-data="form" :form-config="formConfig" :gutter="24" />
