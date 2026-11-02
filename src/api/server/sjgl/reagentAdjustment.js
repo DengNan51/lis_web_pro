@@ -1,0 +1,20 @@
+import { http } from "@/api/index";
+
+// 直接出库
+export const getDirectOutPage = (data) => http.request("post", "/reagent/directOut/page", { data });
+export const getDirectOutStockBatch = (warehouseId) => http.request("get", "/reagent/directOut/stockBatch", { params: { warehouseId } });
+export const saveDirectOut = (data) => http.request("post", "/reagent/directOut/save", { data });
+
+// 退库/盘盈入库
+export const getInOrderPage = (data) => http.request("post", "/reagent/inOrder/page", { data });
+export const getInOrderProductOptions = (params) => http.request("get", "/reagent/inOrder/productOptions", { params });
+export const createInOrder = (data) => http.request("post", "/reagent/inOrder/create", { data });
+export const approveInOrder = (data) => http.request("post", "/reagent/inOrder/approve", { data });
+export const rejectInOrder = (data) => http.request("post", "/reagent/inOrder/reject", { data });
+
+// 破损/盘亏出库
+export const getLossOutPage = (data) => http.request("post", "/reagent/lossOut/page", { data });
+export const getLossOutProductOptions = (params) => http.request("get", "/reagent/lossOut/productOptions", { params });
+export const createLossOut = (data) => http.request("post", "/reagent/lossOut/create", { data });
+export const approveLossOut = (data) => http.request("post", "/reagent/lossOut/approve", { data });
+export const rejectLossOut = (data) => http.request("post", "/reagent/lossOut/reject", { data });
