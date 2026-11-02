@@ -86,6 +86,7 @@ const submit = async () => {
   try {
     const res = await registerStockIn({ ...form.value });
     ElMessage.success(`登记成功，入库单号：${res.data}`);
+    ElMessage.info("标签生成暂未接入，未生成实际标签");
     visible.value = false;
     emit("saved");
   } finally {
@@ -129,7 +130,7 @@ defineExpose({ open });
       <el-button @click="visible = false">取消</el-button>
       <el-button v-if="step > 0" @click="step--">上一步</el-button>
       <el-button v-if="step < 2" type="primary" @click="next">下一步</el-button>
-      <el-button v-else type="primary" :loading="saving" @click="submit">提交</el-button>
+      <el-button v-else type="primary" :loading="saving" @click="submit">提交并生成标签</el-button>
     </template>
   </el-dialog>
 </template>
