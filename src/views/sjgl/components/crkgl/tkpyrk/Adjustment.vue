@@ -24,7 +24,7 @@ const types = computed(() => (props.outbound ? ["破损出库", "盘亏出库"] 
 const reviewDocument = async (row, approved) => {
   if (reviewing.value || row.status != 1) return;
   try {
-    const { value } = await ElMessageBox.prompt(approved ? "请输入审批意见（非必填）" : "请输入驳回原因（非必填）", approved ? "审批单据" : "驳回单据");
+    const { value } = await ElMessageBox.prompt(approved ? "请输入审批意见（非必填）" : "请输入驳回原因（非必填）", approved ? "审批单据" : "驳回单据", { confirmButtonText: "确定", cancelButtonText: "取消" });
     reviewing.value = true;
     const api = props.outbound ? (approved ? approveLossOut : rejectLossOut) : (approved ? approveInOrder : rejectInOrder);
     const res = await api({ id: row.id, remark: value });
