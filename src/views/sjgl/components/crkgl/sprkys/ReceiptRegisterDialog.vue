@@ -2,26 +2,28 @@
 import { computed, ref } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { getEnabledProductList, getEnabledWarehouseList, registerStockIn } from "@/api/server/sjgl/reagentBaseData";
+import { getEnabledProductList, getEnabledWarehouseList } from "@/api/server/sjgl/reagentBaseData";
+import ReceiptItemsTable from "./ReceiptItemsTable.vue";
 
 const props = defineProps({ typeOptions: { type: Array, required: true } });
 const emit = defineEmits(["saved"]);
 const visible = ref(false);
-const saving = ref(false);
+const loading = ref(false);
 const step = ref(0);
 const infoRef = ref();
-const detailRef = ref();
 const form = ref({});
+const details = ref([]);
 const warehouses = ref([]);
 const products = ref([]);
-// 条码策略暂作静态选择，接口字段确认后再随入库单提交。
-const barcodeStrategy = ref("batch");
+let detailId = 0;
 
+// 仓库下拉继续使用不涉及入库单结构的基础查询。
 const warehouseOptions = computed(() => warehouses.value.map((item) => ({ label: item.warehouseName, value: item.id })));
-const productOptions = computed(() => products.value.map((item) => ({ label: `${item.productName}（${item.specification || item.productCode}）`, value: item.id })));
-const labelOf = (options, value) => options.find((item) => item.value == value)?.label || "";
+// 明细数量与金额按当前填写内容汇总，不代表实际入库结果。
+const totalQuantity = computed(() => details.value.reduce((sum, item) => sum + Number(item.quantity || 0), 0));
+const totalAmount = computed(() => details.value.reduce((sum, item) => sum + Number(item.amount || 0), 0).toFixed(2));
 
-// 入库信息：入库类型、入库仓库必填，库管员不填时后端取仓库负责人。
+// 入库信息沿用已有字段；每行条码策略在商品明细中选择。
 const infoConfig = computed(() => [
   { type: "select", prop: "inType", label: "入库类型", span: 12, labelPosition: "right", options: props.typeOptions, attrs: { placeholder: "请选择入库类型" } },
   { type: "select", prop: "warehouseId", label: "入库仓库", span: 12, labelPosition: "right", options: warehouseOptions.value, attrs: { placeholder: "请选择入库仓库", filterable: true }, events: { change: changeWarehouse } },
@@ -31,106 +33,118 @@ const infoRules = {
   inType: [{ required: true, message: "请选择入库类型", trigger: "change" }],
   warehouseId: [{ required: true, message: "请选择入库仓库", trigger: "change" }]
 };
-// 商品明细：商品、批号、有效期、数量必填。
-const detailConfig = computed(() => [
-  { type: "select", prop: "productId", label: "商品名称", span: 24, labelPosition: "right", options: productOptions.value, attrs: { placeholder: "请选择商品", filterable: true } },
-  { type: "input", prop: "batchNo", label: "批号", span: 12, labelPosition: "right", attrs: { placeholder: "请输入批号", maxlength: 100 } },
-  { type: "date", prop: "productionDate", label: "生产日期", span: 12, labelPosition: "right", attrs: { type: "date", valueFormat: "YYYY-MM-DD", placeholder: "请选择生产日期" } },
-  { type: "date", prop: "expiryDate", label: "有效期", span: 12, labelPosition: "right", attrs: { type: "date", valueFormat: "YYYY-MM-DD", placeholder: "请选择有效期" } },
-  { type: "input-number", prop: "quantity", label: "数量", span: 12, labelPosition: "right", attrs: { min: 1, precision: 0, controlsPosition: "right" } },
-  { type: "input-number", prop: "unitPrice", label: "单价", span: 12, labelPosition: "right", attrs: { min: 0, precision: 2, controlsPosition: "right" } }
-]);
-const detailRules = {
-  productId: [{ required: true, message: "请选择商品", trigger: "change" }],
-  batchNo: [{ required: true, message: "请输入批号", trigger: "blur" }],
-  expiryDate: [{ required: true, message: "请选择有效期", trigger: "change" }],
-  quantity: [{ required: true, message: "请输入数量", trigger: "change" }]
-};
 
-const selectedProduct = computed(() => products.value.find((item) => item.id == form.value.productId));
-const amount = computed(() => (form.value.unitPrice != null && form.value.quantity ? (form.value.unitPrice * form.value.quantity).toFixed(2) : ""));
-
-// 选择仓库后，库管员为空时带出仓库负责人。
+// 切换仓库时带出对应负责人。
 const changeWarehouse = (value) => {
   const warehouse = warehouses.value.find((item) => item.id == value);
-  if (warehouse && !form.value.keeperName) form.value.keeperName = warehouse.managerName || "";
+  form.value.keeperName = warehouse ? warehouse.managerName : "";
 };
 
-// 打开时清空上次草稿，仓库和商品只列出已启用的。
+// 添加独立商品行，同一商品允许填写不同批号。
+const addDetail = () => {
+  details.value.push({ localId: ++detailId, productId: undefined, productName: "", packageUnit: "", batchNo: "", expiryDate: "", quantity: undefined, amount: 0, barcodeStrategy: "batch" });
+};
+
+// 商品名称与单位取自用户实际选择的商品。
+const changeProduct = (row) => {
+  const product = products.value.find((item) => item.id == row.productId);
+  row.productName = product.productName;
+  row.packageUnit = product.packageUnit;
+};
+
+// 删除当前草稿行，不操作后端数据。
+const removeDetail = (index) => {
+  details.value.splice(index, 1);
+};
+
+// 每次打开清空草稿，只查询仓库和商品，不调用入库业务接口。
 const open = async () => {
-  form.value = { inType: props.typeOptions[0]?.value || "", warehouseId: undefined, keeperName: "", productId: undefined, batchNo: "", productionDate: "", expiryDate: "", quantity: undefined, unitPrice: undefined };
+  form.value = { inType: "", warehouseId: undefined, keeperName: "" };
+  details.value = [];
+  detailId = 0;
+  addDetail();
   step.value = 0;
-  barcodeStrategy.value = "batch";
   visible.value = true;
-  const [warehouseRes, productRes] = await Promise.all([getEnabledWarehouseList(), getEnabledProductList()]);
-  warehouses.value = warehouseRes.data || [];
-  products.value = productRes.data || [];
-};
-
-// 当前步骤校验通过后进入下一步。
-const next = () => {
-  const formRef = step.value == 0 ? infoRef : detailRef;
-  formRef.value.validate((valid) => {
-    if (!valid) return;
-    if (step.value == 1 && form.value.productionDate && form.value.expiryDate && form.value.productionDate > form.value.expiryDate) {
-      ElMessage.warning("生产日期不能晚于有效期");
-      return;
-    }
-    step.value++;
-  });
-};
-
-// 提交后生成未验收的入库单，失败时保留弹窗。标签打印尚未实现。
-const submit = async () => {
-  saving.value = true;
+  loading.value = true;
   try {
-    const res = await registerStockIn({ ...form.value });
-    ElMessage.success(`登记成功，入库单号：${res.data}`);
-    ElMessage.info("标签生成暂未接入，未生成实际标签");
-    visible.value = false;
-    emit("saved");
+    const [warehouseRes, productRes] = await Promise.all([getEnabledWarehouseList(), getEnabledProductList()]);
+    warehouses.value = warehouseRes.data;
+    products.value = productRes.data;
   } finally {
-    saving.value = false;
+    loading.value = false;
   }
+};
+
+// 按步骤校验，所有商品行填写完整后才能确认。
+const next = () => {
+  if (step.value == 0) {
+    infoRef.value.validate((valid) => {
+      if (valid) step.value++;
+    });
+    return;
+  }
+  if (!details.value.length) {
+    ElMessage.warning("请至少添加一行商品");
+    return;
+  }
+  const index = details.value.findIndex((item) => !item.productId || !item.batchNo.trim() || !item.expiryDate || !item.quantity || item.quantity < 1 || !Number.isFinite(item.amount) || item.amount < 0);
+  if (index >= 0) {
+    ElMessage.warning(`请完整填写第 ${index + 1} 行商品、批号、效期、数量和金额`);
+    return;
+  }
+  step.value++;
+};
+
+// 新版多商品登记接口未接入，仅将草稿交给页面演示。
+const submit = () => {
+  const warehouse = warehouses.value.find((item) => item.id == form.value.warehouseId);
+  const type = props.typeOptions.find((item) => item.value == form.value.inType);
+  emit("saved", { ...form.value, inTypeName: type.label, warehouseName: warehouse.warehouseName, details: details.value.map((item) => ({ ...item, batchNo: item.batchNo.trim() })), totalQuantity: totalQuantity.value, totalAmount: Number(totalAmount.value) });
+  visible.value = false;
 };
 
 defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="手工登记入库" width="840px" append-to-body destroy-on-close :close-on-click-modal="false">
+  <el-dialog v-model="visible" title="手工登记入库" width="1200px" append-to-body destroy-on-close :close-on-click-modal="false">
     <el-steps :active="step" finish-status="success" align-center class="mb-[24px]">
       <el-step title="入库信息" /><el-step title="商品明细" /><el-step title="确认信息" />
     </el-steps>
-    <div class="min-h-[250px]">
+    <div v-loading="loading" class="min-h-[250px] max-h-[60vh] overflow-auto">
       <CustomForm v-show="step == 0" ref="infoRef" :form-data="form" :form-config="infoConfig" :form-rules="infoRules" :gutter="24" />
-      <div v-if="step == 0" class="flex items-center gap-[16px] mb-[16px]">
-        <span>条码策略：</span>
-        <el-radio-group v-model="barcodeStrategy" aria-label="条码策略">
-          <el-radio value="batch">批条码（整批入库）</el-radio>
-          <el-radio value="box">盒条码（一盒一码）</el-radio>
-        </el-radio-group>
+      <div v-if="step == 1">
+        <el-table :data="details" row-key="localId" border max-height="420px">
+          <el-table-column type="index" label="行" width="50" />
+          <el-table-column label="商品明细" min-width="230">
+            <template #default="{ row }"><el-select v-model="row.productId" filterable placeholder="请选择商品" @change="changeProduct(row)"><el-option v-for="item in products" :key="item.id" :label="item.productName" :value="item.id" /></el-select></template>
+          </el-table-column>
+          <el-table-column label="批号" min-width="140"><template #default="{ row }"><el-input v-model="row.batchNo" placeholder="请输入批号" maxlength="100" /></template></el-table-column>
+          <el-table-column label="效期" width="160"><template #default="{ row }"><el-date-picker v-model="row.expiryDate" type="date" value-format="YYYY-MM-DD" placeholder="请选择效期" class="!w-full" /></template></el-table-column>
+          <el-table-column label="数量" width="110"><template #default="{ row }"><el-input-number v-model="row.quantity" :min="1" :precision="0" :controls="false" class="!w-full" /></template></el-table-column>
+          <el-table-column label="条码策略" width="180"><template #default="{ row }"><el-radio-group v-model="row.barcodeStrategy" :aria-label="`第${row.localId}行条码策略`"><el-radio value="batch">批条码</el-radio><el-radio value="box">盒条码</el-radio></el-radio-group></template></el-table-column>
+          <el-table-column label="金额" width="130"><template #default="{ row }"><el-input-number v-model="row.amount" :min="0" :precision="2" :controls="false" class="!w-full" /></template></el-table-column>
+          <el-table-column label="操作" width="70" fixed="right"><template #default="{ $index }"><el-button link type="danger" @click="removeDetail($index)">删除</el-button></template></el-table-column>
+        </el-table>
+        <el-button type="primary" plain class="mt-[12px]" @click="addDetail">添加商品</el-button>
       </div>
-      <CustomForm v-show="step == 1" ref="detailRef" :form-data="form" :form-config="detailConfig" :form-rules="detailRules" :gutter="24" />
-      <el-descriptions v-if="step == 2" :column="2" border>
-        <el-descriptions-item label="入库类型">{{ labelOf(typeOptions, form.inType) }}</el-descriptions-item>
-        <el-descriptions-item label="入库仓库">{{ labelOf(warehouseOptions, form.warehouseId) }}</el-descriptions-item>
-        <el-descriptions-item label="库管员">{{ form.keeperName }}</el-descriptions-item>
-        <el-descriptions-item label="条码策略">{{ barcodeStrategy == 'batch' ? '批条码（整批入库）' : '盒条码（一盒一码）' }}</el-descriptions-item>
-        <el-descriptions-item label="商品名称">{{ selectedProduct?.productName }}</el-descriptions-item>
-        <el-descriptions-item label="规格">{{ selectedProduct?.specification }}</el-descriptions-item>
-        <el-descriptions-item label="批号">{{ form.batchNo }}</el-descriptions-item>
-        <el-descriptions-item label="生产日期">{{ form.productionDate }}</el-descriptions-item>
-        <el-descriptions-item label="有效期">{{ form.expiryDate }}</el-descriptions-item>
-        <el-descriptions-item label="数量">{{ form.quantity }}{{ selectedProduct?.packageUnit || "" }}</el-descriptions-item>
-        <el-descriptions-item label="金额">{{ amount }}</el-descriptions-item>
-      </el-descriptions>
+      <template v-if="step == 2">
+        <el-descriptions :column="2" border class="mb-[16px]">
+          <el-descriptions-item label="入库单号">待后端生成</el-descriptions-item>
+          <el-descriptions-item label="入库类型">{{ typeOptions.find(item => item.value == form.inType)?.label }}</el-descriptions-item>
+          <el-descriptions-item label="入库仓库">{{ warehouseOptions.find(item => item.value == form.warehouseId)?.label }}</el-descriptions-item>
+          <el-descriptions-item label="库管员">{{ form.keeperName }}</el-descriptions-item>
+          <el-descriptions-item label="总数量">{{ totalQuantity }}</el-descriptions-item>
+          <el-descriptions-item label="总金额">{{ totalAmount }}</el-descriptions-item>
+        </el-descriptions>
+        <ReceiptItemsTable :details="details" />
+      </template>
     </div>
     <template #footer>
       <el-button @click="visible = false">取消</el-button>
       <el-button v-if="step > 0" @click="step--">上一步</el-button>
-      <el-button v-if="step < 2" type="primary" @click="next">下一步</el-button>
-      <el-button v-else type="primary" :loading="saving" @click="submit">提交并生成标签</el-button>
+      <el-button v-if="step < 2" type="primary" :disabled="loading" @click="next">下一步</el-button>
+      <el-button v-else type="primary" @click="submit">提交并生成标签</el-button>
     </template>
   </el-dialog>
 </template>

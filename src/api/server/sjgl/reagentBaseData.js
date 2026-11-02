@@ -106,30 +106,6 @@ export const getScanFileUrl = (filename) => {
   return http.request("get", "/system/minio/download", { params: { filename } });
 };
 
-// 商品入库验收
-export const getStockInPage = (data) => {
-  return http.request("post", "/reagent/stockIn/page", { data });
-};
-
-/** 顶部统计：todayCount 今日入库笔数、pendingCount 待验收笔数、todayAmount 今日入库金额 */
-export const getStockInSummary = () => {
-  return http.request("get", "/reagent/stockIn/summary");
-};
-
-/** 手工登记入库，返回入库单号 */
-export const registerStockIn = (data) => {
-  return http.request("post", "/reagent/stockIn/register", { data });
-};
-
-/** 验收：qualified 为 true 时计入库存，false 时需传 rejectAction */
-export const acceptStockIn = (data) => {
-  return http.request("post", "/reagent/stockIn/accept", { data });
-};
-
-export const cancelStockIn = (id) => {
-  return http.request("post", `/reagent/stockIn/cancel/${id}`);
-};
-
 // 库存
 /** 可用库存（数量大于 0，按有效期从早到晚，最多 500 条），keyword 匹配商品名称/编码/简称/批号 */
 export const getAvailableStock = (data) => {
