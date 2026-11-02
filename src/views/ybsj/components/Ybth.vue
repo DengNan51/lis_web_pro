@@ -46,6 +46,11 @@
         <!-- <el-button @click="handleConfig('ysd')">运送单</el-button> -->
         <el-button @click="handleConfig('print_cdtm')">重打条码</el-button>
         <el-button @click="handleConfig('zf')">作废条码</el-button>
+        <!-- 作废状态图例，颜色与作废行背景保持一致 -->
+        <div class="flex items-center gap-2 ml-2">
+          <span class="w-[14px] h-[14px] bg-[#FCA5A5]"></span>
+          <span class="text-sm">已作废样本</span>
+        </div>
       </div>
 
       <!-- 统计信息标识-->

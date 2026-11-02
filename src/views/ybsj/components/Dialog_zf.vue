@@ -138,6 +138,12 @@ const openDialog = (rows) => {
     return;
   }
 
+  // 已作废条码禁止重复作废。
+  if (rows.some((row) => row.status == 9)) {
+    ElMessage.warning("所选条码包含已作废条码，请勿重复作废");
+    return;
+  }
+
   getInvalidateBarcodeApplyInfo(rows);
 };
 
