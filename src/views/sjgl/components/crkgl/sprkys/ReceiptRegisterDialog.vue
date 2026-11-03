@@ -15,6 +15,7 @@ const form = ref({});
 const details = ref([]);
 const warehouses = ref([]);
 const products = ref([]);
+const warehouseNameOverflow = ref(false);
 let detailId = 0;
 
 // 仓库下拉继续使用不涉及入库单结构的基础查询。
@@ -132,7 +133,12 @@ defineExpose({ open });
         <el-descriptions :column="2" border class="mb-[16px]">
           <el-descriptions-item label="入库单号">待后端生成</el-descriptions-item>
           <el-descriptions-item label="入库类型">{{ typeOptions.find(item => item.value == form.inType)?.label }}</el-descriptions-item>
-          <el-descriptions-item label="入库仓库">{{ warehouseOptions.find(item => item.value == form.warehouseId)?.label }}</el-descriptions-item>
+          <el-descriptions-item label="入库仓库">
+            <!-- 名称占满单元格，仅实际溢出时显示完整名称提示。 -->
+            <el-tooltip :disabled="!warehouseNameOverflow" :content="warehouseOptions.find(item => item.value == form.warehouseId)?.label" placement="top" :popper-style="{ maxWidth: '400px', overflowWrap: 'anywhere' }">
+              <span class="block w-0 min-w-full truncate" @mouseenter="warehouseNameOverflow = $event.currentTarget.scrollWidth > $event.currentTarget.clientWidth">{{ warehouseOptions.find(item => item.value == form.warehouseId)?.label }}</span>
+            </el-tooltip>
+          </el-descriptions-item>
           <el-descriptions-item label="库管员">{{ form.keeperName }}</el-descriptions-item>
           <el-descriptions-item label="总数量">{{ totalQuantity }}</el-descriptions-item>
           <el-descriptions-item label="总金额">{{ totalAmount }}</el-descriptions-item>
