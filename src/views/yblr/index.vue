@@ -33,14 +33,21 @@ const pdfPrintMethods = {
   onError: handlePdfError
 };
 
+let detailRequestId = 0;
+
 const reset = () => {
+  detailRequestId += 1;
+  currentSelectedRow.value = null;
+  table3Ref.value?.elTableRef?.setCurrentRow(null);
+  table2Ref.value?.elTableRef?.clearSelection();
+  selectionChange.value = [];
   formData.value = {
     itemList: [],
     urgentFlag: 0,
     ageUnit: 1
   };
   setTimeout(() => {
-    leftFormRef.value.clearValidate();
+    leftFormRef.value?.clearValidate();
   });
 };
 
@@ -95,10 +102,8 @@ const save = debounce(async () => {
           ElMessage.error("保存成功，但打印条码失败");
         }
       }
-      // 勾选自动新增时，仅在保存成功后清空数据
-      if (headerForm.value.autoAdd) {
-        reset();
-      }
+      // 保存及条码打印完成后，清空录入数据和选择状态
+      reset();
     }
   } catch (error) {
     // 保存失败提示
@@ -237,6 +242,8 @@ const getTableListApi3 = (params) => {
   });
 };
 const handleCurrentChange = (currentRow) => {
+  const requestId = ++detailRequestId;
+  currentSelectedRow.value = currentRow || null;
   if (!currentRow?.id) {
     return;
   }
@@ -248,7 +255,7 @@ const handleCurrentChange = (currentRow) => {
   yblr_getDetail({
     id: currentRow.id
   }).then((res) => {
-    if (res.code == 200) {
+    if (res.code == 200 && requestId === detailRequestId) {
       formData.value = {
         ...res.data
       };
