@@ -1,25 +1,25 @@
 <script setup>
 import { computed, ref } from "vue";
+import { ElMessage } from "element-plus";
+import { acceptStockIn } from "@/api/server/sjgl/reagentBaseData";
 
+const props = defineProps({ resultOptions: { type: Array, required: true } });
 const emit = defineEmits(["saved"]);
 const acceptanceVisible = ref(false);
+const saving = ref(false);
 const activeRow = ref({});
 const details = ref([]);
 const checks = ref([]);
 const remark = ref("");
 const inspectionItems = ["冷链温度符合 2-8℃ 要求", "合格证、说明书齐全"];
-// 以下结果值仅用于本页预览，待后端确认正式枚举。
-const resultOptions = [
-  { value: "qualified", label: "验收合格" },
-  { value: "returned", label: "拒收退回" },
-  { value: "damaged", label: "包装破损拒收" }
-];
+// 验收结果编码：1-验收合格
+const QUALIFIED = "1";
 
 // 任意整单质检项不合格时，全部商品拒收。
 const wholeRejected = computed(() => checks.value.some((item) => item == "unqualified"));
 // 整单拒收无需逐行重复选择；其余情况须完成全部商品验收。
-const canConfirm = computed(() => details.value.length > 0 && inspectionItems.every((item, index) => checks.value[index]) && (wholeRejected.value || details.value.every((item) => item.result)));
-// 汇总随通用质检与逐行结果实时更新，不修改实际库存。
+const canConfirm = computed(() => details.value.length > 0 && inspectionItems.every((item, index) => checks.value[index]) && (wholeRejected.value || details.value.every((item) => item.acceptResult)));
+// 汇总随通用质检与逐行结果实时更新。
 const summary = computed(() => {
   let qualifiedCount = 0;
   let qualifiedQuantity = 0;
@@ -27,10 +27,10 @@ const summary = computed(() => {
   details.value.forEach((item) => {
     if (wholeRejected.value) {
       rejectedQuantity += item.quantity;
-    } else if (item.result == "qualified") {
+    } else if (item.acceptResult == QUALIFIED) {
       qualifiedCount++;
       qualifiedQuantity += item.quantity;
-    } else if (item.result) {
+    } else if (item.acceptResult) {
       rejectedQuantity += item.quantity;
     }
   });
@@ -40,23 +40,30 @@ const summary = computed(() => {
 // 验收编辑使用独立草稿，关闭弹窗不会写回单据。
 const open = (row) => {
   activeRow.value = row;
-  details.value = row.details.map((item) => ({ ...item, result: "" }));
+  details.value = row.details.map((item) => ({ ...item, acceptResult: "" }));
   checks.value = [];
   remark.value = "";
   acceptanceVisible.value = true;
 };
 
-// 仅更新本页演示状态，新版逐行验收接口完成后再接入。
-const finishAcceptance = () => {
+// 只有验收合格的行计入库存；失败时保留弹窗。
+const finishAcceptance = async () => {
   if (!canConfirm.value) return;
-  emit("saved", {
-    id: activeRow.value.id,
-    wholeRejected: wholeRejected.value,
-    checks: [...checks.value],
-    acceptRemark: remark.value,
-    details: details.value.map((item) => ({ ...item, result: wholeRejected.value ? "wholeRejected" : item.result }))
-  });
-  acceptanceVisible.value = false;
+  saving.value = true;
+  try {
+    await acceptStockIn({
+      id: activeRow.value.id,
+      coldChainQualified: checks.value[0] == "qualified",
+      certificateQualified: checks.value[1] == "qualified",
+      acceptRemark: remark.value,
+      details: wholeRejected.value ? [] : details.value.map((item) => ({ id: item.id, acceptResult: item.acceptResult }))
+    });
+    ElMessage.success("验收成功");
+    acceptanceVisible.value = false;
+    emit("saved");
+  } finally {
+    saving.value = false;
+  }
 };
 
 defineExpose({ open });
@@ -82,7 +89,7 @@ defineExpose({ open });
         <el-table-column label="验收结果" min-width="400">
           <template #default="{ row }">
             <span v-if="wholeRejected" class="text-[#f56c6c]">整单拒收</span>
-            <el-radio-group v-else v-model="row.result" :aria-label="`${row.productName} ${row.batchNo} 验收结果`"><el-radio v-for="item in resultOptions" :key="item.value" :value="item.value">{{ item.label }}</el-radio></el-radio-group>
+            <el-radio-group v-else v-model="row.acceptResult" :aria-label="`${row.productName} ${row.batchNo} 验收结果`"><el-radio v-for="item in props.resultOptions" :key="item.value" :value="item.value">{{ item.label }}</el-radio></el-radio-group>
           </template>
         </el-table-column>
       </el-table>
@@ -97,7 +104,7 @@ defineExpose({ open });
     </div>
     <template #footer>
       <el-button @click="acceptanceVisible = false">取消</el-button>
-      <el-button type="primary" :disabled="!canConfirm" @click="finishAcceptance">确认并打印标签</el-button>
+      <el-button type="primary" :loading="saving" :disabled="!canConfirm" @click="finishAcceptance">确认验收</el-button>
     </template>
   </el-dialog>
 </template>

@@ -1,14 +1,13 @@
 <script setup>
-import { computed, ref } from "vue";
-import { ElMessageBox } from "element-plus";
-import dayjs from "dayjs";
+import { onMounted, ref } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Pagination from "@/components/pagination/index.vue";
 import ReceiptRegisterDialog from "./ReceiptRegisterDialog.vue";
 import AcceptanceDialog from "./AcceptanceDialog.vue";
 import ReceiptItemsTable from "./ReceiptItemsTable.vue";
 import LabelBindingDialog from "./LabelBindingDialog.vue";
-import { typeOptions, methodOptions, initialReceipts } from "./prototypeData";
+import { cancelAcceptStockIn, cancelStockIn, getReagentEnums, getStockInPage, getStockInSummary } from "@/api/server/sjgl/reagentBaseData";
 
 const wizardRef = ref();
 const acceptanceRef = ref();
@@ -16,16 +15,19 @@ const tableRef = ref();
 const bindingRef = ref();
 const currentPage = ref(1);
 const pageSize = ref(20);
-const receipts = ref(initialReceipts.map((item) => ({
-  ...item,
-  details: item.details.map((detail) => ({ ...detail })),
-  itemCount: item.details.length,
-  totalQuantity: item.details.reduce((sum, detail) => sum + detail.quantity, 0),
-  totalAmount: item.details.reduce((sum, detail) => sum + detail.amount, 0)
-})));
+const rows = ref([]);
+const total = ref(0);
+const loading = ref(false);
+const summary = ref({ todayCount: 0, pendingCount: 0, todayAmount: 0 });
+const typeOptions = ref([]);
+const methodOptions = ref([]);
+const resultOptions = ref([]);
 const query = ref({ keyword: "", date: "", inMethod: "", inType: "" });
 const appliedQuery = ref({ keyword: "", date: "", inMethod: "", inType: "" });
-let previewId = receipts.value.length;
+// 入库单状态编码：1-未验收，2-合格，3-部分合格，4-拒收，5-整单拒收，6-已取消
+const PENDING = "1";
+const CANCELLED = "6";
+const dangerStatuses = ["4", "5", "6"];
 const columns = [
   { type: "expand", prop: "details", width: 50 },
   { prop: "status", label: "验收状态", width: 140 },
@@ -41,38 +43,57 @@ const columns = [
   { prop: "operation", label: "操作", width: 290, fixed: "right" }
 ];
 
-// 统计仅来自本次页面预览，与后端实际库存和金额无关。
-const summary = computed(() => {
-  const today = dayjs().format("YYYY-MM-DD");
-  const todayRows = receipts.value.filter((item) => item.createTime.startsWith(today) && item.status != "cancelled");
-  return {
-    todayCount: todayRows.length,
-    pendingCount: receipts.value.filter((item) => item.status == "pending").length,
-    todayAmount: todayRows.reduce((sum, item) => sum + item.totalAmount, 0)
-  };
-});
+// 顶部统计：今日入库、待验收、入库金额。
+const loadSummary = async () => {
+  const res = await getStockInSummary();
+  summary.value = res.data || summary.value;
+};
 
-// 只筛选当前页面草稿，不调用或模拟后端分页接口。
-const filteredRows = computed(() => receipts.value.filter((item) => {
+// 按已应用的条件查询当前页，入库日期为单日。
+const loadPage = async () => {
   const filter = appliedQuery.value;
-  if (filter.date && !item.createTime.startsWith(filter.date)) return false;
-  if (filter.inType && item.inType != filter.inType) return false;
-  if (filter.inMethod && item.inMethod != filter.inMethod) return false;
-  return !filter.keyword || item.orderNo.includes(filter.keyword) || item.details.some((detail) => detail.productName.includes(filter.keyword) || detail.batchNo.includes(filter.keyword));
-}));
-// 本地分页保持与现有通用表格相同的交互。
-const pageRows = computed(() => filteredRows.value.slice((currentPage.value - 1) * pageSize.value, currentPage.value * pageSize.value));
+  loading.value = true;
+  try {
+    const res = await getStockInPage({
+      pageNum: currentPage.value,
+      pageSize: pageSize.value,
+      keyword: filter.keyword,
+      inMethod: filter.inMethod || "",
+      inType: filter.inType || "",
+      startDate: filter.date || undefined,
+      endDate: filter.date || undefined
+    });
+    rows.value = res.data?.records || [];
+    total.value = res.data?.total || 0;
+  } finally {
+    loading.value = false;
+  }
+};
 
 // 点击查询后应用条件并回到第一页。
 const search = () => {
   appliedQuery.value = { ...query.value, keyword: query.value.keyword.trim() };
   currentPage.value = 1;
+  loadPage();
 };
 
-// 切换分页不访问入库接口。
+// 切换分页。
 const changePage = ({ page, size }) => {
   currentPage.value = page;
   pageSize.value = size;
+  loadPage();
+};
+
+// 单据变化后刷新列表和统计。
+const refresh = () => {
+  loadPage();
+  loadSummary();
+};
+
+// 新登记的单据排在最前，回到第一页查看。
+const afterRegister = () => {
+  currentPage.value = 1;
+  refresh();
 };
 
 // 使用表格原生展开行展示整单商品，绑定入口也在明细行内。
@@ -80,57 +101,38 @@ const expandDetails = (row) => {
   tableRef.value.elTableRef.toggleRowExpansion(row);
 };
 
-// 预览单据不生成正式单号，不写入服务端或浏览器持久存储。
-const addReceipt = (draft) => {
-  receipts.value.unshift({
-    ...draft,
-    id: ++previewId,
-    orderNo: "待后端生成",
-    createTime: dayjs().format("YYYY-MM-DD HH:mm:ss"),
-    inMethod: "手工入库",
-    inMethodName: "手工入库",
-    itemCount: draft.details.length,
-    status: "pending",
-    statusName: "未验收"
-  });
-  search();
-};
-
-// 验收只写回本页草稿，不调用旧版整单合格布尔值接口。
-const saveAcceptance = (result) => {
-  const row = receipts.value.find((item) => item.id == result.id);
-  Object.assign(row, result, { status: "accepted", statusName: "已验收" });
-  if (result.wholeRejected) row.statusName = "整单拒收";
-  if (!result.wholeRejected && result.details.every((item) => item.result == "qualified")) row.statusName = "合格";
-  if (!result.wholeRejected && result.details.every((item) => item.result != "qualified")) row.statusName = "拒收";
-};
-
-// 撤回当前预览的验收，返回待验收状态，不撤销真实库存。
+// 取消验收：退回已计入的库存，库存已被使用时后端会拒绝。
 const cancelAcceptance = async (row) => {
   try {
-    await ElMessageBox.confirm("确定取消该单据的验收结果吗？", "提示", { type: "warning" });
+    await ElMessageBox.confirm("确定取消该单据的验收结果吗？已计入的库存将退回。", "提示", { type: "warning" });
   } catch {
     return;
   }
-  row.status = "pending";
-  row.statusName = "未验收";
-  row.checks = [];
-  row.acceptRemark = "";
-  row.wholeRejected = false;
-  row.details.forEach((item) => { item.result = ""; });
+  await cancelAcceptStockIn(row.id);
+  ElMessage.success("取消验收成功");
+  refresh();
 };
 
-// 取消只更新当前页面预览；保留未验收状态限制。
+// 取消尚未验收的入库单。
 const cancelReceipt = async (row) => {
   try {
     await ElMessageBox.confirm("确定取消该入库单吗？", "提示", { type: "warning" });
   } catch {
     return;
   }
-  row.status = "cancelled";
-  row.statusName = "已取消";
+  await cancelStockIn(row.id);
+  ElMessage.success("取消成功");
+  refresh();
 };
 
+onMounted(async () => {
+  const enums = await getReagentEnums();
+  typeOptions.value = enums.ReagentStockInTypeEnum;
+  methodOptions.value = enums.ReagentStockInMethodEnum;
+  // 整单拒收由整单质检决定，不作为逐行选项。
+  resultOptions.value = enums.ReagentAcceptResultEnum.filter((item) => item.value != "4");
+  refresh();
+});
 </script>
 
 <template>
@@ -143,7 +145,7 @@ const cancelReceipt = async (row) => {
       <div class="grid grid-cols-3 gap-[16px]">
         <div class="border border-[#e5e6eb] rounded p-[12px]"><div class="text-[13px] text-[#909399]">今日入库</div><div class="text-[20px] text-[#303133] mt-[4px]">{{ summary.todayCount }} 笔</div></div>
         <div class="border border-[#e5e6eb] rounded p-[12px]"><div class="text-[13px] text-[#909399]">待验收</div><div class="text-[20px] text-[#e6a23c] mt-[4px]">{{ summary.pendingCount }} 笔</div></div>
-        <div class="border border-[#e5e6eb] rounded p-[12px]"><div class="text-[13px] text-[#909399]">入库金额</div><div class="text-[20px] text-[#303133] mt-[4px]">{{ Number(summary.todayAmount).toFixed(2) }}</div></div>
+        <div class="border border-[#e5e6eb] rounded p-[12px]"><div class="text-[13px] text-[#909399]">入库金额</div><div class="text-[20px] text-[#303133] mt-[4px]">{{ Number(summary.todayAmount || 0).toFixed(2) }}</div></div>
       </div>
     </div>
     <div class="flex items-center flex-wrap gap-[12px] px-[16px]">
@@ -159,29 +161,29 @@ const cancelReceipt = async (row) => {
       </div>
       <el-button type="primary" @click="search">查询</el-button>
     </div>
-    <div class="min-h-0 flex-1 flex flex-col px-[16px]">
-      <ShowTable ref="tableRef" class="flex-1 min-h-0" :columns="columns" :data="pageRows" :pagination-is-show="false" :index-type="false" row-key="id">
+    <div class="min-h-0 flex-1 flex flex-col px-[16px]" v-loading="loading">
+      <ShowTable ref="tableRef" class="flex-1 min-h-0" :columns="columns" :data="rows" :pagination-is-show="false" :index-type="false" row-key="id">
         <template #details="{ row }">
           <div class="px-[24px] py-[16px]">
             <div class="font-bold mb-[12px]">商品明细列表</div>
-            <ReceiptItemsTable :details="row.details" :show-binding="row.status != 'cancelled'" @bind="bindingRef.open($event)" />
+            <ReceiptItemsTable :details="row.details" :show-binding="row.status != CANCELLED" @bind="bindingRef.open($event)" />
           </div>
         </template>
         <template #orderNo="{ row }"><el-button link type="primary" @click="expandDetails(row)">{{ row.orderNo }}</el-button></template>
-        <template #totalAmount="{ row }">{{ row.totalAmount.toFixed(2) }}</template>
+        <template #totalAmount="{ row }">{{ Number(row.totalAmount || 0).toFixed(2) }}</template>
         <template #operation="{ row }">
-          <el-button v-if="row.status == 'accepted'" link type="primary" @click="cancelAcceptance(row)">取消验收</el-button>
-          <el-button v-else link type="primary" :disabled="row.status != 'pending'" @click="acceptanceRef.open(row)">验收入库</el-button>
-          <el-button link type="danger" :disabled="row.status != 'pending'" @click="cancelReceipt(row)">取消入库</el-button>
+          <el-button v-if="row.status != PENDING && row.status != CANCELLED" link type="primary" @click="cancelAcceptance(row)">取消验收</el-button>
+          <el-button v-else link type="primary" :disabled="row.status != PENDING" @click="acceptanceRef.open(row)">验收入库</el-button>
+          <el-button link type="danger" :disabled="row.status != PENDING" @click="cancelReceipt(row)">取消入库</el-button>
         </template>
         <template #status="{ row }">
-          <el-tag v-if="row.status" :type="['整单拒收', '拒收', '已取消'].includes(row.statusName) ? 'danger' : row.status == 'pending' ? 'warning' : 'success'" size="small" effect="light">{{ row.statusName }}</el-tag>
+          <el-tag v-if="row.status" :type="dangerStatuses.includes(row.status) ? 'danger' : row.status == PENDING ? 'warning' : 'success'" size="small" effect="light">{{ row.statusName }}</el-tag>
         </template>
       </ShowTable>
-      <Pagination :page="currentPage" :size="pageSize" :total="filteredRows.length" @on-change="changePage" />
+      <Pagination :page="currentPage" :size="pageSize" :total="total" @on-change="changePage" />
     </div>
-    <ReceiptRegisterDialog ref="wizardRef" :type-options="typeOptions" @saved="addReceipt" />
-    <AcceptanceDialog ref="acceptanceRef" @saved="saveAcceptance" />
-    <LabelBindingDialog ref="bindingRef" />
+    <ReceiptRegisterDialog ref="wizardRef" :type-options="typeOptions" @saved="afterRegister" />
+    <AcceptanceDialog ref="acceptanceRef" :result-options="resultOptions" @saved="refresh" />
+    <LabelBindingDialog ref="bindingRef" @closed="loadPage" />
   </div>
 </template>
