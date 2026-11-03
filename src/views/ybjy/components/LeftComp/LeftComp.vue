@@ -6,7 +6,7 @@
         <!-- 单选 复选 -->
         <el-checkbox v-model="receiveForm.autoIncrement" :true-value="1" :false-value="0" label="自动新增" class="mr-[25px]" @change="handleAutoIncrementChange" />
         <!-- 样本号 -->
-        <el-input ref="sampleNoInputRef" v-model="receiveForm.sampleNo" placeholder="样本号" class="receive-sample-no" :disabled="receiveForm.autoIncrement == 0" @blur="handleSampleNoBlur" @keyup.enter="handleSampleNoEnter" />
+        <el-input ref="sampleNoInputRef" v-model="receiveForm.sampleNo" placeholder="样本号" class="receive-sample-no" :disabled="receiveForm.autoIncrement == 0" @keyup.enter="handleSampleNoEnter" />
         <el-input ref="barcodeInputRef" v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="receive-barcode" :suffix-icon="Search" @keydown.enter="handleReceive"></el-input>
         <el-checkbox v-model="receiveForm.downward" :true-value="1" :false-value="0" label="向下" class="mr-[4px]" :disabled="receiveForm.autoIncrement === 1" />
         <!--<el-checkbox v-model="receiveForm.refresh" :true-value="1" :false-value="0" label="刷新" class="mr-[4px]" />-->
@@ -422,7 +422,6 @@ const tableRef = ref();
 const ybBaseInfoRef = ref(); // YbBaseInfo 组件引用
 const sampleNoInputRef = ref();
 const barcodeInputRef = ref();
-const skipSampleNoBlurOnce = ref(false); // 回车后阻止紧随其后的重复失焦请求
 const activeCollapse = ref([]);
 const searchTitleRef = ref(null);
 const showTodayInAdvanced = ref(false);
@@ -882,7 +881,7 @@ const fetchAutoSampleNo = async () => {
   }
 };
 
-// 手动输入样本号后，失焦/回车时获取并回填最新样本号
+// 手动输入样本号后，回车时获取并回填最新样本号
 const syncManualSampleNo = async () => {
   if (receiveForm.autoIncrement == 0 || !receiveForm.sampleNo || !props.groupId) {
     return;
@@ -899,18 +898,8 @@ const focusBarcodeInput = () => {
 
 // 样本号输入框回车事件
 const handleSampleNoEnter = async () => {
-  skipSampleNoBlurOnce.value = true;
   await syncManualSampleNo();
   focusBarcodeInput();
-};
-
-// 样本号输入框失焦事件
-const handleSampleNoBlur = async () => {
-  if (skipSampleNoBlurOnce.value) {
-    skipSampleNoBlurOnce.value = false;
-    return;
-  }
-  await syncManualSampleNo();
 };
 
 // 自动新增状态变化处理
