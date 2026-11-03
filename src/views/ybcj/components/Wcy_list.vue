@@ -77,7 +77,6 @@
         <!-- <el-button @click="handleStatusChange('apply')">申请单</el-button> -->
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
         <el-button type="primary" :loading="syncing" @click="synchronizeData">同步</el-button>
-        <el-checkbox v-model="confirmSampleSyncPrint" class="!mr-0">确认采样同步打印</el-checkbox>
       </div>
       <!-- 统计信息标识-->
       <div class="flex items-center gap-4">
@@ -179,14 +178,14 @@ import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
-import useRouteStorage from "@/hooks/useRouteStorage";
 import dayjs from "dayjs";
 import { getPrintConfigApi, updatePrintStatusBeforeConfirm } from "@/api/server/print";
 import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 
 const { businessPermission } = useBusinessPermission([
   "qcl_001", //确认条码
-  "qcl_006" //是否启用打印回执单功能
+  "qcl_006", //是否启用打印回执单功能
+  "qcl_016" //是否启用确认采样同步打印
 ]);
 const { dicts } = useDicts([
   "dept", //科室
@@ -198,10 +197,6 @@ const tableRef = ref();
 const selectedRows = ref([]);
 const syncing = ref(false);
 const activeStatus = ref("all");
-const confirmSampleSyncPrint = ref(true);
-useRouteStorage(confirmSampleSyncPrint, {
-  key: "ybcj-confirm-sample-sync-print"
-});
 
 // 路由携带科室参数时，限制用户手动切换科室和病区
 const isDeptDisabled = ref(false);
@@ -415,8 +410,8 @@ const submitConfirmSample = async (extraData = {}) => {
   ElMessage.success("确认采样成功");
 
   try {
-    // 勾选“确认采样同步打印”后，确认成功立即按当前勾选记录打印条码。
-    if (confirmSampleSyncPrint.value) {
+    // 按当前就诊类型的 qcl_016 配置控制确认采样成功后同步打印条码。
+    if (getBusinessPermissionValueByVisitType(businessPermission.value.qcl_016, query.visitType) == "1") {
       const needPrintRows = confirmRows.filter((row) => row.printFlag == 0);
       if (needPrintRows.length) {
         await printSelectedBarcodes(needPrintRows);
