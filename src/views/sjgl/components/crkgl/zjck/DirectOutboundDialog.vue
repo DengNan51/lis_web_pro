@@ -1,20 +1,22 @@
 <script setup>
 import { computed, ref } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
+import HttpSelect from "@/components/httpSelect/httpSelect.vue";
 import { ElMessage } from "element-plus";
 import { getEnabledWarehouseList, getInstrumentList } from "@/api/server/sjgl/reagentBaseData";
 import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl";
-import { getDirectOutStockBatch, saveDirectOut } from "@/api/server/sjgl/reagentAdjustment";
+import { getDirectOutStockBatch, saveDirectOut, updateDirectOut } from "@/api/server/sjgl/reagentAdjustment";
 
 const emit = defineEmits(["submit"]);
 const visible = ref(false);
 const form = ref({});
 const items = ref([]);
 const warehouses = ref([]);
-const users = ref([]);
+const receiverDefaults = ref([]);
 const instruments = ref([]);
 const availableBatches = ref([]);
 const saving = ref(false);
+const loading = ref(false);
 
 // 切换库房清空已选批号，避免保留上一个库房的待出库内容。
 const clearItems = async () => {
@@ -30,26 +32,41 @@ const clearItems = async () => {
 const formConfig = computed(() => [
   { type: "select", prop: "outType", label: "出库方式", span: 12, labelPosition: "right", options: ["使用出库", "报损出库", "盘亏出库"].map((label, index) => ({ label, value: String(index + 1) })) },
   { type: "select", prop: "warehouseId", label: "出库库房", span: 12, labelPosition: "right", options: warehouses.value, events: { change: clearItems } },
-  { type: "select", prop: "receiverId", label: "领用人", span: 12, labelPosition: "right", options: users.value, attrs: { filterable: true, clearable: true, placeholder: "不选则取当前登录人" } },
+  { type: "slot", prop: "receiverId", label: "领用人", span: 12, labelPosition: "right" },
   { type: "input", prop: "deptName", label: "使用部门", span: 12, labelPosition: "right" },
   { type: "input", prop: "remark", label: "出库说明", labelPosition: "right" }
 ]);
 
-// 新建时清空信息与待出库明细。
-const open = async () => {
-  form.value = { outType: "1", warehouseId: undefined, receiverId: undefined, deptName: "", remark: "" };
-  items.value = [];
-  availableBatches.value = [];
-  visible.value = true;
-  const [warehouseRes, userRes, instrumentRes] = await Promise.all([getEnabledWarehouseList(), getUserPage({ pageNum: 1, pageSize: 1000, status: 1 }), getInstrumentList({ status: 1 })]);
-  if (warehouseRes.code == 200) warehouses.value = warehouseRes.data.map((item) => ({ label: item.warehouseName, value: item.id }));
-  if (userRes.code == 200) users.value = userRes.data.records.map((item) => ({ label: item.name, value: item.id }));
-  if (instrumentRes.code == 200) instruments.value = instrumentRes.data;
+// 修改时读取当前库存，避免沿用单据保存时的库存量。
+const open = async (row) => {
+  if (loading.value || saving.value) return;
+  loading.value = true;
+  try {
+    form.value = row ? { id: row.id, outType: row.outType, warehouseId: row.warehouseId, receiverId: row.receiverId, receiverName: row.receiverName, deptId: row.deptId, deptName: row.deptName, remark: row.remark } : { outType: "1", warehouseId: undefined, receiverId: undefined, deptName: "", remark: "" };
+    receiverDefaults.value = row?.receiverId ? [{ id: row.receiverId, name: row.receiverName }] : [];
+    items.value = [];
+    availableBatches.value = [];
+    visible.value = true;
+    const [warehouseRes, instrumentRes] = await Promise.all([getEnabledWarehouseList(), getInstrumentList({ status: 1 })]);
+    if (warehouseRes.code == 200) warehouses.value = warehouseRes.data.map((item) => ({ label: item.warehouseName, value: item.id }));
+    if (instrumentRes.code == 200) instruments.value = instrumentRes.data;
+    if (row) {
+      const res = await getDirectOutStockBatch(row.warehouseId);
+      if (res.code != 200) return;
+      availableBatches.value = res.data;
+      items.value = (row.details || []).map((detail) => {
+        const stock = res.data.find((item) => item.id == detail.stockId);
+        return { ...detail, ...stock, id: detail.stockId, stockQuantity: stock?.stockQuantity ?? 0, quantity: detail.quantity, instrumentId: detail.instrumentId, warehouseName: row.warehouseName };
+      });
+    }
+  } finally {
+    loading.value = false;
+  }
 };
 
 // 双击或按钮加入批号，同一批号只出现一次。
 const addBatch = (row) => {
-  if (items.value.some((item) => item.id == row.id)) return;
+  if (row.stockQuantity <= 0 || items.value.some((item) => item.id == row.id)) return;
   items.value.push({ ...row, quantity: 1, instrumentId: undefined, warehouseName: warehouses.value.find((item) => item.value == form.value.warehouseId)?.label });
 };
 
@@ -58,18 +75,23 @@ const removeBatch = (row) => {
   items.value = items.value.filter((item) => item.id != row.id);
 };
 
-// 后端确认出库成功后关闭弹窗并刷新记录。
+// 保存待确认单据后关闭弹窗并刷新记录。
 const submit = async () => {
-  if (!form.value.outType || !form.value.warehouseId || !items.value.length) return;
-  if (items.value.some((item) => !item.quantity || item.quantity < 0 || item.quantity > item.stockQuantity)) {
+  if (saving.value || loading.value) return;
+  if (!form.value.outType || !form.value.warehouseId || !items.value.length) {
+    ElMessage.warning("请选择出库方式、出库库房并添加出库明细");
+    return;
+  }
+  if (items.value.some((item) => !Number.isFinite(item.quantity) || item.quantity <= 0 || item.quantity > item.stockQuantity)) {
     ElMessage.warning("出库数量须大于0且不能超过现有库存");
     return;
   }
   saving.value = true;
   try {
-    const res = await saveDirectOut({ ...form.value, receiverName: users.value.find((item) => item.value == form.value.receiverId)?.label, details: items.value.map((item) => ({ stockId: item.id, quantity: item.quantity, instrumentId: item.instrumentId })) });
+    const save = form.value.id ? updateDirectOut : saveDirectOut;
+    const res = await save({ ...form.value, receiverName: form.value.receiverId ? form.value.receiverName : undefined, details: items.value.map((item) => ({ stockId: item.id, quantity: item.quantity, instrumentId: item.instrumentId })) });
     if (res.code != 200) return;
-    ElMessage.success("出库成功");
+    ElMessage.success("保存成功，请在列表中确认出库");
     visible.value = false;
     emit("submit");
   } finally {
@@ -81,15 +103,33 @@ defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="新增出库单（直接出库）" width="1200px" append-to-body destroy-on-close :close-on-click-modal="false">
-    <div class="max-h-[70vh] overflow-auto pr-[8px]">
+  <el-dialog v-model="visible" :title="form.id ? '修改出库单（直接出库）' : '新增出库单（直接出库）'" width="1200px" append-to-body destroy-on-close :close-on-click-modal="false" :close-on-press-escape="!saving && !loading" :show-close="!saving && !loading">
+    <div v-loading="loading" class="max-h-[70vh] overflow-auto pr-[8px]">
       <div class="text-[14px] font-bold mb-[12px]">填写出库信息</div>
-      <CustomForm :form-data="form" :form-config="formConfig" :gutter="24" />
+      <CustomForm :form-data="form" :form-config="formConfig" :gutter="24">
+        <template #receiverId>
+          <HttpSelect
+            v-model="form.receiverId"
+            :http-fn="getUserPage"
+            :send-data="{ status: 1 }"
+            :defaults="receiverDefaults"
+            label="name"
+            value="id"
+            list-name="records"
+            page-key="pageNum"
+            page-size-key="pageSize"
+            :default-page-size="20"
+            clearable
+            placeholder="不选则取当前登录人"
+            @change="(rows) => form.receiverName = rows[0]?.name"
+          />
+        </template>
+      </CustomForm>
       <div class="text-[14px] font-bold my-[12px]">在库批号，双击加入待出库</div>
       <el-table :data="availableBatches" border height="190px" @row-dblclick="addBatch">
         <el-table-column prop="productName" label="商品名称" min-width="240" /><el-table-column prop="batchNo" label="批号" width="100" /><el-table-column prop="expiryDate" label="效期" width="120" />
         <el-table-column prop="stockQuantity" label="库存量" width="90" /><el-table-column prop="unit" label="单位" width="70" /><el-table-column prop="registrationNo" label="注册证" min-width="210" />
-        <el-table-column prop="expiryDays" label="距效期天数" width="110" /><el-table-column label="操作" width="110" fixed="right"><template #default="{ row }"><el-button link type="primary" :disabled="items.some(item => item.id == row.id)" @click="addBatch(row)">加入出库</el-button></template></el-table-column>
+        <el-table-column prop="expiryDays" label="距效期天数" width="110"><template #default="{ row }"><span :class="{ 'text-red-500': row.expiryDays != null && row.expiryDays <= 30 }">{{ row.expiryDays }}</span></template></el-table-column><el-table-column label="操作" width="110" fixed="right"><template #default="{ row }"><el-button link type="primary" :disabled="row.stockQuantity <= 0 || items.some(item => item.id == row.id)" @click="addBatch(row)">加入出库</el-button></template></el-table-column>
       </el-table>
       <div class="text-[14px] font-bold my-[12px]">出库明细（填出库数量 / 单位 / 使用仪器）</div>
       <el-table :data="items" border height="210px">
@@ -99,6 +139,6 @@ defineExpose({ open });
         <el-table-column prop="warehouseName" label="库房" width="110" /><el-table-column label="操作" width="80" fixed="right"><template #default="{ row }"><el-button link type="danger" @click="removeBatch(row)">移除</el-button></template></el-table-column>
       </el-table>
     </div>
-    <template #footer><el-button @click="visible = false">取消</el-button><el-button type="primary" :loading="saving" :disabled="!items.length" @click="submit">确认出库</el-button></template>
+    <template #footer><el-button :disabled="saving || loading" @click="visible = false">取消</el-button><el-button type="primary" :loading="saving" :disabled="loading || !items.length" @click="submit">保存</el-button></template>
   </el-dialog>
 </template>

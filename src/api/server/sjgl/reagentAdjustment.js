@@ -4,6 +4,8 @@ import { http } from "@/api/index";
 export const getDirectOutPage = (data) => http.request("post", "/reagent/directOut/page", { data });
 export const getDirectOutStockBatch = (warehouseId) => http.request("get", "/reagent/directOut/stockBatch", { params: { warehouseId } });
 export const saveDirectOut = (data) => http.request("post", "/reagent/directOut/save", { data });
+export const updateDirectOut = (data) => http.request("post", "/reagent/directOut/update", { data });
+export const confirmDirectOut = (data) => http.request("post", "/reagent/directOut/confirm", { data });
 
 // 退库/盘盈入库
 export const getInOrderPage = (data) => http.request("post", "/reagent/inOrder/page", { data });
