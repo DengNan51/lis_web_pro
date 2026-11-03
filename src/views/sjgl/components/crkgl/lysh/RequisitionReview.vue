@@ -82,6 +82,8 @@ const approve = async (ids, approved = true) => {
       await ElMessageBox.confirm(`确认审批通过所选 ${ids.length} 张领用单？`, "领用审批");
     } else {
       const res = await ElMessageBox.prompt("请输入驳回原因", "驳回申请", {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
         inputValidator: (value) => !!value?.trim() || "请填写原因"
       });
       remark = res.value;

@@ -1,46 +1,46 @@
 <script setup>
 import { onMounted, ref } from "vue";
-import dayjs from "dayjs";
+import { getDirectOutPage, confirmDirectOut } from "@/api/server/sjgl/reagentAdjustment";
+import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import DirectOutboundDialog from "./DirectOutboundDialog.vue";
 
 const dialogRef = ref();
-const records = ref([
-  { id: "1", orderNo: "CK20261015-014", createdAt: "2026-10-15 09:36", applicant: "XX", quantity: "2盒", status: "已出库" },
-  { id: "2", orderNo: "", createdAt: "", quantity: "2瓶", status: "已出库" }
-]);
 const columns = [
-  { prop: "orderNo", label: "出库单号", minWidth: 190 }, { prop: "createdAt", label: "出库时间", minWidth: 160 },
-  { prop: "warehouse", label: "出库库房", minWidth: 120 }, { prop: "applicant", label: "领用人", minWidth: 100 },
-  { prop: "group", label: "专业组", minWidth: 120 }, { prop: "productName", label: "出库商品", minWidth: 240 },
-  { prop: "batchNo", label: "批号", minWidth: 110 }, { prop: "quantity", label: "数量", width: 90 },
-  { prop: "amount", label: "金额", width: 100 }, { prop: "status", label: "状态", width: 100 }
+  { prop: "details", type: "expand", width: 50, showOverflowTooltip: false },
+  { prop: "outNo", label: "出库单号", minWidth: 190 }, { prop: "outTime", label: "出库时间", minWidth: 160 },
+  { prop: "warehouseName", label: "出库库房", minWidth: 120 }, { prop: "receiverName", label: "领用人", minWidth: 100 },
+  { prop: "deptName", label: "使用部门", minWidth: 120 },
+  { prop: "totalQuantity", label: "数量", width: 90 },
+  { prop: "totalAmount", label: "金额", width: 100 }, { prop: "statusName", label: "状态", width: 100 },
+  { prop: "operate", label: "操作", width: 170, fixed: "right" }
 ];
-
-// 每个选中的批号形成一条页面内记录，不编造单号、单价或金额。
-const submitOutbound = (form) => {
-  const createdAt = dayjs().format("YYYY-MM-DD HH:mm");
-  records.value.push(...form.items.map((item) => ({ ...form, ...item, id: crypto.randomUUID(), orderNo: "", createdAt, quantity: `${item.quantity}${item.unit}`, status: "已出库" })));
-  search();
-};
 
 const tableRef = ref();
 const query = ref({ keyword: "", date: "" });
-
-// 使用现有示例模拟分页接口，分页参数由 ShowTable 提供。
-const getListApi = async (params) => {
-  const text = query.value.keyword.trim().toLowerCase();
-  const filtered = records.value.filter((row) => {
-    if (text && ![row.orderNo, row.productName, row.batchNo].filter(Boolean).join(" ").toLowerCase().includes(text)) return false;
-    const date = query.value.date;
-    if (!date) return true;
-    if (!row.createdAt) return false;
-    const rowDate = row.createdAt.slice(0, 10);
-    return rowDate >= date[0] && rowDate <= date[1];
-  });
-  const start = (params.pageNum - 1) * params.pageSize;
-  return { code: 200, data: { records: filtered.slice(start, start + params.pageSize), total: filtered.length } };
+const confirmingIds = ref(new Set());
+const confirm = async (row) => {
+  if (confirmingIds.value.has(row.id)) return;
+  confirmingIds.value.add(row.id);
+  try {
+    await ElMessageBox.confirm(`确认出库单 ${row.outNo} 出库？确认后将扣减库存。`, "确认出库", { type: "warning" });
+    const res = await confirmDirectOut({ id: row.id });
+    if (res.code != 200) return;
+    ElMessage.success("出库成功");
+    await tableRef.value.getList();
+  } catch (error) {
+    if (error !== "cancel" && error !== "close") throw error;
+  } finally {
+    confirmingIds.value.delete(row.id);
+  }
 };
+
+// 一单一行，日期范围按接口要求包含结束当天。
+const getListApi = (params) => getDirectOutPage({
+  pageNum: params.pageNum, pageSize: params.pageSize, keyword: query.value.keyword,
+  startDate: query.value.date ? `${query.value.date[0]} 00:00:00` : undefined,
+  endDate: query.value.date ? `${query.value.date[1]} 23:59:59` : undefined
+});
 
 // 查询时重置页码，翻页由 ShowTable 处理。
 const search = () => {
@@ -57,7 +57,7 @@ onMounted(search);
       <div class="shrink-0"><el-button type="primary" @click="dialogRef.open()">新增出库</el-button></div>
     </div>
     <div class="flex items-center flex-wrap gap-[12px] px-[16px]">
-      <el-input v-model="query.keyword" placeholder="请输入单号/商品名称/批号" clearable class="!w-[240px]" @keyup.enter="search" />
+      <el-input v-model="query.keyword" placeholder="请输入出库单号/领用人" clearable class="!w-[240px]" @keyup.enter="search" />
       <div>
         <el-date-picker v-model="query.date" type="daterange" value-format="YYYY-MM-DD" placeholder="选择日期" start-placeholder="开始日期" end-placeholder="结束日期" class="!w-[260px]" />
       </div>
@@ -68,11 +68,37 @@ onMounted(search);
     </div>
     <div class="min-h-0 flex-1 px-[16px]">
       <ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="id">
-        <template #status="{ row }">
-          <el-tag v-if="row.status" type="success" size="small" effect="light">{{ row.status }}</el-tag>
+        <template #outNo="{ row }">
+          <el-button link type="primary" @click="tableRef.elTableRef.toggleRowExpansion(row)">{{ row.outNo }}</el-button>
+        </template>
+        <template #details="{ row }">
+          <div class="p-[12px]">
+            <div class="text-[14px] font-bold mb-[12px]">直接出库明细列表（{{ row.outNo }}）</div>
+            <el-table :data="row.details || []" border>
+              <el-table-column prop="productCode" label="商品编码" min-width="120" />
+              <el-table-column prop="productName" label="商品名称" min-width="200" />
+              <el-table-column prop="specification" label="规格" min-width="120" />
+              <el-table-column prop="batchNo" label="批号" min-width="120" />
+              <el-table-column prop="expiryDate" label="效期" width="120" />
+              <el-table-column prop="quantity" label="出库数量" width="100" />
+              <el-table-column prop="unit" label="单位" width="80" />
+              <el-table-column prop="instrumentName" label="使用仪器" min-width="120" />
+              <el-table-column prop="price" label="单价" width="100" />
+              <el-table-column prop="amount" label="金额" width="100" />
+            </el-table>
+          </div>
+        </template>
+        <template #operate="{ row }">
+          <template v-if="String(row.status) === '0'">
+            <el-button link type="primary" @click="dialogRef.open(row)">修改</el-button>
+            <el-button link type="primary" :loading="confirmingIds.has(row.id)" @click="confirm(row)">确认出库</el-button>
+          </template>
+        </template>
+        <template #statusName="{ row }">
+          <el-tag v-if="row.statusName" :type="String(row.status) === '0' ? 'warning' : 'success'" size="small" effect="light">{{ row.statusName }}</el-tag>
         </template>
       </ShowTable>
     </div>
-    <DirectOutboundDialog ref="dialogRef" @submit="submitOutbound" />
+    <DirectOutboundDialog ref="dialogRef" @submit="search" />
   </div>
 </template>

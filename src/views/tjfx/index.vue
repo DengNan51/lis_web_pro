@@ -32,6 +32,7 @@ const treeData = ref([
   { path: "/xmjgtj", menuName: "项目结果统计", slot: true, icon: memoIcon },
   { path: "/jyxmtj", menuName: "检验项目统计", slot: true, icon: memoIcon },
   { path: "/brlbtj", menuName: "病人类别统计", slot: true, icon: memoIcon },
+  { path: "/review-doctor-stat", menuName: "审核医师工作量统计", slot: true, icon: memoIcon },
   { path: "/xmltj", menuName: "项目量统计", slot: true, icon: memoIcon },
   { path: "/ybtj", menuName: "样本统计", slot: true, icon: memoIcon },
   { path: "/tattj", menuName: "TAT统计分析", slot: true, icon: memoIcon },
@@ -48,6 +49,7 @@ const compMap = {
   xmjgtj: defineAsyncComponent(() => import("@/views/tjfx/components/xmjgtj/index.vue")), // 项目结果统计
   jyxmtj: defineAsyncComponent(() => import("@/views/tjfx/components/jyxmtj/index.vue")), // 检验项目统计表
   brlbtj: defineAsyncComponent(() => import("@/views/tjfx/components/brlbtj/index.vue")), // 病人类别统计
+  "review-doctor-stat": defineAsyncComponent(() => import("@/views/tjfx/components/review-doctor-stat/index.vue")), // 审核医师工作量统计
   xmltj: defineAsyncComponent(() => import("@/views/tjfx/components/xmltj/index.vue")), // 项目量统计
   ybtj: defineAsyncComponent(() => import("@/views/tjfx/components/ybtj/index.vue")), // 样本统计
   tattj: defineAsyncComponent(() => import("@/views/tjfx/components/tattj/index.vue")), // TAT统计分析
@@ -100,14 +102,17 @@ onMounted(async () => {
 
 .tjfx-sidebar :deep(.custom-tree-node) {
   min-width: 0;
+  align-items: flex-start;
 }
 
-.tjfx-sidebar :deep(.el-tree-node__label),
 .tjfx-sidebar :deep(.node-label) {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  word-break: keep-all;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.tjfx-sidebar :deep(.el-tree-node__expand-icon) {
+  display: none;
 }
 </style>

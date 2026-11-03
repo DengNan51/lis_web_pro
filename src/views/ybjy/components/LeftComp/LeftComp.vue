@@ -871,11 +871,11 @@ const handleSearchImmediate = () => {
   executeSearch();
 };
 
-// 获取并回填自动新增样本号
-const fetchAutoSampleNo = async (inputSampleNo) => {
+// 每次获取最新样本号时上传当前输入值，并回填返回的样本号
+const fetchAutoSampleNo = async () => {
   const res = await ybjy_left_getMaxGenerateSampleNo({
     groupId: props.groupId,
-    inputSampleNo
+    inputSampleNo: receiveForm.sampleNo || undefined
   });
   if (res.code == 200) {
     receiveForm.sampleNo = res.data;
@@ -887,7 +887,7 @@ const syncManualSampleNo = async () => {
   if (receiveForm.autoIncrement == 0 || !receiveForm.sampleNo || !props.groupId) {
     return;
   }
-  await fetchAutoSampleNo(receiveForm.sampleNo);
+  await fetchAutoSampleNo();
 };
 
 // 聚焦条码输入框，保证自动新增后可以直接扫码
@@ -919,7 +919,7 @@ const handleAutoIncrementChange = async (value) => {
   if (value == 1) {
     clearCurrentSelectionState();
     // 清空条码输入
-    clearFilters(["barcode", "sampleNo"]);
+    clearFilters(["barcode"]);
     // 自动新增时生成样本号并回填
     await fetchAutoSampleNo();
     focusBarcodeInput();
@@ -969,7 +969,8 @@ const handleReceive = async () => {
       console.log("nextRowId", nextRowId);
       // 2. 如果勾选了刷新，刷新列表
       if (receiveForm.refresh === 1) {
-        await refreshList();
+        // 自动新增时不默认选中首行，避免覆盖当前输入的样本号
+        await refreshList(!isAutoIncrement);
       }
 
       // 3. 决定最终要高亮并选中的行 id (如果有下一行则移到下一行，否则停留在当前行)

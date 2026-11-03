@@ -672,6 +672,8 @@ const formConfig = computed(() => {
 
 // 新增状态初始化表单、评语和样本号
 const initAddForm = async () => {
+  // 清空表单前保留当前样本号，获取最新样本号时一并上传
+  const inputSampleNo = form.sampleNo;
   // 新增状态：清空表单并设置默认值
   Object.keys(form).forEach((key) => {
     form[key] = emptyForm[key];
@@ -682,7 +684,8 @@ const initAddForm = async () => {
 
   // 新增时自动赋值最大样本号
   const res = await ybjy_left_getMaxGenerateSampleNo({
-    groupId: props.groupId
+    groupId: props.groupId,
+    inputSampleNo: inputSampleNo || undefined
   });
   if (res.code == 200) {
     form.sampleNo = res.data;
