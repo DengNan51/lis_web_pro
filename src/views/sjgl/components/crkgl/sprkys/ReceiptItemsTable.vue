@@ -17,7 +17,7 @@ const canBind = (row) => row.barcodeStrategy == BOX && (!row.acceptResult || row
     <el-table-column prop="quantity" label="数量" width="90"><template #default="{ row }">{{ row.quantity }}{{ row.packageUnit }}</template></el-table-column>
     <el-table-column prop="amount" label="金额" width="110"><template #default="{ row }">{{ Number(row.amount).toFixed(2) }}</template></el-table-column>
     <el-table-column label="条码策略" width="100"><template #default="{ row }">{{ row.barcodeStrategy == BOX ? '盒条码' : '批条码' }}</template></el-table-column>
-    <el-table-column v-if="details.some((item) => item.acceptResultName)" prop="acceptResultName" label="验收结果" width="130" />
+    <el-table-column v-if="details?.some((item) => item.acceptResultName)" prop="acceptResultName" label="验收结果" width="130" />
     <el-table-column v-if="showBinding" label="操作" width="140" fixed="right">
       <template #default="{ row }">
         <template v-if="canBind(row)">
