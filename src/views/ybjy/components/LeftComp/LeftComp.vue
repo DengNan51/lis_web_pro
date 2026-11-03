@@ -917,8 +917,6 @@ const handleSampleNoBlur = async () => {
 const handleAutoIncrementChange = async (value) => {
   // 勾选自动新增时，清空表格高亮和勾选状态，保证和表格选择互斥
   if (value == 1) {
-    receiveForm.sampleNo = "";
-
     clearCurrentSelectionState();
     // 清空条码输入
     clearFilters(["barcode"]);
