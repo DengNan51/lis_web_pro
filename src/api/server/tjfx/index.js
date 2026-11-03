@@ -189,6 +189,20 @@ export const patient_category_stat_export_api = (data) => {
     });
 };
 
+// 审核医师工作量统计
+export const review_doctor_stat_api = (data) => {
+    return http.request("get", "/statistics/review-doctor-stat", { params: data });
+};
+
+// 审核医师工作量统计导出
+export const review_doctor_stat_export_api = (data) => {
+    return http.request("get", "/statistics/review-doctor-stat/export", {
+        params: data,
+        responseType: 'blob',
+        skipAutoDownload: true
+    });
+};
+
 // 样本列表
 export const specimen_page_api = (data) => {
     return http.request("get", "/statistics/specimen-page", { params: data });
