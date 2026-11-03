@@ -7,7 +7,7 @@ import DirectOutboundDialog from "./DirectOutboundDialog.vue";
 
 const dialogRef = ref();
 const columns = [
-  { prop: "details", type: "expand", width: 1, showOverflowTooltip: false },
+  { prop: "details", type: "expand", width: 50, showOverflowTooltip: false },
   { prop: "outNo", label: "出库单号", minWidth: 190 }, { prop: "outTime", label: "出库时间", minWidth: 160 },
   { prop: "warehouseName", label: "出库库房", minWidth: 120 }, { prop: "receiverName", label: "领用人", minWidth: 100 },
   { prop: "deptName", label: "使用部门", minWidth: 120 },
@@ -73,6 +73,7 @@ onMounted(search);
         </template>
         <template #details="{ row }">
           <div class="p-[12px]">
+            <div class="text-[14px] font-bold mb-[12px]">直接出库明细列表（{{ row.outNo }}）</div>
             <el-table :data="row.details || []" border>
               <el-table-column prop="productCode" label="商品编码" min-width="120" />
               <el-table-column prop="productName" label="商品名称" min-width="200" />
