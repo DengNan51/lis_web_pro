@@ -82,8 +82,11 @@ const submit = async () => {
     ElMessage.warning("请选择出库方式、出库库房并添加出库明细");
     return;
   }
-  if (items.value.some((item) => !Number.isFinite(item.quantity) || item.quantity <= 0 || item.quantity > item.stockQuantity)) {
-    ElMessage.warning("出库数量须大于0且不能超过现有库存");
+  const invalidItem = items.value.find((item) => !Number.isFinite(item.quantity) || item.quantity <= 0 || item.quantity > item.stockQuantity);
+  if (invalidItem) {
+    const { productName, batchNo, quantity, stockQuantity, unit } = invalidItem;
+    const reason = !Number.isFinite(quantity) || quantity <= 0 ? "出库数量须大于0" : "出库数量不能超过现有库存";
+    ElMessage.warning(`${productName}（批号：${batchNo}）：${reason}，当前输入：${quantity ?? '未填写'}${unit || ''}，现有库存：${stockQuantity}${unit || ''}`);
     return;
   }
   saving.value = true;
@@ -134,7 +137,7 @@ defineExpose({ open });
       <div class="text-[14px] font-bold my-[12px]">出库明细（填出库数量 / 单位 / 使用仪器）</div>
       <el-table :data="items" border height="210px">
         <el-table-column prop="productName" label="商品名称" min-width="230" /><el-table-column prop="batchNo" label="批号" width="100" /><el-table-column prop="stockQuantity" label="现有库存" width="100" />
-        <el-table-column label="出库数量" width="145"><template #default="{ row }"><el-input-number v-model="row.quantity" :min="1" :max="row.stockQuantity" :controls="false" class="!w-full" /></template></el-table-column>
+        <el-table-column label="出库数量" width="145"><template #default="{ row }"><el-input-number v-model="row.quantity" :controls="false" class="!w-full" /></template></el-table-column>
         <el-table-column prop="unit" label="单位" width="80" /><el-table-column label="使用仪器" min-width="170"><template #default="{ row }"><el-select v-model="row.instrumentId" placeholder="请选择仪器" clearable><el-option v-for="item in instruments" :key="item.id" :label="item.tname" :value="item.id" /></el-select></template></el-table-column>
         <el-table-column prop="warehouseName" label="库房" width="110" /><el-table-column label="操作" width="80" fixed="right"><template #default="{ row }"><el-button link type="danger" @click="removeBatch(row)">移除</el-button></template></el-table-column>
       </el-table>
