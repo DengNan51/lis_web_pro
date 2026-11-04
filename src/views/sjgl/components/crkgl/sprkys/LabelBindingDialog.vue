@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { bindLabel, getLabelProgress } from "@/api/server/sjgl/reagentBaseData";
 
 const emit = defineEmits(["closed"]);
@@ -10,6 +10,7 @@ const activeRow = ref({});
 const progressData = ref({});
 const barcode = ref("");
 const lastBarcode = ref("");
+const barcodeInput = ref();
 const percentage = computed(() => (progressData.value.total ? (progressData.value.bound / progressData.value.total) * 100 : 0));
 
 // 进度保存在后端，关闭弹窗或刷新页面后重新打开可以继续。
@@ -40,6 +41,10 @@ const scan = async () => {
   } finally {
     barcode.value = "";
     scanning.value = false;
+    if (!progressData.value.complete) {
+      await nextTick();
+      barcodeInput.value?.focus();
+    }
   }
 };
 
@@ -61,7 +66,7 @@ defineExpose({ open });
         <div v-else-if="progressData.complete" class="text-[#67c23a]">全部标签已绑定</div>
       </div>
       <div class="mt-[24px] mb-[12px]">请将条码贴到盒子上后，扫描绑定</div>
-      <el-input v-model="barcode" placeholder="等待扫描，回车确认" :disabled="progressData.complete || scanning" @keyup.enter="scan" />
+      <el-input ref="barcodeInput" v-model="barcode" placeholder="等待扫描，回车确认" :disabled="progressData.complete || scanning" @keyup.enter="scan" />
       <div v-if="lastBarcode" class="mt-[12px]">最近扫描条码：{{ lastBarcode }}</div>
     </div>
     <template #footer>
