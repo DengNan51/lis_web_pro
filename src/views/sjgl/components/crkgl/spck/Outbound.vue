@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref } from "vue";
-import RequisitionFilters from "../RequisitionFilters.vue";
-import RequisitionList from "../RequisitionList.vue";
+import RequisitionFilters from "../lysq/RequisitionFilters.vue";
+import RequisitionList from "../lysq/RequisitionList.vue";
 import { getRequisitionPage, getOutboundSummary } from "@/api/server/sjgl/reagentRequisition";
 import OutboundConfirmDialog from "./OutboundConfirmDialog.vue";
 

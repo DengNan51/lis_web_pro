@@ -1,8 +1,8 @@
 <script setup>
 import { ref } from "vue";
 import { Plus } from "@element-plus/icons-vue";
-import RequisitionFilters from "../RequisitionFilters.vue";
-import RequisitionList from "../RequisitionList.vue";
+import RequisitionFilters from "./RequisitionFilters.vue";
+import RequisitionList from "./RequisitionList.vue";
 import RequisitionDialog from "./RequisitionDialog.vue";
 import { getRequisitionPage } from "@/api/server/sjgl/reagentRequisition";
 
