@@ -164,8 +164,8 @@ onMounted(async () => {
     <div class="min-h-0 flex-1 flex flex-col px-[16px]" v-loading="loading">
       <ShowTable ref="tableRef" class="flex-1 min-h-0" :columns="columns" :data="rows" :pagination-is-show="false" :index-type="false" row-key="id">
         <template #details="{ row }">
-          <div class="px-[24px] py-[16px]">
-            <div class="font-bold mb-[12px]">商品明细列表</div>
+          <div class="receipt-details">
+            <div class="receipt-details__title"><span>商品明细</span><span class="receipt-details__count">{{ row.details?.length || 0 }} 项</span></div>
             <ReceiptItemsTable :details="row.details" :show-binding="row.status != CANCELLED" @bind="bindingRef.open($event)" />
           </div>
         </template>
@@ -187,3 +187,27 @@ onMounted(async () => {
     <LabelBindingDialog ref="bindingRef" @closed="loadPage" />
   </div>
 </template>
+
+<style scoped lang="scss">
+/* 通过缩进、底色和左侧标记区分入库单与其商品明细。 */
+.receipt-details {
+  padding: 16px 24px 20px 32px;
+  border-left: 3px solid #409eff;
+  background: #f5f7fa;
+}
+
+.receipt-details__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  color: #303133;
+  font-weight: 600;
+}
+
+.receipt-details__count {
+  color: #909399;
+  font-size: 12px;
+  font-weight: 400;
+}
+</style>

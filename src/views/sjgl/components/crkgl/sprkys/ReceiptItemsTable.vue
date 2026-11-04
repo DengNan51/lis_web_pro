@@ -10,7 +10,7 @@ const canBind = (row) => row.barcodeStrategy == BOX && (!row.acceptResult || row
 </script>
 
 <template>
-  <el-table :data="details" border max-height="400px">
+  <el-table :data="details" border max-height="400px" class="receipt-items-table">
     <el-table-column prop="productName" label="商品名称" min-width="220" show-overflow-tooltip />
     <el-table-column prop="batchNo" label="批号" min-width="120" show-overflow-tooltip />
     <el-table-column prop="expiryDate" label="效期" width="120" />
@@ -28,3 +28,11 @@ const canBind = (row) => row.barcodeStrategy == BOX && (!row.acceptResult || row
     </el-table-column>
   </el-table>
 </template>
+
+<style scoped lang="scss">
+.receipt-items-table {
+  --el-table-border-color: #e4e7ed;
+  --el-table-header-bg-color: #eaf1fb;
+  --el-table-row-hover-bg-color: #f5f8fc;
+}
+</style>

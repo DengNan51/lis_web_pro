@@ -72,9 +72,9 @@ onMounted(search);
           <el-button link type="primary" @click="tableRef.elTableRef.toggleRowExpansion(row)">{{ row.outNo }}</el-button>
         </template>
         <template #details="{ row }">
-          <div class="p-[12px]">
-            <div class="text-[14px] font-bold mb-[12px]">直接出库明细列表（{{ row.outNo }}）</div>
-            <el-table :data="row.details || []" border>
+          <div class="outbound-details">
+            <div class="outbound-details__title"><span>直接出库明细</span><span class="outbound-details__count">{{ row.details?.length || 0 }} 项</span></div>
+            <el-table :data="row.details || []" border class="outbound-details__table">
               <el-table-column prop="productCode" label="商品编码" min-width="120" />
               <el-table-column prop="productName" label="商品名称" min-width="200" />
               <el-table-column prop="specification" label="规格" min-width="120" />
@@ -102,3 +102,33 @@ onMounted(search);
     <DirectOutboundDialog ref="dialogRef" @submit="search" />
   </div>
 </template>
+
+<style scoped lang="scss">
+/* 与入库验收保持一致，通过底色、缩进和左侧标记区分主单与明细。 */
+.outbound-details {
+  padding: 16px 24px 20px 32px;
+  border-left: 3px solid #409eff;
+  background: #f5f7fa;
+}
+
+.outbound-details__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  color: #303133;
+  font-weight: 600;
+}
+
+.outbound-details__count {
+  color: #909399;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.outbound-details__table {
+  --el-table-border-color: #e4e7ed;
+  --el-table-header-bg-color: #eaf1fb;
+  --el-table-row-hover-bg-color: #f5f8fc;
+}
+</style>
