@@ -29,7 +29,7 @@ const search = () => tableRef.value.getList(true);
     <div class="box-border h-[49px] shrink-0 flex items-center justify-between gap-4 px-[16px] py-[8px] border-b border-[#e5e6eb] leading-[20px]">
       <div class="text-[14px] font-bold text-[#303133]">领用审批</div>
     </div>
-    <el-tabs v-model="tab" class="shrink-0 px-[16px]" @tab-change="search">
+    <el-tabs v-model="tab" class="review-tabs shrink-0 px-[16px]" @tab-change="search">
       <el-tab-pane label="待审核列表" name="pending" />
       <el-tab-pane label="全部申领列表" name="all" />
     </el-tabs>
@@ -42,3 +42,8 @@ const search = () => tableRef.value.getList(true);
     <RequisitionDetailDialog ref="detailRef" @success="search" />
   </div>
 </template>
+
+<style scoped>
+/* 标签栏与筛选区的间距由父容器统一控制。 */
+.review-tabs :deep(.el-tabs__header) { margin-bottom: 0; }
+</style>
