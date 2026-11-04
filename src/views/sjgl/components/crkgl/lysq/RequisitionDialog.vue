@@ -1,11 +1,12 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from "vue";
 import { ElMessage } from "element-plus";
-import { createRequisition, getAvailableStock, getCombinationPackages, getPackageItems, getProductInstruments } from "@/api/server/sjgl/reagentRequisition";
+import { createRequisition, updateRequisition, getRequisitionDetail, getAvailableStock, getCombinationPackages, getPackageItems, getProductInstruments } from "@/api/server/sjgl/reagentRequisition";
 
 const emit = defineEmits(["submit"]);
 const visible = ref(false);
 const mode = ref("product");
+const editingId = ref(null);
 const form = ref({ profession: "", purpose: "", packageId: "" });
 const productKeyword = ref("");
 const items = ref([]);
@@ -169,20 +170,57 @@ const changeMode = () => {
 };
 
 // 新建申请重置表单，套餐选项只读取真实接口数据。
-const open = async () => {
+const open = async (row) => {
   const version = ++requestVersion;
   clearTimeout(searchTimer);
   visible.value = true;
   initializing.value = true;
   loading.value = false;
   mode.value = "product";
+  editingId.value = row?.id || null;
   form.value = { profession: "", purpose: "", packageId: "" };
   productKeyword.value = "";
   items.value = [];
   packages.value = [];
   try {
-    const res = await getCombinationPackages();
-    if (version == requestVersion && visible.value) packages.value = res.data;
+    const [res, detail] = await Promise.all([
+      getCombinationPackages(),
+      row?.id ? getRequisitionDetail(row.id) : Promise.resolve(null)
+    ]);
+    if (version != requestVersion || !visible.value) return;
+    packages.value = res.data;
+    if (detail) {
+      if (detail.data.status != "1") {
+        visible.value = false;
+        ElMessage.warning("该领用单已不是待审批状态，请刷新列表");
+        emit("submit");
+        return;
+      }
+      form.value.profession = detail.data.profession;
+      form.value.purpose = detail.data.purpose || "";
+      // 历史明细未保存套餐项目，按商品和申领仪器合并批次回填。
+      const groups = new Map();
+      for (const item of detail.data.items || []) {
+        const key = `${item.productId}:${item.instrumentId || ""}`;
+        if (!groups.has(key)) groups.set(key, { ...item, quantity: 0 });
+        groups.get(key).quantity += Number(item.quantity);
+      }
+      const rows = await Promise.all([...groups.values()].map(async (item) => {
+        const [stocks, instruments] = await Promise.all([
+          getAvailableStock({ keyword: item.productCode }), getProductInstruments(item.productId)
+        ]);
+        return {
+          ...item,
+          instruments: instruments.data,
+          stocks: stocks.data.filter((stock) => stock.productId == item.productId)
+            .map((stock) => ({ ...stock, stockId: stock.id, availableQuantity: stock.quantity })),
+          allocations: [], availableQuantity: 0
+        };
+      }));
+      if (version != requestVersion || !visible.value) return;
+      items.value = rows;
+      allocate();
+    }
   } finally {
     if (version == requestVersion) initializing.value = false;
   }
@@ -222,13 +260,15 @@ const submit = async () => {
   }
   saving.value = true;
   try {
-    await createRequisition({
+    const data = {
       profession: form.value.profession,
       purpose: form.value.purpose,
       packageId: mode.value == "package" ? form.value.packageId : undefined,
       items: payloadItems
-    });
-    ElMessage.success("申领成功");
+    };
+    if (editingId.value) await updateRequisition(editingId.value, data);
+    else await createRequisition(data);
+    ElMessage.success(editingId.value ? "修改成功" : "申领成功");
     visible.value = false;
     emit("submit");
   } finally {
@@ -241,7 +281,7 @@ defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="新建领用申请" width="1000px" append-to-body destroy-on-close :close-on-click-modal="false" :show-close="!saving" :close-on-press-escape="!saving" @close="close">
+  <el-dialog v-model="visible" :title="editingId ? '修改领用申请' : '新建领用申请'" width="1000px" append-to-body destroy-on-close :close-on-click-modal="false" :show-close="!saving" :close-on-press-escape="!saving" @close="close">
     <div v-loading="initializing">
       <div class="mb-[16px] flex flex-wrap items-center gap-[12px]">
         <span>专业组<span class="text-red-500"> *</span></span>
@@ -264,7 +304,7 @@ defineExpose({ open });
       </div>
       <div class="my-[16px] font-bold">申领明细（{{ items.length }}）</div>
       <div v-loading="loading" class="max-h-[450px] min-h-[120px] overflow-auto">
-        <div v-for="item in items" :key="item.itemId ? item.itemId + ':' + item.productId : item.productId" class="product-card">
+        <div v-for="item in items" :key="item.itemId ? item.itemId + ':' + item.productId : item.productId + ':' + (item.instrumentId || '')" class="product-card">
           <div class="flex flex-wrap items-start justify-between gap-[16px]">
             <div>
               <div class="mb-[8px] text-[16px] font-bold">{{ item.productName }}</div>
@@ -273,7 +313,7 @@ defineExpose({ open });
             </div>
             <div class="flex items-center gap-[8px]">
               <span>申领数量</span>
-              <el-input-number v-model="item.quantity" :min="0" :precision="0" :disabled="saving" class="!w-[140px]" @change="allocate" />
+              <el-input-number v-model="item.quantity" :min="0" :max="Math.max(item.quantity || 0, item.availableQuantity)" :precision="0" :disabled="saving" class="!w-[140px]" @change="allocate" />
               <span>{{ item.packageUnit }}</span>
             </div>
           </div>
@@ -298,7 +338,7 @@ defineExpose({ open });
     </div>
     <template #footer>
       <el-button :disabled="saving" @click="visible = false">取消</el-button>
-      <el-button type="primary" :disabled="!canSubmit" :loading="saving" @click="submit">提交申领单</el-button>
+      <el-button type="primary" :disabled="!canSubmit" :loading="saving" @click="submit">{{ editingId ? "保存修改" : "提交申领单" }}</el-button>
     </template>
   </el-dialog>
 </template>

@@ -1,13 +1,15 @@
 <script setup>
 import { ref } from "vue";
 import { Plus } from "@element-plus/icons-vue";
+import { ElMessage, ElMessageBox } from "element-plus";
 import RequisitionFilters from "./RequisitionFilters.vue";
 import RequisitionList from "./RequisitionList.vue";
 import RequisitionDialog from "./RequisitionDialog.vue";
-import { getRequisitionPage } from "@/api/server/sjgl/reagentRequisition";
+import { cancelRequisition, getRequisitionPage } from "@/api/server/sjgl/reagentRequisition";
 
 const dialogRef = ref();
 const tableRef = ref();
+const cancelling = ref(false);
 const query = ref({ keyword: "", profession: "", instrumentId: "", date: "" });
 
 // 筛选字段与接口一致，日期控件拆为开始、结束日期。
@@ -22,6 +24,24 @@ const getListApi = (params) => getRequisitionPage({
 
 // 查询及申请成功后回到第一页，明细恢复收起。
 const search = () => tableRef.value.getList(true);
+
+// 仅待审批单允许撤销，提交前再次确认。
+const cancel = async (row) => {
+  if (cancelling.value || row.status != "1") return;
+  cancelling.value = true;
+  try {
+    try {
+      await ElMessageBox.confirm(`确认撤销领用单 ${row.orderNo} 吗？`, "提示", { type: "warning" });
+    } catch {
+      return;
+    }
+    await cancelRequisition(row.id);
+    ElMessage.success("撤销成功");
+    search();
+  } finally {
+    cancelling.value = false;
+  }
+};
 </script>
 
 <template>
@@ -33,9 +53,8 @@ const search = () => tableRef.value.getList(true);
     <RequisitionFilters v-model="query" show-instrument @search="search" />
     <RequisitionList ref="tableRef" class="flex-1" :get-list-api="getListApi">
       <template #operation="{ row }">
-        <!-- 后端没有修改、撤销接口，保留入口但不提交替代操作。 -->
-        <el-button v-if="row.status == '1'" link type="primary" disabled>修改</el-button>
-        <el-button v-if="row.status == '1'" link type="danger" disabled>撤销</el-button>
+        <el-button v-if="row.status == '1'" link type="primary" @click="dialogRef.open(row)">修改</el-button>
+        <el-button v-if="row.status == '1'" link type="danger" :disabled="cancelling" @click="cancel(row)">撤销</el-button>
       </template>
     </RequisitionList>
     <RequisitionDialog ref="dialogRef" @submit="search" />

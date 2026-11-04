@@ -5,6 +5,11 @@ export const createRequisition = (data) => {
   return http.request("post", "/reagent/requisition/create", { data });
 };
 
+// 按当前库存预览申请的预计批次，不保存或占用库存。
+export const previewRequisition = (data) => {
+  return http.request("post", "/reagent/requisition/preview", { data });
+};
+
 // 批量审批指定领用单，支持通过或驳回。
 export const reviewRequisition = (data) => {
   return http.request("post", "/reagent/requisition/review", { data });
@@ -15,10 +20,21 @@ export const reviewAllRequisitions = (data) => {
   return http.request("post", "/reagent/requisition/reviewAll", { data });
 };
 
-// 确认领用单出库并扣减库存，返回出库单号。
-export const issueRequisition = (id) => {
-  return http.request("post", `/reagent/requisition/issue/${id}`);
+// 按实时库存预览已审批领用单的出库批次。
+export const previewRequisitionIssue = (id) => {
+  return http.request("get", `/reagent/requisition/issue/${id}/preview`);
 };
+// 提交已确认的批次分配，返回出库单号。
+export const issueRequisition = (id, data) => {
+  return http.request("post", `/reagent/requisition/issue/${id}`, { data });
+};
+
+// 修改或撤销待审批领用单。
+export const updateRequisition = (id, data) => http.request("post", `/reagent/requisition/${id}/update`, { data });
+export const cancelRequisition = (id) => http.request("post", `/reagent/requisition/${id}/cancel`);
+
+// 已审批未出库的申请退回待审批，修改后重新审核。
+export const reopenRequisition = (id) => http.request("post", `/reagent/requisition/${id}/reopen`);
 
 // 查询领用单详情及商品批次明细。
 export const getRequisitionDetail = (id) => {
@@ -40,9 +56,9 @@ export const getOutboundPage = (data) => {
   return http.request("post", "/reagent/requisition/outbound/page", { data });
 };
 
-// 按商品名称、编码或批号查询可用库存批次。
+// 按商品名称、编码或批号查询符合申领条件的库存批次。
 export const getAvailableStock = (data) => {
-  return http.request("post", "/reagent/stock/available", { data });
+  return http.request("post", "/reagent/requisition/stocks", { data });
 };
 
 // 查询启用的 LIS 组合套餐下拉列表。

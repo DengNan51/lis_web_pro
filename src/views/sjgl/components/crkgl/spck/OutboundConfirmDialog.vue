@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from "vue";
 import { ElMessage } from "element-plus";
-import { getRequisitionDetail, issueRequisition } from "@/api/server/sjgl/reagentRequisition";
+import { getRequisitionDetail, previewRequisitionIssue, issueRequisition } from "@/api/server/sjgl/reagentRequisition";
 const emit = defineEmits(["success"]);
 const visible = ref(false);
 const saving = ref(false);
@@ -14,11 +14,24 @@ const open = async (row) => {
     return;
   }
   const version = ++openVersion;
-  const res = await getRequisitionDetail(row.id);
+  const [res, preview] = await Promise.all([getRequisitionDetail(row.id), previewRequisitionIssue(row.id)]);
   if (version != openVersion) {
     return;
   }
-  activeRow.value = res.data;
+  const estimated = res.data.items || [];
+  const actual = preview.data || [];
+  const totals = (items) => {
+    const result = {};
+    items.forEach((item) => {
+      const key = `${item.stockId}:${item.instrumentId || ""}`;
+      result[key] = (result[key] || 0) + Number(item.quantity);
+    });
+    return Object.entries(result).sort(([a], [b]) => a.localeCompare(b));
+  };
+  if (JSON.stringify(totals(estimated)) !== JSON.stringify(totals(actual))) {
+    ElMessage.warning("库存已变化，请确认本次出库批次和数量");
+  }
+  activeRow.value = { ...res.data, items: actual };
   visible.value = true;
 };
 // 确认出库成功后关闭弹窗并通知列表刷新；打印后续单独接入。
@@ -30,7 +43,9 @@ const submit = async () => {
   const requisitionId = activeRow.value.id;
   saving.value = true;
   try {
-    await issueRequisition(requisitionId);
+    await issueRequisition(requisitionId, {
+      items: activeRow.value.items.map(({ stockId, instrumentId, quantity }) => ({ stockId, instrumentId, quantity }))
+    });
     visible.value = false;
     emit("success");
     ElMessage.success("出库成功");
