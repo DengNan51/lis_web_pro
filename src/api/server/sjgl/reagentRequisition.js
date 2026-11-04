@@ -29,7 +29,7 @@ export const issueRequisition = (id, data) => {
   return http.request("post", `/reagent/requisition/issue/${id}`, { data });
 };
 
-// 修改或撤销本人创建的待审批领用单。
+// 修改或撤销待审批领用单。
 export const updateRequisition = (id, data) => http.request("post", `/reagent/requisition/${id}/update`, { data });
 export const cancelRequisition = (id) => http.request("post", `/reagent/requisition/${id}/cancel`);
 

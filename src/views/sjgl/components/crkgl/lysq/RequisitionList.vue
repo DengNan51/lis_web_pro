@@ -67,7 +67,7 @@ defineExpose({ getList, toggle });
       <template #quantitySummary="{ row }">{{ totalQuantity(row) }}件</template>
       <template #amount="{ row }">{{ row.amount || row.amount == 0 ? '¥' + row.amount : '' }}</template>
       <template #status="{ row }">
-        <el-tag v-if="row.status" :type="row.status == '1' ? 'warning' : row.status == '3' ? 'danger' : 'success'" size="small" effect="light">{{ pending ? '未出库' : row.statusName }}</el-tag>
+        <el-tag v-if="row.status" :type="row.status == '1' ? 'warning' : row.status == '3' ? 'danger' : row.status == '5' ? 'info' : 'success'" size="small" effect="light">{{ pending ? '未出库' : row.statusName }}</el-tag>
       </template>
       <template #operation="{ row }"><slot name="operation" :row="row" :toggle="toggle" /></template>
       <template #details="{ row }">
@@ -80,9 +80,8 @@ defineExpose({ getList, toggle });
               <template #default="{ row: item }">{{ item.quantity }}{{ item.packageUnit }}</template>
             </el-table-column>
             <el-table-column prop="expiryDate" label="效期" min-width="130" />
-            <!-- 详情接口未提供规格、出库库房，按原型保留空列。 -->
-            <el-table-column v-if="outbound" label="出库库房" min-width="130"><template #default /></el-table-column>
-            <el-table-column label="规格" min-width="130"><template #default /></el-table-column>
+            <el-table-column v-if="outbound" prop="warehouseName" label="出库库房" min-width="130" />
+            <el-table-column prop="specification" label="规格" min-width="130" />
           </el-table>
         </div>
       </template>
