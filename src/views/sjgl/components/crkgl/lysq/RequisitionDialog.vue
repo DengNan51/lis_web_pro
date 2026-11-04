@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from "vue";
+import { Delete } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { createRequisition, updateRequisition, getRequisitionDetail, getAvailableStock, getCombinationPackages, getPackageItems, getProductInstruments } from "@/api/server/sjgl/reagentRequisition";
 
@@ -50,6 +51,13 @@ const allocate = () => {
       }
     }
   }
+};
+
+// 删除明细后重新分配 FEFO 库存，释放该商品占用的批次。
+const removeItem = (index) => {
+  if (saving.value) return;
+  items.value.splice(index, 1);
+  allocate();
 };
 
 // 输入名称、编码或批号后查询商品，再按商品编码取得完整可用批次。
@@ -304,18 +312,21 @@ defineExpose({ open });
       </div>
       <div class="my-[16px] font-bold">申领明细（{{ items.length }}）</div>
       <div v-loading="loading" class="max-h-[450px] min-h-[120px] overflow-auto">
-        <div v-for="item in items" :key="item.itemId ? item.itemId + ':' + item.productId : item.productId + ':' + (item.instrumentId || '')" class="product-card">
-          <div class="flex flex-wrap items-start justify-between gap-[16px]">
-            <div>
+        <div v-for="(item, index) in items" :key="item.itemId ? item.itemId + ':' + item.productId : item.productId + ':' + (item.instrumentId || '')" class="product-card">
+          <div class="product-card__header">
+            <div class="product-card__info">
               <div class="mb-[8px] text-[16px] font-bold">{{ item.productName }}</div>
               <div class="text-[#8c8c8c]">{{ item.productCode }}<span v-if="item.itemId"> · {{ item.itemName }}</span></div>
               <div class="mt-[12px]">可用总库存：{{ item.availableQuantity }} {{ item.packageUnit }}</div>
             </div>
-            <div class="flex items-center gap-[8px]">
+            <div class="product-card__quantity">
               <span>申领数量</span>
               <el-input-number v-model="item.quantity" :min="0" :max="Math.max(item.quantity || 0, item.availableQuantity)" :precision="0" :disabled="saving" class="!w-[140px]" @change="allocate" />
               <span>{{ item.packageUnit }}</span>
             </div>
+            <el-tooltip content="删除明细" placement="top">
+              <el-button class="remove-item" type="danger" plain :icon="Delete" :disabled="saving" aria-label="删除明细" @click="removeItem(index)" />
+            </el-tooltip>
           </div>
           <div class="mt-[16px] flex items-center gap-[12px]">
             <span>申领仪器</span>
@@ -345,4 +356,9 @@ defineExpose({ open });
 
 <style scoped>
 .product-card { margin-bottom: 16px; padding: 16px; border: 1px solid #e5e6eb; border-radius: 4px; background: white; }
+/* 数量和删除按钮各占独立列，同高对齐，避免覆盖单位。 */
+.product-card__header { display: grid; grid-template-columns: minmax(0, 1fr) auto 32px; align-items: start; gap: 16px; }
+.product-card__info { min-width: 0; }
+.product-card__quantity { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.remove-item { width: 32px; height: 32px; margin: 0; padding: 0; border-radius: 4px; font-size: 18px; }
 </style>
