@@ -15,7 +15,7 @@ const open = async (row) => {
   }
   const version = ++openVersion;
   const res = await getRequisitionDetail(row.id);
-  if (version !== openVersion) {
+  if (version != openVersion) {
     return;
   }
   activeRow.value = res.data;
@@ -43,7 +43,7 @@ defineExpose({ open });
 <template>
   <el-dialog
     v-model="visible"
-    :title="`确认出库 ${activeRow.orderNo}`"
+    :title="`领用单确认出库 ${activeRow.orderNo}`"
     width="900px"
     append-to-body
     :close-on-click-modal="false"
@@ -51,21 +51,24 @@ defineExpose({ open });
     :show-close="!saving"
   >
     <el-descriptions :column="2" border>
+      <el-descriptions-item label="申领单号">{{ activeRow.orderNo }}</el-descriptions-item>
       <el-descriptions-item label="申领人">{{ activeRow.applyUserName }}</el-descriptions-item>
       <el-descriptions-item label="审批人">{{ activeRow.reviewUserName }}</el-descriptions-item>
       <el-descriptions-item label="用途">{{ activeRow.purpose }}</el-descriptions-item>
+      <el-descriptions-item label="目标仪器">{{ activeRow.instrumentNameSummary }}</el-descriptions-item>
     </el-descriptions>
     <el-table :data="activeRow.items" border>
       <el-table-column prop="productName" label="商品" />
       <el-table-column prop="batchNo" label="批号" />
-      <el-table-column prop="quantity" label="数量" />
-      <el-table-column prop="packageUnit" label="单位" />
-      <el-table-column prop="expiryDate" label="有效期" />
-      <el-table-column prop="instrumentName" label="申领仪器" />
+      <el-table-column label="数量"><template #default="{ row }">{{ row.quantity }}{{ row.packageUnit }}</template></el-table-column>
+      <el-table-column prop="expiryDate" label="效期" />
+      <!-- 待出库单尚无出库日期，不使用当前日期代填。 -->
+      <el-table-column label="出库日期"><template #default>{{ activeRow.outboundTime }}</template></el-table-column>
     </el-table>
     <template #footer>
       <el-button :disabled="saving" @click="visible = false">取消</el-button>
-      <el-button type="primary" :loading="saving" :disabled="activeRow.status !== '2'" @click="submit">确认出库</el-button>
+      <el-button disabled>打印</el-button>
+      <el-button type="primary" :loading="saving" :disabled="activeRow.status != '2'" @click="submit">确认出库</el-button>
     </template>
   </el-dialog>
 </template>

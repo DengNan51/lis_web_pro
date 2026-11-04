@@ -1,36 +1,82 @@
 <script setup>
 import { ref } from "vue";
-import { getRequisitionDetail } from "@/api/server/sjgl/reagentRequisition";
+import { ElMessage } from "element-plus";
+import { getRequisitionDetail, reviewRequisition } from "@/api/server/sjgl/reagentRequisition";
 
-defineProps({ columns: { type: Array, required: true } });
+const emit = defineEmits(["success"]);
 const visible = ref(false);
+const loading = ref(false);
+const saving = ref(false);
 const activeRow = ref({});
+const remark = ref("");
+let openVersion = 0;
 
-// 打开选中领用单的详情。
+// 打开最新单据详情，审核按钮只对待审批单据显示。
 const open = async (row) => {
-  const res = await getRequisitionDetail(row.id);
-  activeRow.value = res.data;
+  const version = ++openVersion;
+  loading.value = true;
+  activeRow.value = {};
+  remark.value = "";
   visible.value = true;
+  try {
+    const res = await getRequisitionDetail(row.id);
+    if (version == openVersion) activeRow.value = res.data;
+  } finally {
+    if (version == openVersion) loading.value = false;
+  }
+};
+
+// 审核接口按本单ID提交，驳回时要求填写原因。
+const review = async (approved) => {
+  if (saving.value || activeRow.value.status != "1") return;
+  if (!approved && !remark.value.trim()) {
+    ElMessage.warning("请填写驳回原因");
+    return;
+  }
+  saving.value = true;
+  try {
+    await reviewRequisition({ ids: [activeRow.value.id], approved, remark: remark.value });
+    ElMessage.success("审核成功");
+    visible.value = false;
+    emit("success");
+  } finally {
+    saving.value = false;
+  }
 };
 
 defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="领用单详情" width="800px" append-to-body destroy-on-close>
-    <el-descriptions :column="2" border>
-      <el-descriptions-item v-for="item in columns.filter((item) => item.prop != 'operation')" :key="item.prop" :label="item.label">
-        {{ item.prop === "status" ? activeRow.statusName : activeRow[item.prop] }}
-      </el-descriptions-item>
-      <el-descriptions-item label="审批意见">{{ activeRow.reviewRemark }}</el-descriptions-item>
-    </el-descriptions>
-    <el-table :data="activeRow.items" border>
-      <el-table-column prop="productName" label="商品" />
-      <el-table-column prop="batchNo" label="批号" />
-      <el-table-column prop="quantity" label="数量" />
-      <el-table-column prop="packageUnit" label="单位" />
-      <el-table-column prop="instrumentName" label="仪器" />
-    </el-table>
-    <template #footer><el-button @click="visible = false">关闭</el-button></template>
+  <el-dialog v-model="visible" :title="activeRow.status == '1' ? '领用审核' : '领用单详情'" width="900px" append-to-body destroy-on-close :close-on-click-modal="false" :show-close="!saving" :close-on-press-escape="!saving">
+    <div v-loading="loading">
+      <el-descriptions :column="2" border>
+        <el-descriptions-item label="申领单号">{{ activeRow.orderNo }}</el-descriptions-item>
+        <el-descriptions-item label="状态">{{ activeRow.statusName }}</el-descriptions-item>
+        <el-descriptions-item label="申领人">{{ activeRow.applyUserName }}</el-descriptions-item>
+        <el-descriptions-item label="专业组">{{ activeRow.profession }}</el-descriptions-item>
+        <el-descriptions-item label="总金额">{{ activeRow.amount }}</el-descriptions-item>
+        <el-descriptions-item label="用途">{{ activeRow.purpose }}</el-descriptions-item>
+      </el-descriptions>
+      <div class="my-[16px] font-bold">申领明细列表</div>
+      <el-table :data="activeRow.items" border>
+        <el-table-column prop="productName" label="商品名称" min-width="200" />
+        <el-table-column prop="batchNo" label="批号" min-width="120" />
+        <el-table-column label="申领数量" min-width="100"><template #default="{ row }">{{ row.quantity }}{{ row.packageUnit }}</template></el-table-column>
+        <el-table-column prop="expiryDate" label="效期" min-width="130" />
+        <el-table-column label="规格" min-width="100"><template #default /></el-table-column>
+      </el-table>
+      <div class="mt-[16px]">
+        <el-input v-if="activeRow.status == '1'" v-model="remark" type="textarea" :rows="3" maxlength="500" placeholder="审核意见（驳回时必填）" />
+        <div v-else>审核意见：{{ activeRow.reviewRemark }}</div>
+      </div>
+    </div>
+    <template #footer>
+      <el-button :disabled="saving" @click="visible = false">关闭</el-button>
+      <template v-if="activeRow.status == '1'">
+        <el-button type="danger" :loading="saving" :disabled="loading" @click="review(false)">驳回</el-button>
+        <el-button type="primary" :loading="saving" :disabled="loading" @click="review(true)">审核通过</el-button>
+      </template>
+    </template>
   </el-dialog>
 </template>
