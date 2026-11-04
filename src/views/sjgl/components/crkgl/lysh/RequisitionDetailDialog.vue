@@ -50,13 +50,13 @@ defineExpose({ open });
 <template>
   <el-dialog v-model="visible" :title="activeRow.status == '1' ? '领用审核' : '领用单详情'" width="900px" append-to-body destroy-on-close :close-on-click-modal="false" :show-close="!saving" :close-on-press-escape="!saving">
     <div v-loading="loading">
-      <el-descriptions :column="2" border>
-        <el-descriptions-item label="申领单号">{{ activeRow.orderNo }}</el-descriptions-item>
-        <el-descriptions-item label="状态">{{ activeRow.statusName }}</el-descriptions-item>
-        <el-descriptions-item label="申领人">{{ activeRow.applyUserName }}</el-descriptions-item>
-        <el-descriptions-item label="专业组">{{ activeRow.profession }}</el-descriptions-item>
-        <el-descriptions-item label="总金额">{{ activeRow.amount }}</el-descriptions-item>
-        <el-descriptions-item label="用途">{{ activeRow.purpose }}</el-descriptions-item>
+      <el-descriptions class="requisition-summary" :column="2" :label-width="90" border>
+        <el-descriptions-item label="申领单号"><el-tooltip :content="String(activeRow.orderNo ?? '')" :disabled="!activeRow.orderNo" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.orderNo }}</span></el-tooltip></el-descriptions-item>
+        <el-descriptions-item label="状态"><el-tooltip :content="String(activeRow.statusName ?? '')" :disabled="!activeRow.statusName" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.statusName }}</span></el-tooltip></el-descriptions-item>
+        <el-descriptions-item label="申领人"><el-tooltip :content="String(activeRow.applyUserName ?? '')" :disabled="!activeRow.applyUserName" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.applyUserName }}</span></el-tooltip></el-descriptions-item>
+        <el-descriptions-item label="专业组"><el-tooltip :content="String(activeRow.profession ?? '')" :disabled="!activeRow.profession" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.profession }}</span></el-tooltip></el-descriptions-item>
+        <el-descriptions-item label="总金额"><el-tooltip :content="String(activeRow.amount ?? '')" :disabled="!activeRow.amount" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.amount }}</span></el-tooltip></el-descriptions-item>
+        <el-descriptions-item label="用途"><el-tooltip :content="String(activeRow.purpose ?? '')" :disabled="!activeRow.purpose" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.purpose }}</span></el-tooltip></el-descriptions-item>
       </el-descriptions>
       <div class="my-[16px] font-bold">申领明细列表</div>
       <el-table :data="activeRow.items" border>
@@ -80,3 +80,10 @@ defineExpose({ open });
     </template>
   </el-dialog>
 </template>
+
+<style scoped>
+/* 固定描述列布局，长文本省略，避免撑宽弹窗或挤压标签。 */
+.requisition-summary :deep(.el-descriptions__table) { table-layout: fixed; }
+.requisition-summary :deep(.el-descriptions__label) { white-space: nowrap; }
+.summary-value { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+</style>

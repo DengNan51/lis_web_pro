@@ -50,12 +50,12 @@ defineExpose({ open });
     :close-on-press-escape="!saving"
     :show-close="!saving"
   >
-    <el-descriptions :column="2" border>
-      <el-descriptions-item label="申领单号">{{ activeRow.orderNo }}</el-descriptions-item>
-      <el-descriptions-item label="申领人">{{ activeRow.applyUserName }}</el-descriptions-item>
-      <el-descriptions-item label="审批人">{{ activeRow.reviewUserName }}</el-descriptions-item>
-      <el-descriptions-item label="用途">{{ activeRow.purpose }}</el-descriptions-item>
-      <el-descriptions-item label="目标仪器">{{ activeRow.instrumentNameSummary }}</el-descriptions-item>
+    <el-descriptions class="requisition-summary" :column="2" :label-width="90" border>
+      <el-descriptions-item label="申领单号"><el-tooltip :content="String(activeRow.orderNo ?? '')" :disabled="!activeRow.orderNo" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.orderNo }}</span></el-tooltip></el-descriptions-item>
+      <el-descriptions-item label="申领人"><el-tooltip :content="String(activeRow.applyUserName ?? '')" :disabled="!activeRow.applyUserName" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.applyUserName }}</span></el-tooltip></el-descriptions-item>
+      <el-descriptions-item label="审批人"><el-tooltip :content="String(activeRow.reviewUserName ?? '')" :disabled="!activeRow.reviewUserName" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.reviewUserName }}</span></el-tooltip></el-descriptions-item>
+      <el-descriptions-item label="用途"><el-tooltip :content="String(activeRow.purpose ?? '')" :disabled="!activeRow.purpose" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.purpose }}</span></el-tooltip></el-descriptions-item>
+      <el-descriptions-item label="目标仪器"><el-tooltip :content="String(activeRow.instrumentNameSummary ?? '')" :disabled="!activeRow.instrumentNameSummary" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.instrumentNameSummary }}</span></el-tooltip></el-descriptions-item>
     </el-descriptions>
     <el-table :data="activeRow.items" border>
       <el-table-column prop="productName" label="商品" />
@@ -72,3 +72,10 @@ defineExpose({ open });
     </template>
   </el-dialog>
 </template>
+
+<style scoped>
+/* 固定描述列布局，长文本省略，避免撑宽弹窗或挤压标签。 */
+.requisition-summary :deep(.el-descriptions__table) { table-layout: fixed; }
+.requisition-summary :deep(.el-descriptions__label) { white-space: nowrap; }
+.summary-value { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+</style>
