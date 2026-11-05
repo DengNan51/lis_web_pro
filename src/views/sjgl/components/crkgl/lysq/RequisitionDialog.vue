@@ -274,9 +274,6 @@ defineExpose({ open });
               <div class="product-card__name">{{ item.productName }}</div>
               <div class="product-card__meta"><span>{{ item.productCode }}</span><span>可用库存 <strong>{{ item.availableQuantity }}</strong> {{ item.packageUnit }}</span></div>
             </div>
-            <el-tooltip content="删除明细" placement="top">
-              <el-button class="remove-item" type="danger" plain :icon="Delete" :disabled="saving" aria-label="删除明细" @click="removeItem(index)" />
-            </el-tooltip>
           </div>
           <div class="product-card__controls">
             <div class="product-card__field">
@@ -290,6 +287,9 @@ defineExpose({ open });
               <el-input-number v-model="item.quantity" :min="0" :max="Math.max(item.quantity || 0, item.availableQuantity)" :precision="0" :disabled="saving" class="!w-[140px]" @change="allocate" />
               <span class="unit-label">{{ item.packageUnit }}</span>
             </div>
+            <el-tooltip content="删除明细" placement="top">
+              <el-button class="remove-item" type="danger" plain :icon="Delete" :disabled="saving" aria-label="删除明细" @click="removeItem(index)" />
+            </el-tooltip>
           </div>
           <div v-if="item.allocations.length || item.quantity > item.availableQuantity" class="allocation">
             <span class="allocation__label">智能分配</span>
@@ -317,7 +317,7 @@ defineExpose({ open });
 .details-heading { display: flex; align-items: center; gap: 8px; margin: 18px 0 12px; color: #303133; font-weight: 600; }
 .details-heading span { padding: 1px 7px; border-radius: 10px; background: #eef3ff; color: #409eff; font-size: 12px; }
 .details-list { max-height: min(450px, 48vh); min-height: 100px; overflow: auto; padding-right: 6px; }
-.product-card { position: relative; display: grid; grid-template-columns: minmax(160px, 1fr) auto; align-items: center; gap: 12px 24px; margin-bottom: 10px; padding: 16px 58px 16px 18px; border: 1px solid #e5eaf2; border-radius: 6px; background: #fff; }
+.product-card { display: grid; grid-template-columns: minmax(160px, 1fr) auto; align-items: center; gap: 12px 24px; margin-bottom: 10px; padding: 16px 18px; border: 1px solid #e5eaf2; border-radius: 6px; background: #fff; }
 .product-card__top { min-width: 0; }
 .product-card__info { min-width: 0; }
 .product-card__name { color: #303133; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
@@ -328,7 +328,7 @@ defineExpose({ open });
 .field-label { flex-shrink: 0; color: #606266; }
 .instrument-select { width: 180px; }
 .unit-label { color: #606266; }
-.remove-item { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 4px; }
+.remove-item { flex-shrink: 0; width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 4px; }
 .allocation { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 12px; padding-top: 10px; border-top: 1px solid #f0f2f5; font-size: 13px; }
 .allocation__label { flex-shrink: 0; color: #909399; }
 .allocation__batches { display: flex; flex-wrap: wrap; gap: 6px 16px; min-width: 0; }
