@@ -2,21 +2,22 @@
 import { computed, onBeforeUnmount, ref } from "vue";
 import { Delete } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
+import HttpSelect from "@/components/httpSelect/httpSelect.vue";
+import { getProductPage } from "@/api/server/sjgl/reagentBaseData";
 import { createRequisition, updateRequisition, getRequisitionDetail, getAvailableStock, getCombinationPackages, getPackageItems, getProductInstruments } from "@/api/server/sjgl/reagentRequisition";
 
 const emit = defineEmits(["submit"]);
 const visible = ref(false);
 const mode = ref("product");
 const editingId = ref(null);
-const form = ref({ profession: "", purpose: "", packageId: "" });
-const productKeyword = ref("");
+const form = ref({ packageId: "" });
+const productId = ref("");
 const items = ref([]);
 const packages = ref([]);
 const saving = ref(false);
 const initializing = ref(false);
 const loading = ref(false);
 let requestVersion = 0;
-let searchTimer;
 
 // 同一商品的批次按效期排序，无效期的批次排在最后。
 const compareExpiry = (left, right) => {
@@ -60,27 +61,24 @@ const removeItem = (index) => {
   allocate();
 };
 
-// 输入名称、编码或批号后查询商品，再按商品编码取得完整可用批次。
-const loadProducts = async () => {
+// 已添加商品禁止重复选择，删除明细后自动恢复可选。
+const isProductDisabled = (product) => items.value.some((item) => item.productId == product.id);
+
+// 选中商品后加载完整库存批次和关联仪器，不改动已有明细。
+const addProduct = async ([product]) => {
+  if (!product || loading.value || saving.value) return;
+  productId.value = "";
+  if (isProductDisabled(product)) return;
   const version = ++requestVersion;
-  const keyword = productKeyword.value.trim();
-  if (!keyword) {
-    items.value = items.value.filter((item) => item.quantity > 0);
-    allocate();
-    loading.value = false;
-    return;
-  }
   loading.value = true;
   try {
-    const res = await getAvailableStock({ keyword });
-    const products = [...new Map(res.data.map((stock) => [String(stock.productId), stock])).values()];
-    const rows = await Promise.all(products.map(async (product) => {
-      const [stockRes, instrumentRes] = await Promise.all([
-        getAvailableStock({ keyword: product.productCode }),
-        getProductInstruments(product.productId)
-      ]);
-      return {
-        productId: product.productId,
+    const [stockRes, instrumentRes] = await Promise.all([
+      getAvailableStock({ keyword: product.productCode }),
+      getProductInstruments(product.id)
+    ]);
+    if (version != requestVersion || !visible.value) return;
+    items.value.push({
+        productId: product.id,
         productName: product.productName,
         productCode: product.productCode,
         packageUnit: product.packageUnit,
@@ -88,34 +86,15 @@ const loadProducts = async () => {
         instrumentId: "",
         instruments: instrumentRes.data,
         // 库存接口的 id/quantity 转为申领明细需要的 stockId/availableQuantity。
-        stocks: stockRes.data.filter((stock) => stock.productId == product.productId)
+        stocks: stockRes.data.filter((stock) => stock.productId == product.id)
           .map((stock) => ({ ...stock, stockId: stock.id, availableQuantity: stock.quantity })),
         allocations: [],
         availableQuantity: 0
-      };
-    }));
-    if (version != requestVersion || !visible.value) return;
-    const selected = items.value.filter((item) => item.quantity > 0);
-    for (const row of rows) {
-      const index = selected.findIndex((item) => item.productId == row.productId);
-      if (index < 0) {
-        selected.push(row);
-      } else {
-        selected[index] = { ...row, quantity: selected[index].quantity, instrumentId: selected[index].instrumentId };
-      }
-    }
-    items.value = selected;
+    });
     allocate();
   } finally {
     if (version == requestVersion) loading.value = false;
   }
-};
-
-// 连续输入只执行最后一次检索，旧请求不能覆盖当前商品。
-const queueSearch = () => {
-  ++requestVersion;
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(loadProducts, 300);
 };
 
 // 套餐按检测项目和商品展开，仪器只能选择该项目与试剂共同关联的仪器。
@@ -170,24 +149,22 @@ const loadPackage = async () => {
 // 切换申领方式时清空前一种方式的明细，避免混合提交。
 const changeMode = () => {
   ++requestVersion;
-  clearTimeout(searchTimer);
   loading.value = false;
   items.value = [];
-  productKeyword.value = "";
+  productId.value = "";
   form.value.packageId = "";
 };
 
 // 新建申请重置表单，套餐选项只读取真实接口数据。
 const open = async (row) => {
   const version = ++requestVersion;
-  clearTimeout(searchTimer);
   visible.value = true;
   initializing.value = true;
   loading.value = false;
   mode.value = "product";
   editingId.value = row?.id || null;
-  form.value = { profession: "", purpose: "", packageId: "" };
-  productKeyword.value = "";
+  form.value = { packageId: "" };
+  productId.value = "";
   items.value = [];
   packages.value = [];
   try {
@@ -204,8 +181,6 @@ const open = async (row) => {
         emit("submit");
         return;
       }
-      form.value.profession = detail.data.profession;
-      form.value.purpose = detail.data.purpose || "";
       // 历史明细未保存套餐项目，按商品和申领仪器合并批次回填。
       const groups = new Map();
       for (const item of detail.data.items || []) {
@@ -237,14 +212,13 @@ const open = async (row) => {
 // 关闭弹窗使在途查询失效，不允许下一次打开时写入旧数据。
 const close = () => {
   ++requestVersion;
-  clearTimeout(searchTimer);
   loading.value = false;
   initializing.value = false;
 };
 
 // 只提交数量大于零的商品，FEFO 分配必须覆盖全部申领数量。
 const selectedItems = computed(() => items.value.filter((item) => item.quantity > 0));
-const canSubmit = computed(() => !initializing.value && !loading.value && !saving.value && form.value.profession &&
+const canSubmit = computed(() => !initializing.value && !loading.value && !saving.value &&
   selectedItems.value.length > 0 && selectedItems.value.every((item) =>
     Number.isInteger(item.quantity) && item.allocations.reduce((sum, stock) => sum + stock.quantity, 0) == item.quantity &&
     (!item.itemId || item.instrumentId) &&
@@ -269,8 +243,6 @@ const submit = async () => {
   saving.value = true;
   try {
     const data = {
-      profession: form.value.profession,
-      purpose: form.value.purpose,
       packageId: mode.value == "package" ? form.value.packageId : undefined,
       items: payloadItems
     };
@@ -291,19 +263,12 @@ defineExpose({ open });
 <template>
   <el-dialog v-model="visible" :title="editingId ? '修改领用申请' : '新建领用申请'" width="1000px" append-to-body destroy-on-close :close-on-click-modal="false" :show-close="!saving" :close-on-press-escape="!saving" @close="close">
     <div v-loading="initializing">
-      <div class="mb-[16px] flex flex-wrap items-center gap-[12px]">
-        <span>专业组<span class="text-red-500"> *</span></span>
-        <el-select v-model="form.profession" placeholder="请选择专业组" :disabled="saving" class="!w-[160px]">
-          <el-option v-for="item in ['生化组', '免疫组', '临检组']" :key="item" :label="item" :value="item" />
-        </el-select>
-        <span>用途</span>
-        <el-input v-model="form.purpose" placeholder="请输入用途" maxlength="500" :disabled="saving" class="!w-[360px]" />
-      </div>
       <el-tabs v-model="mode" @tab-change="changeMode">
         <el-tab-pane label="按商品申领" name="product" :disabled="initializing || saving" />
         <el-tab-pane label="按套餐申领" name="package" :disabled="initializing || saving" />
       </el-tabs>
-      <el-input v-if="mode == 'product'" v-model="productKeyword" placeholder="扫码/选择商品" clearable :disabled="initializing || saving" @input="queueSearch" />
+      <!-- 商品不按专业组筛选，打开弹窗即可查询。 -->
+      <HttpSelect v-if="mode == 'product'" v-model="productId" :http-fn="getProductPage" list-name="records" page-key="pageNum" page-size-key="pageSize" label="productName" value="id" pre-load :option-disabled="isProductDisabled" clearable placeholder="请选择商品，可输入名称、编码或简称查询" :disabled="initializing || saving || loading" @change="addProduct" />
       <div v-else class="flex items-center gap-[12px]">
         <span>选择项目套餐</span>
         <el-select v-model="form.packageId" placeholder="请选择项目套餐" clearable :disabled="initializing || saving" class="!w-[300px]" @change="loadPackage">

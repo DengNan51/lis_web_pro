@@ -62,6 +62,10 @@ const props = defineProps({
     default: {},
     type: Object
   },
+  // 由业务方按选项数据判断是否禁用。
+  optionDisabled: {
+    type: Function
+  },
   disabledMessage: {
     default: "",
     type: String
@@ -202,7 +206,7 @@ defineExpose({
 <template>
   <div class="relative w-full">
     <el-select v-model="model" class="flex-1" :multiple="multiple" filterable remote remote-show-suffix :remote-method="handleFilterMethod" v-bind="attrs" @change="handleChange" @visible-change="visibleChange">
-      <el-option v-for="i in options" :key="i[value]" :label="i[label]" :value="i[value]" />
+      <el-option v-for="i in options" :key="i[value]" :label="i[label]" :value="i[value]" :disabled="props.optionDisabled && props.optionDisabled(i)" />
       <el-option disabled value="-1">
         <div ref="loadMoreRef" class="text-center">
           <template v-if="loading">加载中...</template>
