@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
+import HttpSelect from "@/components/httpSelect/httpSelect.vue";
 import { getEnabledProductList, getEnabledWarehouseList, registerStockIn } from "@/api/server/sjgl/reagentBaseData";
 
 const props = defineProps({ typeOptions: { type: Array, required: true } });
@@ -10,13 +11,10 @@ const visible = ref(false);
 const loading = ref(false);
 const saving = ref(false);
 const productId = ref();
-const productLoading = ref(false);
-const productRequestId = ref(0);
 const infoRef = ref();
 const form = ref({});
 const details = ref([]);
 const warehouses = ref([]);
-const products = ref([]);
 const warehouseNameOverflow = ref(false);
 let detailId = 0;
 
@@ -43,28 +41,22 @@ const changeWarehouse = (value) => {
   form.value.keeperName = warehouse ? warehouse.managerName : "";
 };
 
-// 添加独立商品行，同一商品允许填写不同批号。
-const addDetail = () => {
-  if (!productId.value) {
-    ElMessage.warning("请选择商品");
-    return;
-  }
-  const product = products.value.find((item) => item.id == productId.value);
+// 已添加商品在下拉中禁用，删除明细后恢复可选。
+const isProductDisabled = (product) => details.value.some((item) => item.productId == product.id);
+
+// 选中后直接添加商品，并清空选择以便继续添加。
+const addDetail = (rows) => {
+  const product = rows[0];
+  if (!product || isProductDisabled(product)) return;
   details.value.push({ localId: ++detailId, productId: product.id, productName: product.productName, packageUnit: product.packageUnit, batchNo: "", expiryDate: "", quantity: undefined, amount: 0, barcodeStrategy: "1" });
   productId.value = undefined;
 };
 
-// 通过接口搜索名称和简称，避免仅能选择首批返回的商品。
-const loadProducts = async (keyword = "") => {
-  const requestId = ++productRequestId.value;
-  productId.value = undefined;
-  productLoading.value = true;
-  try {
-    const res = await getEnabledProductList(keyword);
-    if (requestId == productRequestId.value && res.code == 200) products.value = res.data;
-  } finally {
-    if (requestId == productRequestId.value) productLoading.value = false;
-  }
+// 商品接口返回完整数组，按 httpSelect 的分页协议提供选项。
+const getProductOptions = async ({ keyword, pageNum, pageSize }) => {
+  const res = await getEnabledProductList(keyword);
+  const start = (pageNum - 1) * pageSize;
+  return { data: { list: res.data.slice(start, start + pageSize), total: res.data.length } };
 };
 
 // 删除当前草稿行。
@@ -72,16 +64,17 @@ const removeDetail = (index) => {
   details.value.splice(index, 1);
 };
 
-// 每次打开清空草稿，加载启用的仓库和商品。
+// 每次打开清空草稿，加载启用的仓库。
 const open = async () => {
   form.value = { inType: "", warehouseId: undefined, keeperName: "" };
   details.value = [];
   detailId = 0;
   productId.value = undefined;
+  warehouseNameOverflow.value = false;
   visible.value = true;
   loading.value = true;
   try {
-    const [warehouseRes] = await Promise.all([getEnabledWarehouseList(), loadProducts()]);
+    const warehouseRes = await getEnabledWarehouseList();
     warehouses.value = warehouseRes.data;
   } finally {
     loading.value = false;
@@ -121,18 +114,15 @@ defineExpose({ open });
 
 <template>
   <el-dialog v-model="visible" title="手工登记入库" width="1200px" append-to-body destroy-on-close :close-on-click-modal="false">
-    <div v-loading="loading" class="min-h-[250px] max-h-[60vh] overflow-auto">
-      <div class="section-title"><span>1</span>入库信息</div>
-      <CustomForm ref="infoRef" :form-data="form" :form-config="infoConfig" :form-rules="infoRules" :gutter="24" />
+    <div v-loading="loading" class="document-content">
+      <div class="section-title"><span class="section-number">1</span>入库信息</div>
+      <div class="document-info"><CustomForm ref="infoRef" :form-data="form" :form-config="infoConfig" :form-rules="infoRules" :gutter="24" :label-width="80" /></div>
       <div>
-        <div class="section-title"><span>2</span>商品明细</div>
-        <div class="flex gap-[12px] mb-[20px]">
-          <el-select v-model="productId" filterable remote :remote-method="loadProducts" :loading="productLoading" placeholder="商品名称/简称" class="flex-1" :disabled="loading || saving">
-            <el-option v-for="item in products" :key="item.id" :label="item.productName" :value="item.id" />
-          </el-select>
-          <el-button type="primary" :disabled="loading || productLoading || saving" @click="addDetail">添加商品</el-button>
+        <div class="section-title"><span class="section-number">2</span>商品明细<el-tag class="ml-auto" size="small" type="info" effect="plain">共 {{ details.length }} 项</el-tag></div>
+        <div class="product-toolbar">
+          <HttpSelect v-if="visible" v-model="productId" :http-fn="getProductOptions" page-key="pageNum" page-size-key="pageSize" label="productName" value="id" :option-disabled="isProductDisabled" placeholder="商品名称/简称" class="min-w-0 flex-1" :disabled="loading || saving" @change="addDetail" />
         </div>
-        <el-table :data="details" row-key="localId" border max-height="420px">
+        <el-table :data="details" row-key="localId" border max-height="360px" class="document-table">
           <el-table-column type="index" label="行" width="50" />
           <el-table-column prop="productName" label="商品明细" min-width="230" show-overflow-tooltip />
           <el-table-column label="批号" min-width="140"><template #default="{ row }"><el-input v-model="row.batchNo" placeholder="请输入批号" maxlength="100" /></template></el-table-column>
@@ -141,22 +131,23 @@ defineExpose({ open });
           <el-table-column label="条码策略" width="140"><template #default="{ row }"><el-select v-model="row.barcodeStrategy"><el-option label="批条码" value="1" /><el-option label="盒条码" value="2" /></el-select></template></el-table-column>
           <el-table-column label="金额" width="130"><template #default="{ row }"><el-input-number v-model="row.amount" :min="0" :precision="2" :controls="false" class="!w-full" /></template></el-table-column>
           <el-table-column label="操作" width="70" fixed="right"><template #default="{ $index }"><el-button link type="danger" @click="removeDetail($index)">删除</el-button></template></el-table-column>
+          <template #empty><el-empty :image-size="48" description="请先搜索商品并添加明细" /></template>
         </el-table>
       </div>
       <div>
-        <div class="section-title mt-[24px]"><span>3</span>确认信息</div>
-        <el-descriptions :column="3" class="confirmation-info">
-          <el-descriptions-item label="入库单号">提交后生成</el-descriptions-item>
+        <div class="section-title mt-[20px]"><span class="section-number">3</span>确认信息</div>
+        <el-descriptions :column="3" direction="vertical" class="confirmation-info">
+          <el-descriptions-item label="入库单号"><span class="text-[var(--el-text-color-secondary)]">提交后生成</span></el-descriptions-item>
           <el-descriptions-item label="入库类型">{{ typeOptions.find(item => item.value == form.inType)?.label }}</el-descriptions-item>
           <el-descriptions-item label="入库仓库">
             <!-- 名称占满单元格，仅实际溢出时显示完整名称提示。 -->
             <el-tooltip :disabled="!warehouseNameOverflow" :content="warehouseOptions.find(item => item.value == form.warehouseId)?.label" placement="top" :popper-style="{ maxWidth: '400px', overflowWrap: 'anywhere' }">
-              <span class="block w-0 min-w-full truncate" @mouseenter="warehouseNameOverflow = $event.currentTarget.scrollWidth > $event.currentTarget.clientWidth">{{ warehouseOptions.find(item => item.value == form.warehouseId)?.label }}</span>
+              <span class="block truncate" @mouseenter="warehouseNameOverflow = $event.currentTarget.scrollWidth > $event.currentTarget.clientWidth">{{ warehouseOptions.find(item => item.value == form.warehouseId)?.label }}</span>
             </el-tooltip>
           </el-descriptions-item>
           <el-descriptions-item label="库管员">{{ form.keeperName }}</el-descriptions-item>
-          <el-descriptions-item label="总数量">{{ totalQuantity }}</el-descriptions-item>
-          <el-descriptions-item label="总金额">{{ totalAmount }}</el-descriptions-item>
+          <el-descriptions-item label="总数量"><span class="summary-value">{{ totalQuantity }}</span></el-descriptions-item>
+          <el-descriptions-item label="总金额"><span class="summary-value">{{ totalAmount }}</span></el-descriptions-item>
         </el-descriptions>
       </div>
     </div>
@@ -168,8 +159,20 @@ defineExpose({ open });
 </template>
 
 <style scoped lang="scss">
-.section-title { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; font-size: 16px; font-weight: bold; }
-.section-title span { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; color: white; background: #50adea; }
-.confirmation-info { padding: 16px; background: #f2f2f2; --el-descriptions-item-bordered-label-background: transparent; }
+.document-content { max-height: 65vh; overflow: auto; padding: 4px 8px 0 0; color: var(--el-text-color-primary); }
+.section-title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; font-weight: 600; line-height: 24px; }
+.section-number { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 4px; color: var(--el-color-primary); background: var(--el-color-primary-light-9); font-size: 13px; }
+.document-info { margin-bottom: 20px; padding: 16px; border: 1px solid var(--el-border-color-lighter); border-radius: 4px; background: #f8fafc; }
+.document-info :deep(.el-form-item) { margin-bottom: 0; }
+.product-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.document-table { border-radius: 4px; }
+.document-table :deep(.el-empty) { padding: 20px 0; }
+.document-table :deep(.el-empty__description) { margin-top: 8px; }
+.confirmation-info { padding: 16px 20px 4px; border: 1px solid var(--el-border-color-lighter); border-radius: 4px; background: #f8fafc; }
 .confirmation-info :deep(.el-descriptions__body) { background: transparent; }
+// 固定三列宽度，长文本不能挤压相邻信息。
+.confirmation-info :deep(.el-descriptions__table) { table-layout: fixed; }
+.confirmation-info :deep(.el-descriptions__cell) { padding-right: 20px; vertical-align: top; overflow-wrap: anywhere; }
+.confirmation-info :deep(.el-descriptions__label) { padding-bottom: 4px !important; color: var(--el-text-color-secondary); font-size: 12px; font-weight: 400; white-space: nowrap; }
+.summary-value { color: var(--el-color-primary); font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 </style>
