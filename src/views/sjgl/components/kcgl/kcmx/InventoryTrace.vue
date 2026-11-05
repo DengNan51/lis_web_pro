@@ -1,60 +1,104 @@
 <script setup>
 import { ref } from "vue";
-
-const visible = ref(false);
-// 追溯弹窗使用原型中的固定批次信息和流转流水。
-const events = [
-  {
-    title: "入库验收（验收入库）",
-    date: "2026-03-18 10:30",
-    color: "#67c23a",
-    details: ["入库数量: + 20 盒", "关联单号: RK20260318001", "操作人: 张库管", "供应商: 罗氏诊断"]
-  },
-  {
-    title: "批号性能验证（比对实验）",
-    date: "2026-03-20 14:00",
-    color: "#409eff",
-    details: ["验证结果: 通过", "关联单号: XXXXXXXXXX", "操作人: 李技师", "仪器: cobas e801"]
-  },
-  {
-    title: "领用出库",
-    date: "2026-03-21 08:45",
-    color: "#e6a23c",
-    details: ["出库数量: - 8 盒", "关联单号: CK20260321003", "领用科室: 免疫组", "接收人: 王技师"]
-  }
-];
-
-// 打开批次全生命周期追溯示例。
-const open = () => {
-  visible.value = true;
+import { ElMessage } from "element-plus";
+import Pagination from "@/components/pagination/index.vue";
+import { ledger_trace_api, ledger_trace_value_api } from "@/api/server/sjgl/reagentInventoryLedger";
+const visible = ref(false),
+  stock = ref({}),
+  events = ref([]),
+  page = ref(1),
+  size = ref(20),
+  total = ref(0);
+const labels = {
+  receipt: "商品入库",
+  outbound: "商品出库",
+  transfer: "商品移库",
+  transferPending: "商品移库（未完成）",
+  return: "退库入库",
+  profit: "盘盈入库",
+  damage: "破损出库",
+  loss: "盘亏出库"
 };
-
+let traceRequest = 0,
+  openRequest = 0;
+const load = async () => {
+  const request = ++traceRequest;
+  events.value = [];
+  try {
+    const res = await ledger_trace_api(stock.value.id, page.value, size.value);
+    if (request !== traceRequest || !visible.value) return;
+    if (res.code !== 200) {
+      ElMessage.error("追溯查询失败");
+      return;
+    }
+    total.value = Number(res.data?.total || 0);
+    events.value = (res.data?.records || []).map((item) => ({
+      key: `${item.source}-${item.id}`,
+      title: labels[item.type],
+      date: item.effectiveTime,
+      color: item.type === "outbound" || item.type === "damage" || item.type === "loss" ? "#e6a23c" : "#67c23a",
+      details: [
+        item.orderNo && `关联单号: ${item.orderNo}`,
+        item.quantity !== null &&
+          item.quantity !== undefined &&
+          `数量: ${["receipt", "return", "profit"].includes(item.type) ? "+" : ["outbound", "damage", "loss"].includes(item.type) ? "-" : ""}${item.quantity} ${item.unit || ""}`,
+        item.operator && `操作人: ${item.operator}`,
+        item.source === "receipt" && item.supplier && `供应商: ${item.supplier}`,
+        item.type === "outbound" && item.departmentName && `领用科室: ${item.departmentName}`,
+        item.type === "outbound" && item.receiverName && `${item.source === "requisition" ? "申领人" : "接收人"}: ${item.receiverName}`
+      ].filter(Boolean)
+    }));
+  } catch {
+    if (request === traceRequest && visible.value) ElMessage.error("追溯查询失败");
+  }
+};
+const open = async (row) => {
+  const request = ++openRequest;
+  stock.value = { ...row, unitPrice: null, totalValue: null };
+  page.value = 1;
+  total.value = 0;
+  events.value = [];
+  visible.value = true;
+  const loadValue = async () => {
+    try {
+      const res = await ledger_trace_value_api(row.id);
+      if (res.code === 200 && request === openRequest && visible.value && stock.value.id === row.id && res.data) {
+        stock.value = { ...stock.value, unitPrice: res.data.unitPrice, totalValue: res.data.totalValue };
+      }
+    } catch {
+      if (request === openRequest && visible.value) ElMessage.error("库存估值查询失败");
+    }
+  };
+  await Promise.all([load(), loadValue()]);
+};
+const changePage = async (value) => {
+  page.value = value.page;
+  size.value = value.size;
+  await load();
+};
 defineExpose({ open });
 </script>
 
 <template>
   <el-dialog v-model="visible" title="试剂全生命周期追溯" width="880px" append-to-body destroy-on-close>
     <div class="trace-product">
-      雌二醇测定试剂盒 (SJ-IMM-0001)
-      <span>| 批号: 240315</span>
+      {{ stock.productName }} ({{ stock.productCode }})
+      <span>| 批号: {{ stock.batchNo }}</span>
     </div>
     <h4 class="trace-heading">当前批次信息</h4>
     <div class="batch-info">
-      <span>当前库位: XXX</span>
-      <span>
+      <span v-if="stock.warehouse">当前库位: {{ stock.warehouse }}</span>
+      <span v-if="stock.quantity !== null && stock.quantity !== undefined">
         当前结存:
-        <strong>12 盒</strong>
+        <strong>{{ stock.quantity }} {{ stock.packageUnit }}</strong>
       </span>
-      <span>单价: ￥1,850.00</span>
-      <span>总价值: ￥22,200.00</span>
-      <span>
-        性能验证:
-        <strong class="passed">已通过</strong>
-      </span>
+      <span v-if="stock.unitPrice !== null && stock.unitPrice !== undefined">单价: ¥{{ Number(stock.unitPrice).toFixed(2) }}</span>
+      <span v-if="stock.totalValue !== null && stock.totalValue !== undefined">总价值: ¥{{ Number(stock.totalValue).toFixed(2) }}</span>
+      <span v-if="stock.performanceStatus">性能验证: {{ stock.performanceStatus }}</span>
     </div>
     <h4 class="trace-heading">出入库及流转流水</h4>
     <div class="trace-timeline">
-      <article v-for="event in events" :key="event.title" class="trace-event" :style="{ '--event-color': event.color }">
+      <article v-for="event in events" :key="event.key" class="trace-event" :style="{ '--event-color': event.color }">
         <div class="event-header">
           <strong>{{ event.title }}</strong>
           <span>{{ event.date }}</span>
@@ -64,6 +108,7 @@ defineExpose({ open });
         </div>
       </article>
     </div>
+    <Pagination :total="total" :page="page" :size="size" @onChange="changePage" />
     <template #footer><el-button @click="visible = false">关闭</el-button></template>
   </el-dialog>
 </template>
