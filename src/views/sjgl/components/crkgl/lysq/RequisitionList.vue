@@ -73,8 +73,8 @@ defineExpose({ getList, toggle });
       <template #details="{ row }">
         <div class="requisition-details">
           <div class="requisition-details__title"><span>申领明细列表</span><span class="requisition-details__order">（{{ row.orderNo }}）</span></div>
-          <el-table :data="row.items" border>
-            <el-table-column prop="productName" label="商品名称" min-width="200" />
+          <el-table :data="row.items" border show-overflow-tooltip>
+            <el-table-column prop="productName" label="商品名称" min-width="200" show-overflow-tooltip />
             <el-table-column prop="batchNo" label="批号" min-width="130" />
             <el-table-column label="申领数量" min-width="110">
               <template #default="{ row: item }">{{ item.quantity }}{{ item.packageUnit }}</template>
@@ -91,8 +91,8 @@ defineExpose({ getList, toggle });
 </template>
 
 <style scoped>
-/* 与商品入库页统一，使用浅色背景和左侧标记区分单据明细。 */
-.requisition-details { padding: 16px 24px 20px 32px; border-left: 3px solid #409eff; background: #f5f7fa; }
+/* 与商品入库页统一，使用浅色背景区分单据明细。 */
+.requisition-details { padding: 16px 24px 20px 32px; background: #f5f7fa; }
 /* 标题与入库明细保持一致，单号使用次级文字样式。 */
 .requisition-details__title { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; color: #303133; font-weight: 600; }
 .requisition-details__order { color: #909399; font-size: 12px; font-weight: 400; }

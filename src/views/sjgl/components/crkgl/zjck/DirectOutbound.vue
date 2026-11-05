@@ -104,10 +104,9 @@ onMounted(search);
 </template>
 
 <style scoped lang="scss">
-/* 与入库验收保持一致，通过底色、缩进和左侧标记区分主单与明细。 */
+/* 与入库验收保持一致，通过底色和缩进区分主单与明细。 */
 .outbound-details {
   padding: 16px 24px 20px 32px;
-  border-left: 3px solid #409eff;
   background: #f5f7fa;
 }
 

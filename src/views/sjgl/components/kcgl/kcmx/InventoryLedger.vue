@@ -212,10 +212,10 @@ onMounted(async () => {
         <div v-if="group.expanded" class="warehouse-table">
           <!-- 库房内明细完整展示，不单独分页。 -->
           <el-table v-loading="loading" :data="group.rows" border row-key="id">
-            <el-table-column prop="warehouse" label="仓库" width="85" />
+            <el-table-column prop="warehouse" label="仓库" width="85" show-overflow-tooltip />
             <el-table-column prop="productName" label="商品名称" min-width="180" show-overflow-tooltip />
             <el-table-column prop="productCode" label="商品编码" min-width="140" show-overflow-tooltip />
-            <el-table-column prop="batchNo" label="批号" width="100" />
+            <el-table-column prop="batchNo" label="批号" width="100" show-overflow-tooltip />
             <el-table-column prop="expiryDate" label="效期至" min-width="160">
               <template #default="{ row }">
                 <div>{{ row.expiryDate }}</div>

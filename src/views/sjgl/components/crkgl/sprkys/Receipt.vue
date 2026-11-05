@@ -189,10 +189,9 @@ onMounted(async () => {
 </template>
 
 <style scoped lang="scss">
-/* 通过缩进、底色和左侧标记区分入库单与其商品明细。 */
+/* 通过缩进和底色区分入库单与其商品明细。 */
 .receipt-details {
   padding: 16px 24px 20px 32px;
-  border-left: 3px solid #409eff;
   background: #f5f7fa;
 }
 
