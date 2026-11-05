@@ -9,124 +9,108 @@ const props = defineProps({
   title: { type: String, required: true },
   direction: { type: String, default: "入库" },
   types: { type: Array, required: true },
-  receipt: { type: Boolean, default: false },
   reasons: { type: Array, default: () => [] }
 });
 const emit = defineEmits(["submit"]);
 const visible = ref(false);
-const step = ref(0);
-const detailRef = ref();
 const form = ref({});
 const warehouses = ref([]);
 const products = ref([]);
+const details = ref([]);
 const productIndex = ref();
 const saving = ref(false);
 const loading = ref(false);
 const productRequestId = ref(0);
-// 两个页面分别使用接口定义的类型字段。
+let detailId = 0;
+// 两类单据使用接口各自定义的类型字段。
 const typeField = computed(() => props.direction == "出库" ? "outType" : "inType");
+// 确认区域随商品明细实时汇总。
+const totalQuantity = computed(() => details.value.reduce((sum, item) => sum + Number(item.quantity || 0), 0));
+// 金额按全部商品行合计并保留两位小数。
+const totalAmount = computed(() => details.value.reduce((sum, item) => sum + Number(item.amount || 0), 0).toFixed(2));
 
-// 切换类型或仓库后重新查询商品，不保留其他批次的字段。
+// 搜索只更新候选项，不清除已经添加的明细。
 const loadProducts = async (keyword = "") => {
   const requestId = ++productRequestId.value;
   products.value = [];
   productIndex.value = undefined;
-  form.value.productId = undefined;
-  form.value.stockId = undefined;
-  form.value.productName = "";
-  form.value.batchNo = "";
-  form.value.expiryDate = "";
-  form.value.quantity = undefined;
-  form.value.unit = "";
-  const type = form.value[typeField.value];
-  if (!type) return;
+  loading.value = false;
+  if (!form.value[typeField.value] || !form.value.warehouseId) return;
   loading.value = true;
   try {
-    const res = await (props.direction == "出库" ? getLossOutProductOptions : getInOrderProductOptions)({ [typeField.value]: type, keyword, ...(props.direction == "出库" ? { warehouseId: form.value.warehouseId } : {}) });
-    // 仅使用最近一次查询结果，避免快速搜索回填旧批次。
+    const res = await (props.direction == "出库" ? getLossOutProductOptions : getInOrderProductOptions)({ [typeField.value]: form.value[typeField.value], keyword, ...(props.direction == "出库" ? { warehouseId: form.value.warehouseId } : {}) });
     if (requestId == productRequestId.value && res.code == 200) products.value = res.data;
   } finally {
     if (requestId == productRequestId.value) loading.value = false;
   }
 };
 
-// 选项按库存批次区分，数量由用户填写，出库不可超过可用量。
-const selectProduct = (index) => {
-  const row = products.value[index];
-  form.value.productId = row.productId;
-  form.value.stockId = row.stockId;
-  form.value.productName = row.productName;
-  form.value.batchNo = row.batchNo;
-  form.value.expiryDate = row.expiryDate;
-  form.value.unit = row.unit;
-  form.value.quantity = undefined;
+// 类型或仓库变化后清空明细，避免提交其他仓库的库存。
+const changeInfo = () => {
+  details.value = [];
+  const warehouse = warehouses.value.find((item) => item.id == form.value.warehouseId);
+  form.value.keeperName = warehouse ? warehouse.managerName : "";
+  loadProducts();
 };
-
-// 信息、商品明细和确认信息沿用现有三步流程。
+// 顶部仅展示类型和仓库，库管员由仓库负责人带出。
 const infoConfig = computed(() => [
-  { type: "select", prop: typeField.value, label: `${props.direction}类型`, span: 12, labelPosition: "right", options: props.types, events: { change: () => loadProducts() } },
-  { type: "select", prop: "warehouseId", label: `${props.direction}仓库`, span: 12, labelPosition: "right", options: warehouses.value, events: { change: () => loadProducts() } },
-  { type: "input", prop: "keeperName", label: "库管员", span: 12, labelPosition: "right", attrs: { placeholder: "请输入" } },
-  { type: props.reasons.length ? "select" : "input", prop: "reason", label: "原因", span: 12, labelPosition: "right", hidden: props.receipt, options: props.reasons.map((value) => ({ label: value, value })) }
-]);
-// 校验接口要求的商品明细。
-const detailRules = {
-  batchNo: [{ required: true, message: "请输入批号", trigger: "blur" }],
-  expiryDate: [{ required: true, message: "请选择有效期", trigger: "change" }],
-  quantity: [{ required: true, message: "请输入数量", trigger: "change" }]
-};
-// 出库批号、效期由库存回填；入库允许填写。
-const detailConfig = computed(() => [
-  { type: "slot", prop: "productId", label: "商品名称", span: 12, labelPosition: "right" },
-  { type: "input", prop: "batchNo", label: "批号", span: 12, labelPosition: "right", attrs: { readonly: props.direction == "出库" } },
-  { type: "date", prop: "expiryDate", label: "有效期", span: 12, labelPosition: "right", attrs: { type: "date", valueFormat: "YYYY-MM-DD", disabled: props.direction == "出库" } },
-  { type: "input-number", prop: "quantity", label: "数量", span: 12, labelPosition: "right", attrs: { min: 1, precision: 0, max: props.direction == "出库" ? products.value[productIndex.value]?.quantity : undefined, controlsPosition: "right" } }
+  { type: "select", prop: typeField.value, label: `${props.direction}类型`, span: 12, labelPosition: "right", options: props.types, events: { change: changeInfo } },
+  { type: "select", prop: "warehouseId", label: `${props.direction}仓库`, span: 12, labelPosition: "right", options: warehouses.value.map((item) => ({ label: item.warehouseName, value: item.id })), events: { change: changeInfo } }
 ]);
 
-// 打开时清空上次草稿，取消不影响外部列表。
-const open = async () => {
-  productRequestId.value++;
-  loading.value = false;
-  form.value = { [typeField.value]: "", warehouseId: undefined, keeperName: "", reason: "", productName: "", batchNo: "", expiryDate: "", quantity: undefined };
-  products.value = [];
-  productIndex.value = undefined;
-  step.value = 0;
-  visible.value = true;
-  const res = await getEnabledWarehouseList();
-  if (res.code == 200) warehouses.value = res.data.map((item) => ({ label: item.warehouseName, value: item.id }));
-};
-
-// 先校验类型和仓库，再校验商品明细。
-const next = () => {
-  if (loading.value) return;
-  if (step.value == 0) {
-    if (!form.value[typeField.value] || !form.value.warehouseId) {
-      ElMessage.warning("请选择类型和仓库");
-      return;
-    }
-    step.value = 1;
-    return;
-  }
-  if (!form.value.productId || (props.direction == "出库" && !form.value.stockId)) {
+// 每次添加保留独立的商品批次和库存上限。
+const addDetail = () => {
+  const product = products.value[productIndex.value];
+  if (!product) {
     ElMessage.warning("请选择商品批次");
     return;
   }
-  if (!form.value.quantity || form.value.quantity < 0 || (props.direction == "出库" && form.value.quantity > products.value[productIndex.value].quantity)) {
-    ElMessage.warning("请填写有效数量，出库数量不能超过库存");
-    return;
+  details.value.push({ ...product, localId: ++detailId, availableQuantity: product.quantity, quantity: undefined, amount: 0, reason: "" });
+  productIndex.value = undefined;
+};
+// 删除草稿行后汇总自动更新。
+const removeDetail = (index) => { details.value.splice(index, 1); };
+
+// 每次打开清空草稿并重新加载启用的仓库。
+const open = async () => {
+  productRequestId.value++;
+  form.value = { [typeField.value]: "", warehouseId: undefined, keeperName: "" };
+  details.value = [];
+  products.value = [];
+  productIndex.value = undefined;
+  detailId = 0;
+  visible.value = true;
+  loading.value = true;
+  try {
+    const res = await getEnabledWarehouseList();
+    if (res.code == 200) warehouses.value = res.data;
+  } finally {
+    loading.value = false;
   }
-  detailRef.value.validate((valid) => {
-    if (valid) step.value = 2;
-  });
 };
 
-// 单价、金额按用户确认暂不传入，保存成功后刷新列表。
+// 一张单据一次提交所有明细，同一库存的重复行按合计数量校验。
 const submit = async () => {
+  if (saving.value || loading.value) return;
+  if (!form.value[typeField.value] || !form.value.warehouseId) {
+    ElMessage.warning("请选择类型和仓库");
+    return;
+  }
+  if (!details.value.length) {
+    ElMessage.warning("请至少添加一行商品");
+    return;
+  }
+  const index = details.value.findIndex((item) => (props.direction == "入库" && (!item.batchNo || !item.batchNo.trim() || !item.expiryDate)) || !item.quantity || item.quantity < 1 || !Number.isFinite(item.amount) || item.amount < 0 || (props.direction == "出库" && (!item.reason || details.value.filter((row) => row.stockId == item.stockId).reduce((sum, row) => sum + Number(row.quantity || 0), 0) > item.availableQuantity)));
+  if (index >= 0) {
+    ElMessage.warning(`请检查第 ${index + 1} 行批号、效期、数量和金额，出库须填写原因且合计数量不能超过库存`);
+    return;
+  }
   saving.value = true;
   try {
-    const { inType, outType, warehouseId, keeperName, productId, stockId, batchNo, expiryDate, quantity, unit, reason } = form.value;
-    const data = props.direction == "出库" ? { outType, stockId, quantity, keeperName, reason } : { inType, warehouseId, keeperName, productId, batchNo, expiryDate, quantity, unit, reason };
-    const res = await (props.direction == "出库" ? createLossOut : createInOrder)(data);
+    const res = await (props.direction == "出库" ? createLossOut : createInOrder)({
+      ...form.value,
+      details: details.value.map((item) => props.direction == "出库" ? { stockId: item.stockId, quantity: item.quantity, reason: item.reason, amount: item.amount } : { productId: item.productId, batchNo: item.batchNo.trim(), expiryDate: item.expiryDate, quantity: item.quantity, unit: item.unit, amount: item.amount })
+    });
     if (res.code != 200) return;
     ElMessage.success("单据提交成功");
     visible.value = false;
@@ -140,36 +124,47 @@ defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-model="visible" :title="title" width="840px" append-to-body destroy-on-close :close-on-click-modal="false">
-    <el-steps :active="step" finish-status="success" align-center class="mb-[24px]">
-      <el-step :title="`${direction}信息`" /><el-step title="商品明细" /><el-step title="确认信息" />
-    </el-steps>
-    <div class="min-h-[250px]">
-      <CustomForm v-if="step == 0" :form-data="form" :form-config="infoConfig" :gutter="24" />
-      <CustomForm v-if="step == 1" ref="detailRef" :form-data="form" :form-config="detailConfig" :form-rules="detailRules" :gutter="24">
-        <template #productId>
-          <el-select v-model="productIndex" filterable remote :remote-method="loadProducts" :loading="loading" placeholder="商品名称/简称/编码" @change="selectProduct">
-            <el-option v-for="(item, index) in products" :key="index" :label="`${item.productName}（${item.batchNo}）`" :value="index" />
-          </el-select>
-        </template>
-      </CustomForm>
-      <el-descriptions v-if="step == 2" :column="2" border>
+  <el-dialog v-model="visible" :title="title" width="1200px" append-to-body destroy-on-close :close-on-click-modal="false">
+    <div v-loading="loading" class="max-h-[60vh] overflow-auto">
+      <div class="section-title"><span>1</span>{{ direction }}信息</div>
+      <CustomForm :form-data="form" :form-config="infoConfig" :gutter="24" />
+      <div class="section-title"><span>2</span>商品明细</div>
+      <div class="flex gap-[12px] mb-[20px]">
+        <el-select v-model="productIndex" filterable remote :remote-method="loadProducts" :loading="loading" placeholder="商品名称/简称" class="flex-1" :disabled="!form[typeField] || !form.warehouseId || saving">
+          <el-option v-for="(item, index) in products" :key="index" :label="`${item.productName}（${item.batchNo}）`" :value="index" />
+        </el-select>
+        <el-button type="primary" :disabled="loading || saving" @click="addDetail">添加商品</el-button>
+      </div>
+      <el-table :data="details" row-key="localId" border max-height="360px">
+        <el-table-column type="index" label="行" width="50" />
+        <el-table-column prop="productName" label="商品明细" min-width="200" show-overflow-tooltip />
+        <el-table-column label="批号" min-width="140"><template #default="{ row }"><el-input v-if="direction == '入库'" v-model="row.batchNo" maxlength="100" /><span v-else>{{ row.batchNo }}</span></template></el-table-column>
+        <el-table-column label="效期" width="160"><template #default="{ row }"><el-date-picker v-if="direction == '入库'" v-model="row.expiryDate" type="date" value-format="YYYY-MM-DD" class="!w-full" /><span v-else>{{ row.expiryDate }}</span></template></el-table-column>
+        <el-table-column label="数量" width="130"><template #default="{ row }"><el-input-number v-model="row.quantity" :min="1" :precision="0" :max="direction == '出库' ? row.availableQuantity : undefined" controls-position="right" class="!w-full" /></template></el-table-column>
+        <el-table-column v-if="direction == '出库'" label="原因" width="130"><template #default="{ row }"><el-select v-model="row.reason" placeholder="请选择"><el-option v-for="item in reasons" :key="item" :label="item" :value="item" /></el-select></template></el-table-column>
+        <el-table-column label="金额" width="130"><template #default="{ row }"><el-input-number v-model="row.amount" :min="0" :precision="2" :controls="false" class="!w-full" /></template></el-table-column>
+        <el-table-column label="操作" width="70" fixed="right"><template #default="{ $index }"><el-button link type="danger" @click="removeDetail($index)">删除</el-button></template></el-table-column>
+      </el-table>
+      <div class="section-title mt-[24px]"><span>3</span>确认信息</div>
+      <el-descriptions :column="3" class="confirmation-info">
+        <el-descriptions-item :label="`${direction}单号`">提交后生成</el-descriptions-item>
         <el-descriptions-item :label="`${direction}类型`">{{ types.find(item => item.value == form[typeField])?.label }}</el-descriptions-item>
-        <el-descriptions-item :label="`${direction}仓库`">{{ warehouses.find(item => item.value == form.warehouseId)?.label }}</el-descriptions-item>
+        <el-descriptions-item :label="`${direction}仓库`">{{ warehouses.find(item => item.id == form.warehouseId)?.warehouseName }}</el-descriptions-item>
         <el-descriptions-item label="库管员">{{ form.keeperName }}</el-descriptions-item>
-        <el-descriptions-item label="商品名称">{{ form.productName }}</el-descriptions-item>
-        <el-descriptions-item label="批号">{{ form.batchNo }}</el-descriptions-item>
-        <el-descriptions-item label="有效期">{{ form.expiryDate }}</el-descriptions-item>
-        <el-descriptions-item label="数量">{{ form.quantity }}</el-descriptions-item>
-        <el-descriptions-item v-if="!receipt" label="原因">{{ form.reason }}</el-descriptions-item>
+        <el-descriptions-item label="总数量">{{ totalQuantity }}</el-descriptions-item>
+        <el-descriptions-item label="总金额">{{ totalAmount }}</el-descriptions-item>
       </el-descriptions>
     </div>
     <template #footer>
       <el-button @click="visible = false">取消</el-button>
-      <el-button v-if="step > 0" @click="step--">上一步</el-button>
-      <el-button v-if="step < 2" type="primary" @click="next">下一步</el-button>
-      <el-button v-else-if="receipt" type="primary" disabled>提交并生成标签</el-button>
-      <el-button v-else type="primary" :loading="saving" @click="submit">提交</el-button>
+      <el-button type="primary" :loading="saving" :disabled="loading" @click="submit">提交</el-button>
     </template>
   </el-dialog>
 </template>
+
+<style scoped lang="scss">
+.section-title { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; font-size: 16px; font-weight: bold; }
+.section-title span { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; color: white; background: #50adea; }
+.confirmation-info { padding: 16px; background: #f2f2f2; }
+.confirmation-info :deep(.el-descriptions__body) { background: transparent; }
+</style>

@@ -10,9 +10,10 @@ const wizardRef = ref();
 const reviewing = ref(false);
 // 两类单据直接使用各自接口字段展示。
 const columns = computed(() => [
+  { type: "expand", prop: "details", width: 50 },
   { prop: props.outbound ? "outNo" : "inNo", label: "单据号", minWidth: 190 }, { prop: "createTime", label: "时间", minWidth: 160 },
   { prop: props.outbound ? "outTypeName" : "inTypeName", label: "类型", minWidth: 110 }, { prop: "productName", label: "商品", minWidth: 220 },
-  { prop: "batchNo", label: "批号", minWidth: 120 }, { prop: "quantity", label: "数量", width: 80 },
+  { prop: "batchNo", label: "批号", minWidth: 120 }, { prop: "quantity", label: "总数量", width: 80 },
   { prop: "reason", label: "原因", minWidth: 140 }, { prop: "createByName", label: "操作人", width: 90 },
   { prop: "statusName", label: "状态", width: 100 }, { prop: "operation", label: "操作", width: 140, fixed: "right" }
 ]);
@@ -74,6 +75,21 @@ onMounted(search);
     </div>
     <div class="min-h-0 flex-1 px-[16px]">
       <ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="id">
+        <template #details="{ row }">
+          <el-table :data="row.details" border class="my-[12px]">
+            <el-table-column type="index" label="行" width="50" />
+            <el-table-column prop="productName" label="商品" min-width="220" />
+            <el-table-column prop="batchNo" label="批号" min-width="140" />
+            <el-table-column prop="expiryDate" label="效期" width="120" />
+            <el-table-column prop="quantity" label="数量" width="90" />
+            <el-table-column prop="unit" label="单位" width="80" />
+            <el-table-column v-if="outbound" prop="reason" label="原因" min-width="120" />
+            <el-table-column prop="amount" label="金额" width="120" />
+          </el-table>
+        </template>
+        <template #productName="{ row }"><div v-for="item in row.details" :key="item.id">{{ item.productName }}</div></template>
+        <template #batchNo="{ row }"><div v-for="item in row.details" :key="item.id">{{ item.batchNo }}</div></template>
+        <template #reason="{ row }"><div v-for="item in row.details" :key="item.id">{{ item.reason }}</div></template>
         <template #operation="{ row }">
           <el-button link type="primary" :disabled="row.status != 1 || reviewing" @click="reviewDocument(row, true)">审批</el-button><el-button link type="danger" :disabled="row.status != 1 || reviewing" @click="reviewDocument(row, false)">驳回</el-button>
         </template>

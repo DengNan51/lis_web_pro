@@ -3,14 +3,15 @@ import { computed, ref } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { getEnabledProductList, getEnabledWarehouseList, registerStockIn } from "@/api/server/sjgl/reagentBaseData";
-import ReceiptItemsTable from "./ReceiptItemsTable.vue";
 
 const props = defineProps({ typeOptions: { type: Array, required: true } });
 const emit = defineEmits(["saved"]);
 const visible = ref(false);
 const loading = ref(false);
 const saving = ref(false);
-const step = ref(0);
+const productId = ref();
+const productLoading = ref(false);
+const productRequestId = ref(0);
 const infoRef = ref();
 const form = ref({});
 const details = ref([]);
@@ -23,13 +24,13 @@ let detailId = 0;
 const warehouseOptions = computed(() => warehouses.value.map((item) => ({ label: item.warehouseName, value: item.id })));
 // 确认页展示的汇总，服务端保存时按明细重新计算。
 const totalQuantity = computed(() => details.value.reduce((sum, item) => sum + Number(item.quantity || 0), 0));
+// 金额按全部商品行合计并保留两位小数。
 const totalAmount = computed(() => details.value.reduce((sum, item) => sum + Number(item.amount || 0), 0).toFixed(2));
 
 // 入库信息沿用已有字段；每行条码策略在商品明细中选择。
 const infoConfig = computed(() => [
   { type: "select", prop: "inType", label: "入库类型", span: 12, labelPosition: "right", options: props.typeOptions, attrs: { placeholder: "请选择入库类型" } },
-  { type: "select", prop: "warehouseId", label: "入库仓库", span: 12, labelPosition: "right", options: warehouseOptions.value, attrs: { placeholder: "请选择入库仓库", filterable: true }, events: { change: changeWarehouse } },
-  { type: "input", prop: "keeperName", label: "库管员", span: 12, labelPosition: "right", attrs: { placeholder: "默认取仓库负责人", maxlength: 50 } }
+  { type: "select", prop: "warehouseId", label: "入库仓库", span: 12, labelPosition: "right", options: warehouseOptions.value, attrs: { placeholder: "请选择入库仓库", filterable: true }, events: { change: changeWarehouse } }
 ]);
 const infoRules = {
   inType: [{ required: true, message: "请选择入库类型", trigger: "change" }],
@@ -44,14 +45,26 @@ const changeWarehouse = (value) => {
 
 // 添加独立商品行，同一商品允许填写不同批号。
 const addDetail = () => {
-  details.value.push({ localId: ++detailId, productId: undefined, productName: "", packageUnit: "", batchNo: "", expiryDate: "", quantity: undefined, amount: 0, barcodeStrategy: "1" });
+  if (!productId.value) {
+    ElMessage.warning("请选择商品");
+    return;
+  }
+  const product = products.value.find((item) => item.id == productId.value);
+  details.value.push({ localId: ++detailId, productId: product.id, productName: product.productName, packageUnit: product.packageUnit, batchNo: "", expiryDate: "", quantity: undefined, amount: 0, barcodeStrategy: "1" });
+  productId.value = undefined;
 };
 
-// 商品名称与单位取自用户实际选择的商品。
-const changeProduct = (row) => {
-  const product = products.value.find((item) => item.id == row.productId);
-  row.productName = product.productName;
-  row.packageUnit = product.packageUnit;
+// 通过接口搜索名称和简称，避免仅能选择首批返回的商品。
+const loadProducts = async (keyword = "") => {
+  const requestId = ++productRequestId.value;
+  productId.value = undefined;
+  productLoading.value = true;
+  try {
+    const res = await getEnabledProductList(keyword);
+    if (requestId == productRequestId.value && res.code == 200) products.value = res.data;
+  } finally {
+    if (requestId == productRequestId.value) productLoading.value = false;
+  }
 };
 
 // 删除当前草稿行。
@@ -64,27 +77,22 @@ const open = async () => {
   form.value = { inType: "", warehouseId: undefined, keeperName: "" };
   details.value = [];
   detailId = 0;
-  addDetail();
-  step.value = 0;
+  productId.value = undefined;
   visible.value = true;
   loading.value = true;
   try {
-    const [warehouseRes, productRes] = await Promise.all([getEnabledWarehouseList(), getEnabledProductList()]);
+    const [warehouseRes] = await Promise.all([getEnabledWarehouseList(), loadProducts()]);
     warehouses.value = warehouseRes.data;
-    products.value = productRes.data;
   } finally {
     loading.value = false;
   }
 };
 
-// 按步骤校验，所有商品行填写完整后才能确认。
-const next = () => {
-  if (step.value == 0) {
-    infoRef.value.validate((valid) => {
-      if (valid) step.value++;
-    });
-    return;
-  }
+// 同屏提交前校验入库信息和全部商品行。
+const submit = async () => {
+  if (saving.value || loading.value) return;
+  const valid = await infoRef.value.validate().catch(() => false);
+  if (!valid) return;
   if (!details.value.length) {
     ElMessage.warning("请至少添加一行商品");
     return;
@@ -94,11 +102,6 @@ const next = () => {
     ElMessage.warning(`请完整填写第 ${index + 1} 行商品、批号、效期、数量和金额`);
     return;
   }
-  step.value++;
-};
-
-// 一次提交整张入库单，后端同时生成标签；失败时保留弹窗。
-const submit = async () => {
   saving.value = true;
   try {
     const res = await registerStockIn({
@@ -118,28 +121,31 @@ defineExpose({ open });
 
 <template>
   <el-dialog v-model="visible" title="手工登记入库" width="1200px" append-to-body destroy-on-close :close-on-click-modal="false">
-    <el-steps :active="step" finish-status="success" align-center class="mb-[24px]">
-      <el-step title="入库信息" /><el-step title="商品明细" /><el-step title="确认信息" />
-    </el-steps>
     <div v-loading="loading" class="min-h-[250px] max-h-[60vh] overflow-auto">
-      <CustomForm v-show="step == 0" ref="infoRef" :form-data="form" :form-config="infoConfig" :form-rules="infoRules" :gutter="24" />
-      <div v-if="step == 1">
+      <div class="section-title"><span>1</span>入库信息</div>
+      <CustomForm ref="infoRef" :form-data="form" :form-config="infoConfig" :form-rules="infoRules" :gutter="24" />
+      <div>
+        <div class="section-title"><span>2</span>商品明细</div>
+        <div class="flex gap-[12px] mb-[20px]">
+          <el-select v-model="productId" filterable remote :remote-method="loadProducts" :loading="productLoading" placeholder="商品名称/简称" class="flex-1" :disabled="loading || saving">
+            <el-option v-for="item in products" :key="item.id" :label="item.productName" :value="item.id" />
+          </el-select>
+          <el-button type="primary" :disabled="loading || productLoading || saving" @click="addDetail">添加商品</el-button>
+        </div>
         <el-table :data="details" row-key="localId" border max-height="420px">
           <el-table-column type="index" label="行" width="50" />
-          <el-table-column label="商品明细" min-width="230">
-            <template #default="{ row }"><el-select v-model="row.productId" filterable placeholder="请选择商品" @change="changeProduct(row)"><el-option v-for="item in products" :key="item.id" :label="item.productName" :value="item.id" /></el-select></template>
-          </el-table-column>
+          <el-table-column prop="productName" label="商品明细" min-width="230" show-overflow-tooltip />
           <el-table-column label="批号" min-width="140"><template #default="{ row }"><el-input v-model="row.batchNo" placeholder="请输入批号" maxlength="100" /></template></el-table-column>
           <el-table-column label="效期" width="160"><template #default="{ row }"><el-date-picker v-model="row.expiryDate" type="date" value-format="YYYY-MM-DD" placeholder="请选择效期" class="!w-full" /></template></el-table-column>
           <el-table-column label="数量" width="110"><template #default="{ row }"><el-input-number v-model="row.quantity" :min="1" :precision="0" :controls="false" class="!w-full" /></template></el-table-column>
-          <el-table-column label="条码策略" width="180"><template #default="{ row }"><el-radio-group v-model="row.barcodeStrategy" :aria-label="`第${row.localId}行条码策略`"><el-radio value="1">批条码</el-radio><el-radio value="2">盒条码</el-radio></el-radio-group></template></el-table-column>
+          <el-table-column label="条码策略" width="140"><template #default="{ row }"><el-select v-model="row.barcodeStrategy"><el-option label="批条码" value="1" /><el-option label="盒条码" value="2" /></el-select></template></el-table-column>
           <el-table-column label="金额" width="130"><template #default="{ row }"><el-input-number v-model="row.amount" :min="0" :precision="2" :controls="false" class="!w-full" /></template></el-table-column>
           <el-table-column label="操作" width="70" fixed="right"><template #default="{ $index }"><el-button link type="danger" @click="removeDetail($index)">删除</el-button></template></el-table-column>
         </el-table>
-        <el-button type="primary" plain class="mt-[12px]" @click="addDetail">添加商品</el-button>
       </div>
-      <template v-if="step == 2">
-        <el-descriptions :column="2" border class="mb-[16px]">
+      <div>
+        <div class="section-title mt-[24px]"><span>3</span>确认信息</div>
+        <el-descriptions :column="3" class="confirmation-info">
           <el-descriptions-item label="入库单号">提交后生成</el-descriptions-item>
           <el-descriptions-item label="入库类型">{{ typeOptions.find(item => item.value == form.inType)?.label }}</el-descriptions-item>
           <el-descriptions-item label="入库仓库">
@@ -152,14 +158,18 @@ defineExpose({ open });
           <el-descriptions-item label="总数量">{{ totalQuantity }}</el-descriptions-item>
           <el-descriptions-item label="总金额">{{ totalAmount }}</el-descriptions-item>
         </el-descriptions>
-        <ReceiptItemsTable :details="details" />
-      </template>
+      </div>
     </div>
     <template #footer>
       <el-button @click="visible = false">取消</el-button>
-      <el-button v-if="step > 0" @click="step--">上一步</el-button>
-      <el-button v-if="step < 2" type="primary" :disabled="loading" @click="next">下一步</el-button>
-      <el-button v-else type="primary" :loading="saving" @click="submit">提交并生成标签</el-button>
+      <el-button type="primary" :loading="saving" :disabled="loading" @click="submit">提交并生成标签</el-button>
     </template>
   </el-dialog>
 </template>
+
+<style scoped lang="scss">
+.section-title { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; font-size: 16px; font-weight: bold; }
+.section-title span { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; color: white; background: #50adea; }
+.confirmation-info { padding: 16px; background: #f2f2f2; --el-descriptions-item-bordered-label-background: transparent; }
+.confirmation-info :deep(.el-descriptions__body) { background: transparent; }
+</style>
