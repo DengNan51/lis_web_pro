@@ -21,8 +21,6 @@ const status = ref(0);
 const errorMessage = ref("");
 const templateId = ref("");
 const selectedBarcode = ref("");
-const barcodeRecords = ref([]);
-const recordsLoading = ref(false);
 const recordsError = ref("");
 const savedRule = ref("");
 const selectedLevel = ref(BARCODE_LEVEL.BOX);
@@ -115,21 +113,23 @@ const handlePreview = async () => {
   }
 };
 
-const searchBarcodeRecords = async (keyword = "") => {
-  if (!ready.value || isDirty.value) return;
+// 条码接口返回完整数组，按 httpSelect 的分页协议提供选项。
+const searchBarcodeRecords = async ({ keyword = "", page, page_size }) => {
   const sequence = ++recordsSequence;
-  recordsLoading.value = true;
   recordsError.value = "";
   try {
     const res = await queryBarcodeRecords({ applicationLevel: form.value.applicationLevel, barcodeType: form.value.barcodeType, keyword });
-    if (!disposed && sequence == recordsSequence) barcodeRecords.value = res.data || [];
+    const start = (page - 1) * page_size;
+    const list = res.data.slice(start, start + page_size).map((record) => ({
+      ...record,
+      label: '条码：' + record.barcode + '　商品编码：' + (record.productCode || '—') + '　批号：' + (record.batchNo || '—')
+    }));
+    return { data: { list, total: res.data.length } };
   } catch (error) {
     if (!disposed && sequence == recordsSequence) {
-      barcodeRecords.value = [];
       recordsError.value = messageOf(error, "条码查询失败，请重试");
     }
-  } finally {
-    if (sequence == recordsSequence) recordsLoading.value = false;
+    return { data: { list: [], total: 0 } };
   }
 };
 
@@ -167,9 +167,7 @@ const loadConfig = async () => {
   if (loading.value || saving.value) return;
   loading.value = true;
   recordsSequence++;
-  recordsLoading.value = false;
   selectedBarcode.value = "";
-  barcodeRecords.value = [];
   recordsError.value = "";
   ready.value = false;
   errorMessage.value = "";
@@ -231,9 +229,7 @@ watch(form, queuePreview, { deep: true, flush: "sync" });
 watch(selectedBarcode, queuePreview, { flush: "sync" });
 watch(() => [form.value.applicationLevel, form.value.barcodeType], () => {
   recordsSequence++;
-  recordsLoading.value = false;
   selectedBarcode.value = "";
-  barcodeRecords.value = [];
   recordsError.value = "";
 });
 onMounted(loadConfig);
@@ -328,15 +324,14 @@ onBeforeUnmount(() => {
         </section>
         <LabelPreview
           v-model:barcode="selectedBarcode"
-          :records="barcodeRecords"
-          :records-loading="recordsLoading"
+          :records-key="form.applicationLevel + ':' + form.barcodeType + ':' + ready + ':' + isDirty"
+          :http-fn="searchBarcodeRecords"
           :records-error="recordsError"
           :result="preview"
           :loading="previewLoading"
           :error="previewError"
           :selection-disabled="editingDisabled || isDirty"
           :disabled="editingDisabled || !templateId || isDirty"
-          @search="searchBarcodeRecords"
           @refresh="handlePreview"
         />
       </div>
@@ -346,7 +341,7 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 .barcode-rules { font-size: 14px; color: #303133; }
-.rules-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-width: 960px; min-height: 100%; }
+.rules-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; width: 100%; height: 100%; }
 .rules-config { min-width: 0; padding: 16px; background: #fcfcfc; }
 .section-title { margin: 0 0 36px; font-size: 16px; font-weight: 700; line-height: 24px; }
 .field-label { display: block; margin-bottom: 12px; font-weight: 700; line-height: 20px; }
@@ -358,7 +353,7 @@ onBeforeUnmount(() => {
 .separator-select { display: flex; align-items: center; gap: 8px; }
 .separator-select label { white-space: nowrap; }
 .separator-select :deep(.el-select) { width: 150px; }
-.barcode-fields { width: 100%; min-width: 620px; border-collapse: collapse; table-layout: fixed; text-align: center; }
+.barcode-fields { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; }
 .barcode-fields th, .barcode-fields td { height: 44px; padding: 8px; border: 1px solid #e5e6eb; }
 .barcode-fields th { background: #f2f2f2; font-weight: 400; }
 .barcode-fields th:first-child { width: 60px; }
