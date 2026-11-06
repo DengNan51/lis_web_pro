@@ -86,7 +86,7 @@ const addProduct = async ([product]) => {
   loading.value = true;
   try {
     const [stockRes, instrumentRes] = await Promise.all([
-      getAvailableStock({ productId: product.id }),
+      getAvailableStock({ productId: product.id, requisitionId: editingId.value || undefined }),
       getProductInstruments(product.id)
     ]);
     if (version != requestVersion || !visible.value) return;
@@ -122,7 +122,7 @@ const loadPackage = async () => {
   }
   loading.value = true;
   try {
-    const res = await getPackageItems(form.value.packageId);
+    const res = await getPackageItems(form.value.packageId, editingId.value || undefined);
     if (version != requestVersion || !visible.value) return;
     const products = new Map();
     for (const project of res.data) {
@@ -197,7 +197,7 @@ const open = async (row) => {
       }
       const rows = await Promise.all([...groups.values()].map(async (item) => {
         const [stocks, instruments] = await Promise.all([
-          getAvailableStock({ productId: item.productId }), getProductInstruments(item.productId)
+          getAvailableStock({ productId: item.productId, requisitionId: editingId.value }), getProductInstruments(item.productId)
         ]);
         return {
           ...item,

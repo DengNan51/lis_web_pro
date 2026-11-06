@@ -67,8 +67,8 @@ export const getCombinationPackages = () => {
 };
 
 // 展开套餐检测项目，返回关联试剂、库存批次及可选仪器。
-export const getPackageItems = (id) => {
-  return http.request("get", `/reagent/requisition/package/${id}`);
+export const getPackageItems = (id, requisitionId) => {
+  return http.request("get", `/reagent/requisition/package/${id}`, { params: { requisitionId } });
 };
 
 // 查询商品已关联且启用的仪器，未配置关联时返回空列表。
