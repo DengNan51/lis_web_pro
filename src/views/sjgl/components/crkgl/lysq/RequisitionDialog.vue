@@ -14,6 +14,7 @@ const form = ref({ packageId: "" });
 const productId = ref("");
 const items = ref([]);
 const packages = ref([]);
+const missingProjects = ref([]);
 const saving = ref(false);
 const initializing = ref(false);
 const loading = ref(false);
@@ -34,7 +35,7 @@ const allocate = () => {
   const used = new Map();
   for (const row of items.value) {
     const stocks = [...new Map(row.stocks
-      .filter((stock) => stock.stockId && (!row.isPackage || stock.instrumentId == row.instrumentId))
+      .filter((stock) => stock.stockId && (!row.isPackage || !row.instrumentId || stock.instrumentId == row.instrumentId))
       .map((stock) => [String(stock.stockId), stock])).values()].sort(compareExpiry);
     row.availableQuantity = 0;
     row.allocations = [];
@@ -46,7 +47,7 @@ const allocate = () => {
       row.availableQuantity += availableQuantity;
       const quantity = Math.min(remaining, availableQuantity);
       if (quantity > 0) {
-        row.allocations.push({ stockId: stock.stockId, batchNo: stock.batchNo, expiryDate: stock.expiryDate, itemId: stock.itemId, quantity });
+        row.allocations.push({ stockId: stock.stockId, batchNo: stock.batchNo, expiryDate: stock.expiryDate, warehouseName: stock.warehouseName, itemId: stock.itemId, quantity });
         used.set(key, used.get(key) + quantity);
         remaining -= quantity;
       }
@@ -61,19 +62,31 @@ const removeItem = (index) => {
   allocate();
 };
 
-// 已添加商品禁止重复选择，删除明细后自动恢复可选。
-const isProductDisabled = (product) => items.value.some((item) => item.productId == product.id);
-
+const requiresInstrument = (item) => ['1', '3'].includes(String(item.category));
+// 同一商品的不同明细不能选择同一台仪器；其他商品不受影响。
+const isInstrumentUsed = (item, instrumentId) => items.value.some((row) =>
+  row !== item && row.productId == item.productId && row.instrumentId && row.instrumentId == instrumentId
+);
+const maxQuantity = (item) => {
+  const stocks = new Map(item.stocks.filter((stock) => stock.stockId).map((stock) => [String(stock.stockId), stock]));
+  const total = [...stocks.values()].reduce((sum, stock) => sum + Number(stock.availableQuantity || 0), 0);
+  const other = items.value.filter((row) => row !== item && row.productId == item.productId)
+    .reduce((sum, row) => sum + Number(row.quantity || 0), 0);
+  return Math.max(0, total - other);
+};
+const normalizeQuantity = (item) => {
+  if (item.quantity > maxQuantity(item)) item.quantity = maxQuantity(item);
+  allocate();
+};
 // 选中商品后加载完整库存批次和关联仪器，不改动已有明细。
 const addProduct = async ([product]) => {
   if (!product || loading.value || saving.value) return;
   productId.value = "";
-  if (isProductDisabled(product)) return;
   const version = ++requestVersion;
   loading.value = true;
   try {
     const [stockRes, instrumentRes] = await Promise.all([
-      getAvailableStock({ keyword: product.productCode }),
+      getAvailableStock({ productId: product.id }),
       getProductInstruments(product.id)
     ]);
     if (version != requestVersion || !visible.value) return;
@@ -81,6 +94,7 @@ const addProduct = async ([product]) => {
         productId: product.id,
         productName: product.productName,
         productCode: product.productCode,
+        category: product.category,
         packageUnit: product.packageUnit,
         quantity: 0,
         instrumentId: "",
@@ -101,6 +115,7 @@ const addProduct = async ([product]) => {
 const loadPackage = async () => {
   const version = ++requestVersion;
   items.value = [];
+  missingProjects.value = [];
   if (!form.value.packageId) {
     loading.value = false;
     return;
@@ -112,12 +127,11 @@ const loadPackage = async () => {
     const products = new Map();
     for (const project of res.data) {
       for (const stock of project.stocks || []) {
-        if (!stock.stockId || Number(stock.availableQuantity) <= 0) continue;
         const key = String(stock.productId);
         if (!products.has(key)) {
           products.set(key, {
             productId: stock.productId, productName: stock.productName,
-            productCode: stock.productCode, packageUnit: stock.packageUnit,
+            productCode: stock.productCode, category: stock.category, packageUnit: stock.packageUnit,
             quantity: 0, instrumentId: "", stocks: [], instruments: [],
             allocations: [], availableQuantity: 0, isPackage: true
           });
@@ -131,7 +145,7 @@ const loadPackage = async () => {
     }
     items.value = [...products.values()];
     allocate();
-    if (res.data.some((project) => !project.stocks.length)) ElMessage.warning("部分检测项目未配置关联试剂");
+    missingProjects.value = res.data.filter((project) => !project.stocks?.length);
   } finally {
     if (version == requestVersion) loading.value = false;
   }
@@ -142,6 +156,7 @@ const changeMode = () => {
   ++requestVersion;
   loading.value = false;
   items.value = [];
+  missingProjects.value = [];
   productId.value = "";
   form.value.packageId = "";
 };
@@ -158,6 +173,7 @@ const open = async (row) => {
   productId.value = "";
   items.value = [];
   packages.value = [];
+  missingProjects.value = [];
   try {
     const [res, detail] = await Promise.all([
       getCombinationPackages(),
@@ -181,7 +197,7 @@ const open = async (row) => {
       }
       const rows = await Promise.all([...groups.values()].map(async (item) => {
         const [stocks, instruments] = await Promise.all([
-          getAvailableStock({ keyword: item.productCode }), getProductInstruments(item.productId)
+          getAvailableStock({ productId: item.productId }), getProductInstruments(item.productId)
         ]);
         return {
           ...item,
@@ -212,7 +228,8 @@ const selectedItems = computed(() => items.value.filter((item) => item.quantity 
 const canSubmit = computed(() => !initializing.value && !loading.value && !saving.value &&
   selectedItems.value.length > 0 && selectedItems.value.every((item) =>
     Number.isInteger(item.quantity) && item.allocations.reduce((sum, stock) => sum + stock.quantity, 0) == item.quantity &&
-    item.instrumentId &&
+    (!requiresInstrument(item) || item.instrumentId) &&
+    (!item.instrumentId || !isInstrumentUsed(item, item.instrumentId)) &&
     (!item.instrumentId || item.instruments.some((instrument) => instrument.id == item.instrumentId))
   )
 );
@@ -221,7 +238,8 @@ const canSubmit = computed(() => !initializing.value && !loading.value && !savin
 const submit = async () => {
   allocate();
   if (!canSubmit.value) return;
-  const payloadItems = selectedItems.value.flatMap((item) => item.allocations.map((stock) => ({
+  const payloadItems = selectedItems.value.flatMap((item, index) => item.allocations.map((stock) => ({
+    rowNo: index + 1,
     stockId: stock.stockId,
     quantity: stock.quantity,
     instrumentId: item.instrumentId || undefined,
@@ -259,47 +277,57 @@ defineExpose({ open });
         <el-tab-pane label="按套餐申领" name="package" :disabled="initializing || saving" />
       </el-tabs>
       <!-- 商品不按专业组筛选，打开弹窗即可查询。 -->
-      <HttpSelect v-if="mode == 'product'" v-model="productId" :http-fn="getProductPage" list-name="records" page-key="pageNum" page-size-key="pageSize" label="productName" value="id" pre-load :option-disabled="isProductDisabled" clearable placeholder="请选择商品，可输入名称、编码或简称查询" :disabled="initializing || saving || loading" @change="addProduct" />
+      <HttpSelect v-if="mode == 'product'" v-model="productId" :http-fn="getProductPage" list-name="records" page-key="pageNum" page-size-key="pageSize" label="productName" value="id" pre-load clearable placeholder="请选择商品，可输入名称、编码或简称查询" :disabled="initializing || saving || loading" @change="addProduct" />
       <div v-else class="flex items-center gap-[12px]">
         <span>选择项目套餐</span>
         <el-select v-model="form.packageId" placeholder="请选择项目套餐" clearable :disabled="initializing || saving" class="!w-[300px]" @change="loadPackage">
           <el-option v-for="item in packages" :key="item.id" :label="item.tname" :value="item.id" />
         </el-select>
       </div>
+      <el-alert v-if="missingProjects.length" class="missing-projects" type="warning" :closable="false" show-icon>
+        <template #title>以下项目未配置对应试剂</template>
+        <div class="missing-projects__names">
+          <span v-for="project in missingProjects" :key="project.itemId" class="missing-projects__name">{{ project.itemName }}</span>
+        </div>
+      </el-alert>
       <div class="details-heading">申领明细 <span>{{ items.length }}</span></div>
       <div v-loading="loading" class="details-list">
-        <div v-for="(item, index) in items" :key="item.productId + ':' + (item.instrumentId || '')" class="product-card">
+        <div v-for="(item, index) in items" :key="index" class="product-card">
           <div class="product-card__top">
             <div class="product-card__info">
               <div class="product-card__name">{{ item.productName }}</div>
-              <div class="product-card__meta"><span>{{ item.productCode }}</span><span>可用库存 <strong>{{ item.availableQuantity }}</strong> {{ item.packageUnit }}</span></div>
+              <div class="product-card__meta"><span>{{ item.productCode }}</span><span>可用库存 <strong :class="{ 'stock-empty': maxQuantity(item) === 0 }">{{ maxQuantity(item) }}</strong> {{ item.packageUnit }}</span></div>
             </div>
           </div>
           <div class="product-card__controls">
             <div class="product-card__field">
-              <span class="field-label">申领仪器</span>
+              <span class="field-label"><span v-if="requiresInstrument(item)" class="required-mark" aria-label="必选">*</span>申领仪器</span>
               <el-select v-model="item.instrumentId" placeholder="请选择仪器" clearable :disabled="saving" class="instrument-select" @change="allocate">
-                <el-option v-for="instrument in item.instruments" :key="instrument.id" :label="instrument.tname" :value="instrument.id" />
+                <el-option v-for="instrument in item.instruments" :key="instrument.id" :label="instrument.tname" :value="instrument.id" :disabled="isInstrumentUsed(item, instrument.id)" />
               </el-select>
+              <span v-if="item.instrumentId && isInstrumentUsed(item, item.instrumentId)" class="allocation__warning">该商品已选择此仪器</span>
             </div>
             <div class="product-card__field">
               <span class="field-label">申领数量</span>
-              <el-input-number v-model="item.quantity" :min="0" :max="Math.max(item.quantity || 0, item.availableQuantity)" :precision="0" :disabled="saving" class="!w-[140px]" @change="allocate" />
+              <el-input-number v-model="item.quantity" :min="0" :precision="0" :disabled="saving" class="!w-[140px]" @change="allocate" @blur="normalizeQuantity(item)" />
               <span class="unit-label">{{ item.packageUnit }}</span>
             </div>
             <el-tooltip content="删除明细" placement="top">
               <el-button class="remove-item" type="danger" plain :icon="Delete" :disabled="saving" aria-label="删除明细" @click="removeItem(index)" />
             </el-tooltip>
           </div>
-          <div v-if="item.allocations.length || item.quantity > item.availableQuantity" class="allocation">
+          <div v-if="item.quantity > maxQuantity(item)" class="stock-warning" role="alert">
+            超出可用总库存，当前最多可申领 {{ maxQuantity(item) }} {{ item.packageUnit }}
+          </div>
+          <div v-if="item.allocations.length" class="allocation">
             <span class="allocation__label">智能分配</span>
             <div v-if="item.allocations.length" class="allocation__batches">
               <div v-for="stock in item.allocations" :key="stock.stockId" class="allocation__batch">
                 <span>批号 {{ stock.batchNo }} · {{ stock.quantity }} {{ item.packageUnit }}</span>
                 <span>有效期 {{ stock.expiryDate || '未设置' }}</span>
+                <span>出库仓库 {{ stock.warehouseName || '-' }}</span>
               </div>
             </div>
-            <span v-if="item.quantity > item.availableQuantity" class="allocation__warning">可用库存不足</span>
           </div>
         </div>
         <div v-if="!items.length && !loading" class="py-[32px] text-center text-[#8c8c8c]">暂无申领明细</div>
@@ -315,6 +343,9 @@ defineExpose({ open });
 
 <style scoped>
 .details-heading { display: flex; align-items: center; gap: 8px; margin: 18px 0 12px; color: #303133; font-weight: 600; }
+.missing-projects { margin-top: 14px; align-items: flex-start; }
+.missing-projects__names { display: flex; flex-wrap: wrap; gap: 6px; max-height: 112px; margin-top: 6px; overflow: auto; }
+.missing-projects__name { padding: 2px 8px; border: 1px solid #f5d7a4; border-radius: 4px; background: #fff; color: #946118; line-height: 20px; overflow-wrap: anywhere; }
 .details-heading span { padding: 1px 7px; border-radius: 10px; background: #eef3ff; color: #409eff; font-size: 12px; }
 .details-list { max-height: min(450px, 48vh); min-height: 100px; overflow: auto; padding-right: 6px; }
 .product-card { display: grid; grid-template-columns: minmax(160px, 1fr) auto; align-items: center; gap: 12px 24px; margin-bottom: 10px; padding: 16px 18px; border: 1px solid #e5eaf2; border-radius: 6px; background: #fff; }
@@ -323,12 +354,15 @@ defineExpose({ open });
 .product-card__name { color: #303133; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .product-card__meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; color: #909399; font-size: 13px; overflow-wrap: anywhere; }
 .product-card__meta strong { color: #303133; font-weight: 600; }
+.product-card__meta strong.stock-empty { color: #f56c6c; }
 .product-card__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 .product-card__field { display: flex; align-items: center; gap: 8px; }
 .field-label { flex-shrink: 0; color: #606266; }
+.required-mark { margin-right: 4px; color: #f56c6c; }
 .instrument-select { width: 180px; }
 .unit-label { color: #606266; }
 .remove-item { flex-shrink: 0; width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 4px; }
+.stock-warning { grid-column: 1 / -1; padding: 8px 12px; border-radius: 4px; background: #fef0f0; color: #f56c6c; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
 .allocation { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 12px; padding-top: 10px; border-top: 1px solid #f0f2f5; font-size: 13px; }
 .allocation__label { flex-shrink: 0; color: #909399; }
 .allocation__batches { display: flex; flex-wrap: wrap; gap: 6px 16px; min-width: 0; }

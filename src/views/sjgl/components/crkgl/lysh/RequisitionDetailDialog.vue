@@ -64,6 +64,7 @@ defineExpose({ open });
         <el-table-column prop="batchNo" label="批号" min-width="120" />
         <el-table-column label="申领数量" min-width="100"><template #default="{ row }">{{ row.quantity }}{{ row.packageUnit }}</template></el-table-column>
         <el-table-column prop="expiryDate" label="效期" min-width="130" />
+        <el-table-column prop="warehouseName" label="出库库房" min-width="130" />
         <el-table-column prop="specification" label="规格" min-width="100" />
       </el-table>
       <div class="mt-[16px]">

@@ -75,6 +75,7 @@ defineExpose({ open });
     <el-table :data="activeRow.items" border>
       <el-table-column prop="productName" label="商品" />
       <el-table-column prop="batchNo" label="批号" />
+      <el-table-column prop="warehouseName" label="出库库房" />
       <el-table-column label="数量"><template #default="{ row }">{{ row.quantity }}{{ row.packageUnit }}</template></el-table-column>
       <el-table-column prop="expiryDate" label="效期" />
       <!-- 待出库单尚无出库日期，不使用当前日期代填。 -->

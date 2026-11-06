@@ -10,7 +10,7 @@ const saving = ref(false);
 const getParameters = async () => {
   const res = await getParamsPage({ keyword: "", paramType: "试剂管理", pageNum: 1, pageSize: 20 });
   if (res.code == 200) {
-    parameters.value = res.data.records;
+    parameters.value = res.data.records.filter((item) => item.paramCode != 'sjgl_006');
   }
 };
 
