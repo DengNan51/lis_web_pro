@@ -3,10 +3,10 @@ defineProps({
   details: { type: Array, required: true },
   showBinding: { type: Boolean, default: false }
 });
-const emit = defineEmits(["bind"]);
+const emit = defineEmits(["bind", "print"]);
 // 条码策略编码：1-批条码，2-盒条码；验收结果编码：1-验收合格，其余为拒收
 const BOX = "2";
-const canBind = (row) => row.barcodeStrategy == BOX && (!row.acceptResult || row.acceptResult == "1");
+const canBind = (row) => row.barcodeStrategy == BOX && (!row.acceptResult || row.acceptResult == "1") && row.labelCount > 0;
 </script>
 
 <template>
@@ -18,12 +18,13 @@ const canBind = (row) => row.barcodeStrategy == BOX && (!row.acceptResult || row
     <el-table-column prop="amount" label="金额" width="110"><template #default="{ row }">{{ Number(row.amount).toFixed(2) }}</template></el-table-column>
     <el-table-column label="条码策略" width="100"><template #default="{ row }">{{ row.barcodeStrategy == BOX ? '盒条码' : '批条码' }}</template></el-table-column>
     <el-table-column v-if="details?.some((item) => item.acceptResultName)" prop="acceptResultName" label="验收结果" width="130" />
-    <el-table-column v-if="showBinding" label="操作" width="140" fixed="right">
+    <el-table-column v-if="showBinding" label="操作" width="210" fixed="right">
       <template #default="{ row }">
         <template v-if="canBind(row)">
           <span v-if="row.labelCount && row.boundCount == row.labelCount" class="text-[#67c23a]">已绑定</span>
           <el-button v-else link type="primary" @click="emit('bind', row)">绑定标签（{{ row.boundCount || 0 }}/{{ row.labelCount || 0 }}）</el-button>
         </template>
+        <el-button v-if="row.acceptResult == '1' && row.labelCount > 0" link type="primary" @click="emit('print', row)">补打标签</el-button>
       </template>
     </el-table-column>
   </el-table>

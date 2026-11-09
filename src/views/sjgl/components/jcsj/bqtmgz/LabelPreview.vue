@@ -40,10 +40,11 @@ watch(() => props.result, (result) => {
       if (current != generation) return;
       // 只允许打印当前机构选中的单条条码，防止模板数据集返回多条记录。
       const datasets = Object.values(data || {}).filter(Array.isArray);
-      const barcodeRows = datasets.flat().filter((row) => row && (row.barcode != null || row.BARCODE != null));
+      const barcodeRows = datasets.flat().filter((row) => row && row.barcode != null);
       dataLoaded = datasets.every((rows) => rows.length <= 1) && barcodeRows.length == 1
-        && String(barcodeRows[0].barcode ?? barcodeRows[0].BARCODE) == result.barcode
-        && String(barcodeRows[0].orgId ?? barcodeRows[0].org_id ?? barcodeRows[0].ORG_ID ?? "") == String(result.queryParams.orgId);
+        && String(barcodeRows[0].barcode) == result.barcode
+        && String(barcodeRows[0].orgId ?? "") == String(result.queryParams.orgId)
+        && (result.queryParams.detailId == null || String(barcodeRows[0].detailId ?? "") == String(result.queryParams.detailId));
     },
     onReady: () => {
       if (current != generation || viewerError.value) return;
@@ -96,7 +97,7 @@ onBeforeUnmount(() => generation++);
         :disabled="selectionDisabled"
         :http-fn="httpFn"
         label="label"
-        value="barcode"
+        value="selection"
         clearable
         reserve-keyword
         placeholder="查询并选择条码"

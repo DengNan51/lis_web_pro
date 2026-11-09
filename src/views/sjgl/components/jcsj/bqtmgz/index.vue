@@ -65,6 +65,7 @@ const rulePayload = () => ({
 
 const validateRule = () => {
   const enabled = form.value.fields.filter((item) => item.enabled);
+  if (form.value.applicationLevel == BARCODE_LEVEL.BOX && !enabled.some((item) => item.field == BARCODE_FIELD.SERIAL_NO)) return "盒条码规则必须启用流水号，确保每盒条码唯一";
   if (!enabled.length && !rulePayload().prefix) return "请填写固定前置或启用至少一个条码字段";
   for (const item of form.value.fields) {
     if (form.value.barcodeType == BARCODE_TYPE.QR_CODE && item.field != BARCODE_FIELD.SERIAL_NO) continue;
@@ -97,7 +98,8 @@ const handlePreview = async () => {
   previewError.value = previewProblem();
   if (previewError.value) return;
   const sequence = previewSequence;
-  const barcode = selectedBarcode.value;
+  const selected = JSON.parse(selectedBarcode.value);
+  const barcode = selected.barcode;
   const printTemplateId = templateId.value;
   const orgId = ssoStore.ssoData.data.orgId;
   previewLoading.value = true;
@@ -105,7 +107,7 @@ const handlePreview = async () => {
     const printConfig = await getPrintConfigApi();
     if (disposed || sequence != previewSequence) return;
     if (!printConfig.serverUrl || !printConfig.token) throw new Error("未获取到打印平台配置，请重试");
-    preview.value = { barcode, printTemplateId, printConfig, queryParams: { barcode, orgId } };
+    preview.value = { barcode, printTemplateId, printConfig, queryParams: { barcode, orgId, detailId: selected.detailId } };
   } catch (error) {
     if (!disposed && sequence == previewSequence) previewError.value = messageOf(error, "标签预览失败，请重试");
   } finally {
@@ -122,7 +124,8 @@ const searchBarcodeRecords = async ({ keyword = "", page, page_size }) => {
     const start = (page - 1) * page_size;
     const list = res.data.slice(start, start + page_size).map((record) => ({
       ...record,
-      label: '条码：' + record.barcode + '　商品编码：' + (record.productCode || '—') + '　批号：' + (record.batchNo || '—')
+      selection: JSON.stringify({ id: record.id, detailId: record.detailId, barcode: record.barcode }),
+      label: '条码：' + record.barcode + '　商品编码：' + (record.productCode || '—') + '　批号：' + (record.batchNo || '—') + '　入库明细：' + (record.detailId || '历史记录')
     }));
     return { data: { list, total: res.data.length } };
   } catch (error) {

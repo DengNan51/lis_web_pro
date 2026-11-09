@@ -28,3 +28,7 @@ export const saveAndEnableBarcodeRule = (data) => {
 export const generateReagentBarcodes = (data) => {
   return http.request("post", "/reagent/barcodeRule/generate", { data });
 };
+
+export const getStockInPrintLabels = (stockInId, params = {}) => {
+  return http.request("get", `/reagent/barcodeRule/label/print/${stockInId}`, { params });
+};

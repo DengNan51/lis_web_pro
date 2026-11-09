@@ -2,11 +2,14 @@
 import { computed, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { acceptStockIn } from "@/api/server/sjgl/reagentBaseData";
+import { getBusinessPermissionByCode } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 
 const props = defineProps({ resultOptions: { type: Array, required: true } });
-const emit = defineEmits(["saved"]);
+const emit = defineEmits(["saved", "print"]);
 const acceptanceVisible = ref(false);
 const saving = ref(false);
+const printEnabled = ref(false);
+const paramLoading = ref(false);
 const activeRow = ref({});
 const details = ref([]);
 const checks = ref([]);
@@ -38,12 +41,24 @@ const summary = computed(() => {
 });
 
 // 验收编辑使用独立草稿，关闭弹窗不会写回单据。
-const open = (row) => {
+const open = async (row) => {
   activeRow.value = row;
   details.value = row.details.map((item) => ({ ...item, acceptResult: "" }));
   checks.value = [];
   remark.value = "";
   acceptanceVisible.value = true;
+  printEnabled.value = false;
+  paramLoading.value = true;
+  try {
+    const res = await getBusinessPermissionByCode(["sjgl_001"]);
+    if (res.code != 200) throw new Error("获取打印参数失败");
+    printEnabled.value = String(res.data?.sjgl_001?.paramValue ?? "0") === "1";
+  } catch (error) {
+    acceptanceVisible.value = false;
+    ElMessage.error(error?.message || "获取打印参数失败，请重试");
+  } finally {
+    paramLoading.value = false;
+  }
 };
 
 // 只有验收合格的行计入库存；失败时保留弹窗。
@@ -61,6 +76,7 @@ const finishAcceptance = async () => {
     ElMessage.success("验收成功");
     acceptanceVisible.value = false;
     emit("saved");
+    if (printEnabled.value && summary.value.qualifiedCount) emit("print", activeRow.value.id);
   } finally {
     saving.value = false;
   }
@@ -104,7 +120,7 @@ defineExpose({ open });
     </div>
     <template #footer>
       <el-button @click="acceptanceVisible = false">取消</el-button>
-      <el-button type="primary" :loading="saving" :disabled="!canConfirm" @click="finishAcceptance">确认验收</el-button>
+      <el-button type="primary" :loading="saving || paramLoading" :disabled="!canConfirm || paramLoading" @click="finishAcceptance">{{ printEnabled ? '确认并打印标签' : '确认验收' }}</el-button>
     </template>
   </el-dialog>
 </template>

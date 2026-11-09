@@ -7,12 +7,32 @@ import ReceiptRegisterDialog from "./ReceiptRegisterDialog.vue";
 import AcceptanceDialog from "./AcceptanceDialog.vue";
 import ReceiptItemsTable from "./ReceiptItemsTable.vue";
 import LabelBindingDialog from "./LabelBindingDialog.vue";
+import ReagentLabelPrintDialog from "./ReagentLabelPrintDialog.vue";
+import { getStockInPrintLabels } from "@/api/server/sjgl/reagentBarcodeRule";
 import { cancelAcceptStockIn, cancelStockIn, getReagentEnums, getStockInPage, getStockInSummary } from "@/api/server/sjgl/reagentBaseData";
 
 const wizardRef = ref();
 const acceptanceRef = ref();
 const tableRef = ref();
 const bindingRef = ref();
+const labelPrintRef = ref();
+const printLabels = async (stockInId, detailId, barcode, strategy, isCurrent = () => true, batch = false) => {
+  try {
+    const res = await getStockInPrintLabels(stockInId, { detailId, barcode });
+    if (!isCurrent()) return false;
+    if (res.code != 200 || !Array.isArray(res.data)) throw new Error("获取标签失败");
+    const labels = res.data.filter((item) => (detailId == null || String(item.detailId) === String(detailId))
+      && (!barcode || item.barcode === barcode) && (!strategy || item.barcodeStrategy === strategy));
+    if (!labels.length) {
+      if (!strategy) ElMessage.warning("没有可打印的标签");
+      return false;
+    }
+    return await labelPrintRef.value.open(labels, { silent: true, batch });
+  } catch (error) {
+    if (isCurrent()) ElMessage.error(error?.message || "获取标签失败");
+    return false;
+  }
+};
 const currentPage = ref(1);
 const pageSize = ref(20);
 const rows = ref([]);
@@ -166,7 +186,7 @@ onMounted(async () => {
         <template #details="{ row }">
           <div class="receipt-details">
             <div class="receipt-details__title"><span>商品明细</span><span class="receipt-details__count">{{ row.details?.length || 0 }} 项</span></div>
-            <ReceiptItemsTable :details="row.details" :show-binding="row.status != CANCELLED" @bind="bindingRef.open($event)" />
+            <ReceiptItemsTable :details="row.details" :show-binding="row.status != CANCELLED" @bind="bindingRef.open($event)" @print="printLabels(row.id, $event.id, null, null, undefined, $event.barcodeStrategy == '2')" />
           </div>
         </template>
         <template #orderNo="{ row }"><el-button link type="primary" @click="expandDetails(row)">{{ row.orderNo }}</el-button></template>
@@ -183,8 +203,9 @@ onMounted(async () => {
       <Pagination :page="currentPage" :size="pageSize" :total="total" @on-change="changePage" />
     </div>
     <ReceiptRegisterDialog ref="wizardRef" :type-options="typeOptions" @saved="afterRegister" />
-    <AcceptanceDialog ref="acceptanceRef" :result-options="resultOptions" @saved="refresh" />
+    <AcceptanceDialog ref="acceptanceRef" :result-options="resultOptions" @saved="refresh" @print="printLabels($event)" />
     <LabelBindingDialog ref="bindingRef" @closed="loadPage" />
+    <ReagentLabelPrintDialog ref="labelPrintRef" />
   </div>
 </template>
 
