@@ -76,6 +76,7 @@ defineExpose({ open });
       <el-table-column show-overflow-tooltip prop="productName" label="商品" />
       <el-table-column show-overflow-tooltip prop="batchNo" label="批号" />
       <el-table-column show-overflow-tooltip prop="warehouseName" label="出库库房" />
+      <el-table-column show-overflow-tooltip prop="instrumentName" label="使用仪器" />
       <el-table-column show-overflow-tooltip label="数量"><template #default="{ row }">{{ row.quantity }}{{ row.packageUnit }}</template></el-table-column>
       <el-table-column show-overflow-tooltip prop="expiryDate" label="效期" />
       <!-- 待出库单尚无出库日期，不使用当前日期代填。 -->

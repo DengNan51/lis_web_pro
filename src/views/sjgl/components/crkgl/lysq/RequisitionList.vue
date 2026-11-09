@@ -81,6 +81,7 @@ defineExpose({ getList, toggle });
             </el-table-column>
             <el-table-column prop="expiryDate" label="效期" min-width="130" />
             <el-table-column prop="warehouseName" label="出库库房" min-width="130" />
+            <el-table-column v-if="outbound" prop="instrumentName" label="使用仪器" min-width="130" />
             <el-table-column prop="specification" label="规格" min-width="130" />
           </el-table>
         </div>
