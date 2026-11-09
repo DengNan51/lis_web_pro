@@ -56,7 +56,6 @@ defineExpose({ open });
         <el-descriptions-item label="申领人"><el-tooltip :content="String(activeRow.applyUserName ?? '')" :disabled="!activeRow.applyUserName" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.applyUserName }}</span></el-tooltip></el-descriptions-item>
         <el-descriptions-item label="专业组"><el-tooltip :content="String(activeRow.profession ?? '')" :disabled="!activeRow.profession" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.profession }}</span></el-tooltip></el-descriptions-item>
         <el-descriptions-item label="总金额"><el-tooltip :content="String(activeRow.amount ?? '')" :disabled="!activeRow.amount" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.amount }}</span></el-tooltip></el-descriptions-item>
-        <el-descriptions-item label="用途"><el-tooltip :content="String(activeRow.purpose ?? '')" :disabled="!activeRow.purpose" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.purpose }}</span></el-tooltip></el-descriptions-item>
       </el-descriptions>
       <div class="my-[16px] font-bold">申领明细列表</div>
       <el-table :data="activeRow.items" border>

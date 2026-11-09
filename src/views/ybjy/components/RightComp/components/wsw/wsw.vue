@@ -266,7 +266,7 @@ const getXtcsDicts = async () => {
 //刷新动态tab类型
 const refreshTabTypes = async () => {
   try {
-    dynamicTabsLoaded.value = false;
+    // 切换样本时保留已加载的标签页，避免刷新期间重置当前选中项。
     const res = await tab_table_type({
       groupId: props.groupId || null,
       sampleId: props.sampleData?.id || null

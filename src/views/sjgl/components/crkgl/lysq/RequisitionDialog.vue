@@ -18,6 +18,8 @@ const missingProjects = ref([]);
 const saving = ref(false);
 const initializing = ref(false);
 const loading = ref(false);
+// 超库存预警只展示在当前正在输入数量的明细行。
+const activeQuantityItem = ref();
 let requestVersion = 0;
 
 // 同一商品的批次按效期排序，无效期的批次排在最后。
@@ -67,15 +69,21 @@ const requiresInstrument = (item) => ['1', '3'].includes(String(item.category));
 const isInstrumentUsed = (item, instrumentId) => items.value.some((row) =>
   row !== item && row.productId == item.productId && row.instrumentId && row.instrumentId == instrumentId
 );
+// 优先保留其他行已分配库存，未确认的输入数量不占用其他行库存。
 const maxQuantity = (item) => {
   const stocks = new Map(item.stocks.filter((stock) => stock.stockId).map((stock) => [String(stock.stockId), stock]));
   const total = [...stocks.values()].reduce((sum, stock) => sum + Number(stock.availableQuantity || 0), 0);
   const other = items.value.filter((row) => row !== item && row.productId == item.productId)
-    .reduce((sum, row) => sum + Number(row.quantity || 0), 0);
+    .reduce((sum, row) => sum + row.allocations.reduce((quantity, stock) => quantity + stock.quantity, 0), 0);
   return Math.max(0, total - other);
 };
+// 输入和加减按钮统一在数量变更时校验，超库存则提示并调整为最大可申领量。
 const normalizeQuantity = (item) => {
-  if (item.quantity > maxQuantity(item)) item.quantity = maxQuantity(item);
+  const maximum = maxQuantity(item);
+  if (item.quantity > maximum) {
+    ElMessage.warning(`${item.productName}：超出可用总库存，申领数量已调整为 ${maximum}${item.packageUnit || ''}`);
+    item.quantity = maximum;
+  }
   allocate();
 };
 // 选中商品后加载完整库存批次和关联仪器，不改动已有明细。
@@ -295,8 +303,8 @@ defineExpose({ open });
         <div v-for="(item, index) in items" :key="index" class="product-card">
           <div class="product-card__top">
             <div class="product-card__info">
-              <div class="product-card__name">{{ item.productName }}</div>
-              <div class="product-card__meta"><span>{{ item.productCode }}</span><span>可用库存 <strong :class="{ 'stock-empty': maxQuantity(item) === 0 }">{{ maxQuantity(item) }}</strong> {{ item.packageUnit }}</span></div>
+              <div class="product-card__name" :class="{ 'stock-empty': maxQuantity(item) == 0 }">{{ item.productName }}</div>
+              <div class="product-card__meta"><span>{{ item.productCode }}</span><span>可用库存 <strong :class="{ 'stock-empty': maxQuantity(item) == 0 }">{{ maxQuantity(item) }}</strong> {{ item.packageUnit }}</span></div>
             </div>
           </div>
           <div class="product-card__controls">
@@ -309,14 +317,14 @@ defineExpose({ open });
             </div>
             <div class="product-card__field">
               <span class="field-label">申领数量</span>
-              <el-input-number v-model="item.quantity" :min="0" :precision="0" :disabled="saving" class="!w-[140px]" @change="allocate" @blur="normalizeQuantity(item)" />
+              <el-input-number v-model="item.quantity" :min="0" :precision="0" :disabled="saving" class="!w-[140px]" @focus="activeQuantityItem = item" @change="activeQuantityItem = item; normalizeQuantity(item)" />
               <span class="unit-label">{{ item.packageUnit }}</span>
             </div>
             <el-tooltip content="删除明细" placement="top">
               <el-button class="remove-item" type="danger" plain :icon="Delete" :disabled="saving" aria-label="删除明细" @click="removeItem(index)" />
             </el-tooltip>
           </div>
-          <div v-if="item.quantity > maxQuantity(item)" class="stock-warning" role="alert">
+          <div v-if="activeQuantityItem == item && item.quantity > maxQuantity(item)" class="stock-warning" role="alert">
             超出可用总库存，当前最多可申领 {{ maxQuantity(item) }} {{ item.packageUnit }}
           </div>
           <div v-if="item.allocations.length" class="allocation">
@@ -355,6 +363,7 @@ defineExpose({ open });
 .product-card__meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; color: #909399; font-size: 13px; overflow-wrap: anywhere; }
 .product-card__meta strong { color: #303133; font-weight: 600; }
 .product-card__meta strong.stock-empty { color: #f56c6c; }
+.product-card__name.stock-empty { color: #f56c6c; }
 .product-card__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 .product-card__field { display: flex; align-items: center; gap: 8px; }
 .field-label { flex-shrink: 0; color: #606266; }

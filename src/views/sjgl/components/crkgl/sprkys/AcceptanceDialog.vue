@@ -40,11 +40,11 @@ const summary = computed(() => {
   return { qualifiedCount, qualifiedQuantity, rejectedQuantity };
 });
 
-// 验收编辑使用独立草稿，关闭弹窗不会写回单据。
+// 验收草稿默认整单质检和逐行验收合格，关闭弹窗不会写回单据。
 const open = async (row) => {
   activeRow.value = row;
-  details.value = row.details.map((item) => ({ ...item, acceptResult: "" }));
-  checks.value = [];
+  details.value = row.details.map((item) => ({ ...item, acceptResult: QUALIFIED }));
+  checks.value = inspectionItems.map(() => "qualified");
   remark.value = "";
   acceptanceVisible.value = true;
   printEnabled.value = false;
