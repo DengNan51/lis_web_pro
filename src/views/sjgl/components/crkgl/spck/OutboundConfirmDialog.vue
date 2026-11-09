@@ -73,13 +73,13 @@ defineExpose({ open });
       <el-descriptions-item label="目标仪器"><el-tooltip :content="String(activeRow.instrumentNameSummary ?? '')" :disabled="!activeRow.instrumentNameSummary" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.instrumentNameSummary }}</span></el-tooltip></el-descriptions-item>
     </el-descriptions>
     <el-table :data="activeRow.items" border>
-      <el-table-column prop="productName" label="商品" />
-      <el-table-column prop="batchNo" label="批号" />
-      <el-table-column prop="warehouseName" label="出库库房" />
-      <el-table-column label="数量"><template #default="{ row }">{{ row.quantity }}{{ row.packageUnit }}</template></el-table-column>
-      <el-table-column prop="expiryDate" label="效期" />
+      <el-table-column show-overflow-tooltip prop="productName" label="商品" />
+      <el-table-column show-overflow-tooltip prop="batchNo" label="批号" />
+      <el-table-column show-overflow-tooltip prop="warehouseName" label="出库库房" />
+      <el-table-column show-overflow-tooltip label="数量"><template #default="{ row }">{{ row.quantity }}{{ row.packageUnit }}</template></el-table-column>
+      <el-table-column show-overflow-tooltip prop="expiryDate" label="效期" />
       <!-- 待出库单尚无出库日期，不使用当前日期代填。 -->
-      <el-table-column label="出库日期"><template #default>{{ activeRow.outboundTime }}</template></el-table-column>
+      <el-table-column show-overflow-tooltip label="出库日期"><template #default>{{ activeRow.outboundTime }}</template></el-table-column>
     </el-table>
     <template #footer>
       <el-button :disabled="saving" @click="visible = false">取消</el-button>

@@ -93,6 +93,7 @@ onMounted(search);
             <el-button link type="primary" @click="dialogRef.open(row)">修改</el-button>
             <el-button link type="primary" :loading="confirmingIds.has(row.id)" @click="confirm(row)">确认出库</el-button>
           </template>
+          <el-button v-if="row.status == '1'" link type="primary" @click="dialogRef.open(row)">查看</el-button>
         </template>
         <template #statusName="{ row }">
           <el-tag v-if="row.statusName" :type="String(row.status) === '0' ? 'warning' : 'success'" size="small" effect="light">{{ row.statusName }}</el-tag>

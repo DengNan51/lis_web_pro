@@ -17,6 +17,7 @@ const instruments = ref([]);
 const availableBatches = ref([]);
 const saving = ref(false);
 const loading = ref(false);
+const readonly = ref(false);
 
 // 切换库房清空已选批号，避免保留上一个库房的待出库内容。
 const clearItems = async () => {
@@ -37,16 +38,22 @@ const formConfig = computed(() => [
   { type: "input", prop: "remark", label: "出库说明", labelPosition: "right" }
 ]);
 
-// 修改时读取当前库存，避免沿用单据保存时的库存量。
+// 已出库仅查看保存的单据明细，修改时读取当前库存。
 const open = async (row) => {
   if (loading.value || saving.value) return;
   loading.value = true;
   try {
+    readonly.value = row?.status == '1';
     form.value = row ? { id: row.id, outType: row.outType, warehouseId: row.warehouseId, receiverId: row.receiverId, receiverName: row.receiverName, deptId: row.deptId, deptName: row.deptName, remark: row.remark } : { outType: "1", warehouseId: undefined, receiverId: undefined, deptName: "", remark: "" };
     receiverDefaults.value = row?.receiverId ? [{ id: row.receiverId, name: row.receiverName }] : [];
     items.value = [];
     availableBatches.value = [];
     visible.value = true;
+    if (readonly.value) {
+      warehouses.value = [{ label: row.warehouseName, value: row.warehouseId }];
+      items.value = row.details.map((detail) => ({ ...detail, warehouseName: row.warehouseName }));
+      return;
+    }
     const [warehouseRes, instrumentRes] = await Promise.all([getEnabledWarehouseList(), getInstrumentList({ status: 1 })]);
     if (warehouseRes.code == 200) warehouses.value = warehouseRes.data.map((item) => ({ label: item.warehouseName, value: item.id }));
     if (instrumentRes.code == 200) instruments.value = instrumentRes.data;
@@ -77,7 +84,7 @@ const removeBatch = (row) => {
 
 // 保存待确认单据后关闭弹窗并刷新记录。
 const submit = async () => {
-  if (saving.value || loading.value) return;
+  if (readonly.value || saving.value || loading.value) return;
   if (!form.value.outType || !form.value.warehouseId || !items.value.length) {
     ElMessage.warning("请选择出库方式、出库库房并添加出库明细");
     return;
@@ -106,10 +113,10 @@ defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-model="visible" :title="form.id ? '修改出库单（直接出库）' : '新增出库单（直接出库）'" width="1200px" append-to-body destroy-on-close :close-on-click-modal="false" :close-on-press-escape="!saving && !loading" :show-close="!saving && !loading">
+  <el-dialog v-model="visible" :title="readonly ? '查看出库单（直接出库）' : form.id ? '修改出库单（直接出库）' : '新增出库单（直接出库）'" width="1200px" append-to-body destroy-on-close :close-on-click-modal="false" :close-on-press-escape="!saving && !loading" :show-close="!saving && !loading">
     <div v-loading="loading" class="max-h-[70vh] overflow-auto pr-[8px]">
-      <div class="text-[14px] font-bold mb-[12px]">填写出库信息</div>
-      <CustomForm :form-data="form" :form-config="formConfig" :gutter="24">
+      <div class="text-[14px] font-bold mb-[12px]">{{ readonly ? '出库信息' : '填写出库信息' }}</div>
+      <CustomForm :form-data="form" :form-config="formConfig" :gutter="24" :disabled="readonly">
         <template #receiverId>
           <HttpSelect
             v-model="form.receiverId"
@@ -128,20 +135,20 @@ defineExpose({ open });
           />
         </template>
       </CustomForm>
-      <div class="text-[14px] font-bold my-[12px]">在库批号，双击加入待出库</div>
-      <el-table :data="availableBatches" border height="190px" @row-dblclick="addBatch">
-        <el-table-column prop="productName" label="商品名称" min-width="240" /><el-table-column prop="batchNo" label="批号" width="100" /><el-table-column prop="expiryDate" label="效期" width="120" />
-        <el-table-column prop="stockQuantity" label="库存量" width="90" /><el-table-column prop="unit" label="单位" width="70" /><el-table-column prop="registrationNo" label="注册证" min-width="210" />
-        <el-table-column prop="expiryDays" label="距效期天数" width="110"><template #default="{ row }"><span :class="{ 'text-red-500': row.expiryDays != null && row.expiryDays <= 30 }">{{ row.expiryDays }}</span></template></el-table-column><el-table-column label="操作" width="110" fixed="right"><template #default="{ row }"><el-button link type="primary" :disabled="row.stockQuantity <= 0 || items.some(item => item.id == row.id)" @click="addBatch(row)">加入出库</el-button></template></el-table-column>
+      <div v-if="!readonly" class="text-[14px] font-bold my-[12px]">在库批号，双击加入待出库</div>
+      <el-table v-if="!readonly" :data="availableBatches" border height="190px" @row-dblclick="addBatch">
+        <el-table-column show-overflow-tooltip prop="productName" label="商品名称" min-width="240" /><el-table-column prop="batchNo" label="批号" width="100" /><el-table-column prop="expiryDate" label="效期" width="120" />
+        <el-table-column show-overflow-tooltip prop="stockQuantity" label="库存量" width="90" /><el-table-column prop="unit" label="单位" width="70" /><el-table-column prop="registrationNo" label="注册证" min-width="210" />
+        <el-table-column show-overflow-tooltip prop="expiryDays" label="距效期天数" width="110"><template #default="{ row }"><span :class="{ 'text-red-500': row.expiryDays != null && row.expiryDays <= 30 }">{{ row.expiryDays }}</span></template></el-table-column><el-table-column label="操作" width="110" fixed="right"><template #default="{ row }"><el-button link type="primary" :disabled="row.stockQuantity <= 0 || items.some(item => item.id == row.id)" @click="addBatch(row)">加入出库</el-button></template></el-table-column>
       </el-table>
-      <div class="text-[14px] font-bold my-[12px]">出库明细（填出库数量 / 单位 / 使用仪器）</div>
+      <div class="text-[14px] font-bold my-[12px]">{{ readonly ? '出库明细' : '出库明细（填出库数量 / 单位 / 使用仪器）' }}</div>
       <el-table :data="items" border height="210px">
-        <el-table-column prop="productName" label="商品名称" min-width="230" /><el-table-column prop="batchNo" label="批号" width="100" /><el-table-column prop="stockQuantity" label="现有库存" width="100" />
-        <el-table-column label="出库数量" width="145"><template #default="{ row }"><el-input-number v-model="row.quantity" :controls="false" class="!w-full" /></template></el-table-column>
-        <el-table-column prop="unit" label="单位" width="80" /><el-table-column label="使用仪器" min-width="170"><template #default="{ row }"><el-select v-model="row.instrumentId" placeholder="请选择仪器" clearable><el-option v-for="item in instruments" :key="item.id" :label="item.tname" :value="item.id" /></el-select></template></el-table-column>
-        <el-table-column prop="warehouseName" label="库房" width="110" /><el-table-column label="操作" width="80" fixed="right"><template #default="{ row }"><el-button link type="danger" @click="removeBatch(row)">移除</el-button></template></el-table-column>
+        <el-table-column show-overflow-tooltip prop="productName" label="商品名称" min-width="230" /><el-table-column prop="batchNo" label="批号" width="100" /><el-table-column v-if="!readonly" prop="stockQuantity" label="现有库存" width="100" />
+        <el-table-column show-overflow-tooltip label="出库数量" width="145"><template #default="{ row }"><span v-if="readonly">{{ row.quantity }}</span><el-input-number v-else v-model="row.quantity" :controls="false" class="!w-full" /></template></el-table-column>
+        <el-table-column show-overflow-tooltip prop="unit" label="单位" width="80" /><el-table-column label="使用仪器" min-width="170"><template #default="{ row }"><span v-if="readonly">{{ row.instrumentName }}</span><el-select v-else v-model="row.instrumentId" placeholder="请选择仪器" clearable><el-option v-for="item in instruments" :key="item.id" :label="item.tname" :value="item.id" /></el-select></template></el-table-column>
+        <el-table-column show-overflow-tooltip prop="warehouseName" label="库房" width="110" /><el-table-column v-if="!readonly" label="操作" width="80" fixed="right"><template #default="{ row }"><el-button link type="danger" @click="removeBatch(row)">移除</el-button></template></el-table-column>
       </el-table>
     </div>
-    <template #footer><el-button :disabled="saving || loading" @click="visible = false">取消</el-button><el-button type="primary" :loading="saving" :disabled="loading || !items.length" @click="submit">保存</el-button></template>
+    <template #footer><el-button :disabled="saving || loading" @click="visible = false">{{ readonly ? '关闭' : '取消' }}</el-button><el-button v-if="!readonly" type="primary" :loading="saving" :disabled="loading || !items.length" @click="submit">保存</el-button></template>
   </el-dialog>
 </template>
