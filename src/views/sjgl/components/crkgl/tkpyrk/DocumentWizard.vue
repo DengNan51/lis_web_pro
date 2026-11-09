@@ -4,7 +4,7 @@ import CustomForm from "@/components/CustomForm/index.vue";
 import HttpSelect from "@/components/httpSelect/httpSelect.vue";
 import { ElMessage } from "element-plus";
 import { getEnabledWarehouseList } from "@/api/server/sjgl/reagentBaseData";
-import { getInOrderProductOptions, getLossOutProductOptions, createInOrder, createLossOut } from "@/api/server/sjgl/reagentAdjustment";
+import { getInOrderProductOptions, getLossOutProductOptions, createInOrder, createLossOut, getInOrderDetail, getLossOutDetail, updateInOrder, updateLossOut } from "@/api/server/sjgl/reagentAdjustment";
 
 const props = defineProps({
   title: { type: String, required: true },
@@ -14,6 +14,7 @@ const props = defineProps({
 });
 const emit = defineEmits(["submit"]);
 const visible = ref(false);
+const editingId = ref();
 const form = ref({});
 const warehouses = ref([]);
 const details = ref([]);
@@ -67,8 +68,9 @@ const addDetail = (rows) => {
 // 删除草稿行后汇总自动更新。
 const removeDetail = (index) => { details.value.splice(index, 1); };
 
-// 每次打开清空草稿并重新加载启用的仓库。
-const open = async () => {
+// 新建清空草稿；编辑读取最新单据，并以当前库存校验出库数量。
+const open = async (id) => {
+  editingId.value = id;
   form.value = { [typeField.value]: "", warehouseId: undefined, keeperName: "" };
   details.value = [];
   productValue.value = undefined;
@@ -79,6 +81,19 @@ const open = async () => {
   try {
     const res = await getEnabledWarehouseList();
     if (res.code == 200) warehouses.value = res.data;
+    if (id) {
+      const result = await (props.direction == "出库" ? getLossOutDetail : getInOrderDetail)(id);
+      if (result.code != 200) return;
+      const order = result.data;
+      form.value = { [typeField.value]: order[typeField.value], warehouseId: order.warehouseId, keeperName: order.keeperName };
+      if (props.direction == "出库") {
+        const stocks = await getLossOutProductOptions({ outType: order.outType, warehouseId: order.warehouseId });
+        if (stocks.code != 200) return;
+        details.value = order.details.map((item) => ({ ...item, localId: ++detailId, availableQuantity: stocks.data.find((stock) => stock.stockId == item.stockId)?.quantity }));
+      } else {
+        details.value = order.details.map((item) => ({ ...item, localId: ++detailId }));
+      }
+    }
   } finally {
     loading.value = false;
   }
@@ -95,14 +110,16 @@ const submit = async () => {
     ElMessage.warning("请至少添加一行商品");
     return;
   }
-  const index = details.value.findIndex((item) => (props.direction == "入库" && (!item.batchNo || !item.batchNo.trim() || !item.expiryDate)) || !item.quantity || item.quantity < 1 || !Number.isFinite(item.amount) || item.amount < 0 || (props.direction == "出库" && (!item.reason || details.value.filter((row) => row.stockId == item.stockId).reduce((sum, row) => sum + Number(row.quantity || 0), 0) > item.availableQuantity)));
+  const index = details.value.findIndex((item) => (props.direction == "入库" && (!item.batchNo || !item.batchNo.trim() || !item.expiryDate)) || !item.quantity || item.quantity < 1 || item.amount < 0 || (props.direction == "出库" && (!item.reason || !item.availableQuantity || details.value.filter((row) => row.stockId == item.stockId).reduce((sum, row) => sum + Number(row.quantity || 0), 0) > item.availableQuantity)));
   if (index >= 0) {
     ElMessage.warning(`请检查第 ${index + 1} 行批号、效期、数量和金额，出库须填写原因且合计数量不能超过库存`);
     return;
   }
   saving.value = true;
   try {
-    const res = await (props.direction == "出库" ? createLossOut : createInOrder)({
+    const api = editingId.value ? (props.direction == "出库" ? updateLossOut : updateInOrder) : (props.direction == "出库" ? createLossOut : createInOrder);
+    const res = await api({
+      ...(editingId.value ? { id: editingId.value } : {}),
       ...form.value,
       details: details.value.map((item) => props.direction == "出库" ? { stockId: item.stockId, quantity: item.quantity, reason: item.reason, amount: item.amount } : { productId: item.productId, batchNo: item.batchNo.trim(), expiryDate: item.expiryDate, quantity: item.quantity, unit: item.unit, amount: item.amount })
     });
@@ -119,7 +136,7 @@ defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-model="visible" :title="title" width="1200px" append-to-body destroy-on-close :close-on-click-modal="false">
+  <el-dialog v-model="visible" :title="editingId ? '编辑单据' : title" width="1200px" append-to-body destroy-on-close :close-on-click-modal="false">
     <div v-loading="loading" class="document-content">
       <div class="section-title"><span class="section-number">1</span>{{ direction }}信息</div>
       <div class="document-info"><CustomForm :form-data="form" :form-config="infoConfig" :gutter="24" :label-width="80" /></div>
@@ -134,7 +151,7 @@ defineExpose({ open });
         <el-table-column label="批号" min-width="140"><template #default="{ row }"><el-input v-if="direction == '入库'" v-model="row.batchNo" maxlength="100" placeholder="请输入批号" /><span v-else>{{ row.batchNo }}</span></template></el-table-column>
         <el-table-column label="效期" width="160"><template #default="{ row }"><el-date-picker v-if="direction == '入库'" v-model="row.expiryDate" type="date" value-format="YYYY-MM-DD" placeholder="请选择效期" class="!w-full" /><span v-else>{{ row.expiryDate }}</span></template></el-table-column>
         <el-table-column label="数量" width="130"><template #default="{ row }"><el-input-number v-model="row.quantity" :min="1" :precision="0" :max="direction == '出库' ? row.availableQuantity : undefined" controls-position="right" class="!w-full" /></template></el-table-column>
-        <el-table-column v-if="direction == '出库'" label="原因" width="130"><template #default="{ row }"><el-select v-model="row.reason" placeholder="请选择"><el-option v-for="item in reasons" :key="item" :label="item" :value="item" /></el-select></template></el-table-column>
+        <el-table-column v-if="direction == '出库'" label="原因" width="130"><template #default="{ row }"><el-select v-model="row.reason" placeholder="请选择"><el-option v-for="(item, index) in reasons" :key="item" :label="item" :value="String(index + 1)" /></el-select></template></el-table-column>
         <el-table-column label="金额" width="130"><template #default="{ row }"><el-input-number v-model="row.amount" :min="0" :precision="2" :controls="false" class="!w-full" /></template></el-table-column>
         <el-table-column label="操作" width="70" fixed="right"><template #default="{ $index }"><el-button link type="danger" @click="removeDetail($index)">删除</el-button></template></el-table-column>
         <template #empty><el-empty :image-size="48" description="请先搜索商品并添加明细" /></template>

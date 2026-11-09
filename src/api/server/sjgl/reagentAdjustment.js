@@ -13,6 +13,10 @@ export const getInOrderProductOptions = (params) => http.request("get", "/reagen
 export const createInOrder = (data) => http.request("post", "/reagent/inOrder/create", { data });
 export const approveInOrder = (data) => http.request("post", "/reagent/inOrder/approve", { data });
 export const rejectInOrder = (data) => http.request("post", "/reagent/inOrder/reject", { data });
+// 编辑重新提交及驳回单据作废。
+export const getInOrderDetail = (id) => http.request("get", `/reagent/inOrder/${id}`);
+export const updateInOrder = (data) => http.request("post", "/reagent/inOrder/update", { data });
+export const invalidateInOrder = (data) => http.request("post", "/reagent/inOrder/invalidate", { data });
 
 // 破损/盘亏出库
 export const getLossOutPage = (data) => http.request("post", "/reagent/lossOut/page", { data });
@@ -20,3 +24,7 @@ export const getLossOutProductOptions = (params) => http.request("get", "/reagen
 export const createLossOut = (data) => http.request("post", "/reagent/lossOut/create", { data });
 export const approveLossOut = (data) => http.request("post", "/reagent/lossOut/approve", { data });
 export const rejectLossOut = (data) => http.request("post", "/reagent/lossOut/reject", { data });
+// 出库单编辑、详情和作废使用独立接口。
+export const getLossOutDetail = (id) => http.request("get", `/reagent/lossOut/${id}`);
+export const updateLossOut = (data) => http.request("post", "/reagent/lossOut/update", { data });
+export const invalidateLossOut = (data) => http.request("post", "/reagent/lossOut/invalidate", { data });
