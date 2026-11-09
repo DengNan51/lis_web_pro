@@ -213,5 +213,7 @@ defineExpose({ open });
 </template>
 
 <style scoped>
-.label-preview { height: 260px; overflow: auto; }
+.label-preview { height: 260px; }
+/* 去掉预览器额外内边距，避免内部画布超出预览区域产生横纵滚动。 */
+.label-preview :deep(.viewer-container) { padding: 0; }
 </style>
