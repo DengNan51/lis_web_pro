@@ -1,4 +1,5 @@
 <script setup>
+import { getPrintTemplates, getTemplateCategories } from "@/api/server/sjgl/printTemplate";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { BARCODE_FIELD, BARCODE_LEVEL, BARCODE_TYPE, getBarcodeRuleConfig, queryBarcodeRecords, saveAndEnableBarcodeRule } from "@/api/server/sjgl/reagentBarcodeRule";
@@ -20,6 +21,29 @@ const ready = ref(false);
 const status = ref(0);
 const errorMessage = ref("");
 const templateId = ref("");
+const templateOptions = ref([]);
+const loadTemplates = async () => {
+  try {
+    const [templateResult, categoryResult] = await Promise.all([
+      getPrintTemplates(),
+      getTemplateCategories()
+    ]);
+    const categories = new Map(categoryResult.data.map((item) => [String(item.id), item]));
+    templateOptions.value = templateResult.data.map((item) => {
+      const path = [];
+      const visited = new Set();
+      let category = categories.get(String(item.categoryId));
+      while (category && !visited.has(String(category.id))) {
+        visited.add(String(category.id));
+        path.unshift(category.name);
+        category = categories.get(String(category.parentId));
+      }
+      return { ...item, label: [...path, item.name].join(" / ") + "（" + item.templateId + "）" };
+    });
+  } catch (error) {
+    ElMessage.error(messageOf(error, "打印模板加载失败，请重试"));
+  }
+};
 const selectedBarcode = ref("");
 const recordsError = ref("");
 const savedRule = ref("");
@@ -49,6 +73,7 @@ const messageOf = (error, fallback) => error?.response?.data?.message || error?.
 // 二维码拼接完整字段，只有流水号保留补零位数；一维码按配置定长截取。
 const rulePayload = () => ({
   version: form.value.version,
+  printTemplateId: templateId.value || undefined,
   barcodeType: form.value.barcodeType,
   applicationLevel: form.value.applicationLevel,
   prefix: form.value.barcodeType == BARCODE_TYPE.CODE128 ? "" : form.value.prefix.trim(),
@@ -230,12 +255,13 @@ const changeCodeType = () => {
 
 watch(form, queuePreview, { deep: true, flush: "sync" });
 watch(selectedBarcode, queuePreview, { flush: "sync" });
+watch(templateId, queuePreview, { flush: "sync" });
 watch(() => [form.value.applicationLevel, form.value.barcodeType], () => {
   recordsSequence++;
   selectedBarcode.value = "";
   recordsError.value = "";
 });
-onMounted(loadConfig);
+onMounted(() => { loadConfig(); loadTemplates(); });
 onBeforeUnmount(() => {
   disposed = true;
   clearPreview();
@@ -264,13 +290,20 @@ onBeforeUnmount(() => {
               <el-button :type="selectedLevel == BARCODE_LEVEL.BOX ? 'primary' : 'default'" :disabled="loading || saving" @click="switchLevel(BARCODE_LEVEL.BOX)">盒级条码配置</el-button>
               <el-button :type="selectedLevel == BARCODE_LEVEL.BATCH ? 'primary' : 'default'" :disabled="loading || saving" @click="switchLevel(BARCODE_LEVEL.BATCH)">批级条码配置</el-button>
             </div>
+            <div class="field-label">打印模板</div>
+            <div class="template-select">
+              <el-select v-model="templateId" filterable placeholder="请选择打印模板">
+                <el-option v-if="templateId && !templateOptions.some((item) => item.templateId == templateId)" :label="'当前模板：' + templateId" :value="templateId" />
+                <el-option v-for="item in templateOptions" :key="item.id" :label="item.label" :value="item.templateId" />
+              </el-select>
+            </div>
             <div class="field-label">选择条形码类型（二选一）</div>
             <el-radio-group v-model="form.barcodeType" class="code-types" aria-label="条形码类型" @change="changeCodeType">
               <el-radio :value="BARCODE_TYPE.QR_CODE" border>
                 <span class="code-type-text"><span>二维码 (QR Code)</span><span>支持分隔符，信息容量大</span></span>
               </el-radio>
               <el-radio :value="BARCODE_TYPE.CODE128" border>
-                <span class="code-type-text"><span>条形码（一维码）</span><span>容量小，需定长硬拼接</span></span>
+                <span class="code-type-text"><span>条形码（一维码）</span><span>容量较小，按配置长度拼接</span></span>
               </el-radio>
             </el-radio-group>
             <div class="fields-heading">
@@ -348,6 +381,8 @@ onBeforeUnmount(() => {
 .rules-config { min-width: 0; padding: 16px; background: #fcfcfc; }
 .section-title { margin: 0 0 36px; font-size: 16px; font-weight: 700; line-height: 24px; }
 .field-label { display: block; margin-bottom: 12px; font-weight: 700; line-height: 20px; }
+.template-select { display: flex; gap: 12px; margin-bottom: 28px; }
+.template-select :deep(.el-select) { flex: 1; }
 .code-types { display: flex; flex-wrap: nowrap; gap: 16px; margin-bottom: 28px; width: 100%; }
 .code-types :deep(.el-radio) { flex: 1; min-width: 0; height: 72px; margin-right: 0; padding: 12px; border-radius: 8px; }
 .code-types :deep(.el-radio__label) { min-width: 0; padding-left: 8px; color: #303133; }

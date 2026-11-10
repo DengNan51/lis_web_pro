@@ -10,7 +10,7 @@ export const BARCODE_FIELD = {
   SERIAL_NO: "SERIAL_NO"
 };
 
-// 查询当前机构的条码规则，模板ID由后端返回且只读。
+// 查询当前机构的条码规则，包含打印模板ID。
 export const getBarcodeRuleConfig = (applicationLevel) => {
   return http.request("get", "/reagent/barcodeRule/config", { params: { applicationLevel } });
 };
