@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, ref } from "vue";
 import { Delete } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import HttpSelect from "@/components/httpSelect/httpSelect.vue";
+import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
+import { getBusinessPermissionByCode } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import { getProductPage } from "@/api/server/sjgl/reagentBaseData";
 import { createRequisition, updateRequisition, getRequisitionDetail, getAvailableStock, getCombinationPackages, getPackageItems, getProductInstruments } from "@/api/server/sjgl/reagentRequisition";
 
@@ -11,6 +13,9 @@ const visible = ref(false);
 const mode = ref("product");
 const editingId = ref(null);
 const form = ref({ packageId: "" });
+const applyUserId = ref("");
+const currentUser = JSON.parse(localStorage.getItem("user-info") || "{}").data;
+const applicantLocked = ref(true);
 const productId = ref("");
 const items = ref([]);
 const packages = ref([]);
@@ -179,17 +184,22 @@ const open = async (row) => {
   mode.value = "product";
   editingId.value = row?.id || null;
   form.value = { packageId: "" };
+  applyUserId.value = currentUser.userId;
+  applicantLocked.value = true;
   productId.value = "";
   items.value = [];
   packages.value = [];
   missingProjects.value = [];
   try {
-    const [res, detail] = await Promise.all([
+    const [res, detail, params] = await Promise.all([
       getCombinationPackages(),
-      row?.id ? getRequisitionDetail(row.id) : Promise.resolve(null)
+      row?.id ? getRequisitionDetail(row.id) : Promise.resolve(null),
+      getBusinessPermissionByCode(["sjgl_005"])
     ]);
     if (version != requestVersion || !visible.value) return;
     packages.value = res.data;
+    // 参数开启时固定当前登录人，关闭后允许选择申领人。
+    applicantLocked.value = params.data.sjgl_005.paramValue == "1";
     if (detail) {
       if (detail.data.status != "1") {
         visible.value = false;
@@ -247,6 +257,7 @@ const close = () => {
 // 只提交数量大于零的商品，FEFO 分配必须覆盖全部申领数量。
 const selectedItems = computed(() => items.value.filter((item) => item.quantity > 0));
 const canSubmit = computed(() => !initializing.value && !loading.value && !saving.value &&
+  (editingId.value || applyUserId.value) &&
   selectedItems.value.length > 0 && selectedItems.value.every((item) =>
     Number.isInteger(item.quantity) && item.allocations.reduce((sum, stock) => sum + stock.quantity, 0) == item.quantity &&
     (!requiresInstrument(item) || item.instrumentId) &&
@@ -255,7 +266,7 @@ const canSubmit = computed(() => !initializing.value && !loading.value && !savin
   )
 );
 
-// 按分配结果提交库存批次，后端取当前登录用户作为申领人。
+// 按分配结果提交库存批次，并保存所选申领人。
 const submit = async () => {
   allocate();
   if (!canSubmit.value) return;
@@ -273,6 +284,7 @@ const submit = async () => {
   saving.value = true;
   try {
     const data = {
+      applyUserId: editingId.value ? undefined : applyUserId.value,
       packageId: mode.value == "package" ? form.value.packageId : undefined,
       items: payloadItems
     };
@@ -293,6 +305,10 @@ defineExpose({ open });
 <template>
   <el-dialog v-model="visible" :title="editingId ? '修改领用申请' : '新建领用申请'" width="min(1000px, 94vw)" append-to-body destroy-on-close :close-on-click-modal="false" :show-close="!saving" :close-on-press-escape="!saving" @close="close">
     <div v-loading="initializing">
+      <div v-if="!editingId" class="mb-[12px] flex items-center gap-[12px]">
+        <span class="shrink-0">申领人</span>
+        <HttpSelect v-model="applyUserId" :http-fn="getUserPage" list-name="records" page-key="pageNum" page-size-key="pageSize" label="name" value="id" :defaults="[{ id: currentUser.userId, name: currentUser.name }]" :send-data="{ status: 1 }" pre-load placeholder="请选择申领人" :disabled="applicantLocked || initializing || saving" class="!w-[300px]" />
+      </div>
       <el-tabs v-model="mode" @tab-change="changeMode">
         <el-tab-pane label="按商品申领" name="product" :disabled="initializing || saving" />
         <el-tab-pane label="按套餐申领" name="package" :disabled="initializing || saving" />
