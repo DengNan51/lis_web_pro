@@ -161,6 +161,7 @@ const loadPackage = async () => {
 
 // 切换申领方式时清空前一种方式的明细，避免混合提交。
 const changeMode = () => {
+  if (initializing.value) return;
   ++requestVersion;
   loading.value = false;
   items.value = [];
@@ -196,7 +197,14 @@ const open = async (row) => {
         emit("submit");
         return;
       }
-      // 历史明细未保存套餐项目，按商品和申领仪器合并批次回填。
+      // 套餐申请使用项目关联库存回填，保留原申请数量，不重新生成套餐商品。
+      const isPackage = !!detail.data.packageId;
+      form.value.packageId = detail.data.packageId;
+      const packageItems = isPackage ? await getPackageItems(form.value.packageId, editingId.value) : null;
+      if (version != requestVersion || !visible.value) return;
+      mode.value = isPackage ? "package" : "product";
+      if (isPackage) missingProjects.value = packageItems.data.filter((project) => !project.stocks?.length);
+      // 同一商品和申领仪器的多个批次合并为一条编辑明细。
       const groups = new Map();
       for (const item of detail.data.items || []) {
         const key = `${item.productId}:${item.instrumentId || ""}`;
@@ -207,10 +215,15 @@ const open = async (row) => {
         const [stocks, instruments] = await Promise.all([
           getAvailableStock({ productId: item.productId, requisitionId: editingId.value }), getProductInstruments(item.productId)
         ]);
+        const packageStocks = isPackage ? packageItems.data.flatMap((project) =>
+          project.stocks.filter((stock) => stock.productId == item.productId)
+            .map((stock) => ({ ...stock, itemId: project.itemId }))
+        ) : [];
         return {
           ...item,
-          instruments: instruments.data,
-          stocks: stocks.data.filter((stock) => stock.productId == item.productId)
+          isPackage,
+          instruments: isPackage ? [...new Map(packageStocks.map((stock) => [String(stock.instrumentId), { id: stock.instrumentId, tname: stock.instrumentName }])).values()] : instruments.data,
+          stocks: isPackage ? packageStocks : stocks.data.filter((stock) => stock.productId == item.productId)
             .map((stock) => ({ ...stock, stockId: stock.id, availableQuantity: stock.quantity })),
           allocations: [], availableQuantity: 0
         };
