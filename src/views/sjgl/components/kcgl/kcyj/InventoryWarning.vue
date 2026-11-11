@@ -3,71 +3,94 @@ import { computed, onMounted, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import StockThresholdDialog from "./StockThresholdDialog.vue";
 import ExpiryWarningDialog from "./ExpiryWarningDialog.vue";
+import { getEnabledWarehouseList } from "@/api/server/sjgl/reagentBaseData";
+import { alertPage, alertStatistics, alertConfig, alertConfigSave } from "@/api/server/sjgl/reagentInventory";
 
-const activeTab = ref("全部");
+const activeTab = ref("");
 const warehouse = ref("");
+const warehouses = ref([]);
 const stockRef = ref();
 const expiryRef = ref();
 const tableRef = ref();
-const tabs = [{ name: "全部", count: 30 }, { name: "效期预警", count: 16 }, { name: "下限预警", count: 1 }, { name: "上限预警", count: 2 }, { name: "证件到期", count: 3 }, { name: "滞销/库龄", count: 1 }];
-const rows = [
-  { id: "1", level: "一级", type: "效期预警", productName: "雌二醇测定试剂盒", batchNo: "456456", warehouse: "免疫组冷库", currentValue: "已过期 26 天", threshold: "0" },
-  { id: "2", level: "一级", type: "效期预警", productName: "核酸提取试剂盒", batchNo: "454334", warehouse: "免疫组冷库", currentValue: "剩余 10 天", threshold: "30天" },
-  { id: "3", level: "二级", type: "效期预警", productName: "凝血酶原时间测定试剂盒", batchNo: "33443", warehouse: "血液组", currentValue: "剩余 40 天", threshold: "60天" },
-  { id: "4", level: "二级", type: "下限预警", productName: "生化室内质控品", batchNo: "34333", warehouse: "生化组冷库", currentValue: "当前库存 2 盒", threshold: "10" },
-  { id: "5", level: "三级", type: "上限预警", productName: "", batchNo: "", warehouse: "", currentValue: "当前库存 100盒", threshold: "80" },
-  { id: "6", level: "二级", type: "证件到期", productName: "", batchNo: "", warehouse: "", currentValue: "", threshold: "" },
-  { id: "7", level: "三级", type: "滞销/库龄", productName: "", batchNo: "", warehouse: "", currentValue: "", threshold: "" }
+// 加载完成前统计数量留空，避免标签显示 undefined。
+const statistics = ref({ allCount: "", expiryCount: "", lowerCount: "", upperCount: "", certificateCount: "", slowMovingCount: "", level1Count: "" });
+const config = ref();
+const saving = ref(false);
+const tabs = [
+  { name: "全部", value: "", count: "allCount" }, { name: "效期预警", value: "1", count: "expiryCount" },
+  { name: "下限预警", value: "2", count: "lowerCount" }, { name: "上限预警", value: "3", count: "upperCount" },
+  { name: "证件到期", value: "4", count: "certificateCount" }, { name: "滞销/库龄", value: "5", count: "slowMovingCount" }
 ];
-// 标签仅切换静态示例的预警类别。
-const visibleRows = computed(() => activeTab.value == "全部" ? rows : rows.filter((row) => row.type == activeTab.value));
 const columns = [
-  { prop: "level", label: "级别", width: 85 }, { prop: "type", label: "类型", width: 110 },
+  { prop: "level", label: "级别", width: 85 }, { prop: "typeName", label: "类型", width: 110 },
   { prop: "productName", label: "商品", minWidth: 240 }, { prop: "batchNo", label: "批号", width: 100 },
-  { prop: "warehouse", label: "位置", minWidth: 140 }, { prop: "currentValue", label: "当前值", minWidth: 150 },
-  { prop: "threshold", label: "阈值", width: 90 }
+  { prop: "location", label: "位置", minWidth: 140 }, { prop: "currentValue", label: "当前值", minWidth: 150 },
+  { prop: "thresholdValue", label: "阈值", width: 90 }
 ];
-const rules = ref([
-  { name: "近效期预警", description: "60/30逐级触发", dialog: "expiry", enabled: true },
-  { name: "低储下限预警", description: "库存低于安全下限即触发", enabled: true },
-  { name: "超储上限预警", description: "库存高于上限(积压)触发", enabled: true },
-  { name: "证照到期预警", description: "注册证/经营许可到期前___天", enabled: true },
-  { name: "滞销(库龄)预警", description: "库龄 >_____ 天未动销触发", enabled: true }
-]);
+// 规则展示直接关联后端配置字段，开关按 0/1 提交。
+const rules = computed(() => config.value ? [
+  { name: "近效期预警", description: `${config.value.expiryLevel2Days}/${config.value.expiryLevel1Days}天逐级触发`, dialog: "expiry", field: "expiryEnabled" },
+  { name: "低储下限预警", description: "库存低于安全下限即触发", field: "lowerEnabled" },
+  { name: "超储上限预警", description: "库存高于上限(积压)触发", field: "upperEnabled" },
+  { name: "证照到期预警", description: `注册证/经营许可到期前${config.value.certWarningDays}天`, field: "certEnabled" },
+  { name: "滞销(库龄)预警", description: `库龄 > ${config.value.slowMovingDays}天未动销触发`, field: "slowMovingEnabled" }
+] : []);
 
-// 使用现有示例模拟分页响应，分页参数由 ShowTable 提供。
-const getListApi = async (params) => {
-  const start = (params.pageNum - 1) * params.pageSize;
-  return { code: 200, data: { records: visibleRows.value.slice(start, start + params.pageSize), total: visibleRows.value.length } };
-};
+// 翻页继续使用当前仓库和预警类型。
+const getListApi = (params) => alertPage({ pageNum: params.pageNum, pageSize: params.pageSize, warehouseIds: warehouse.value ? [warehouse.value] : [], type: activeTab.value });
 
-// 查询时重置页码，翻页由 ShowTable 处理。
+// 查询列表并更新当前仓库统计。
 const search = () => {
   tableRef.value.getList({}, true);
+  alertStatistics(warehouse.value ? [warehouse.value] : []).then((res) => { if (res.code == 200) statistics.value = res.data; });
 };
 
-onMounted(search);
+// 重新读取完整配置。
+const loadConfig = async () => {
+  const res = await alertConfig();
+  if (res.code == 200) config.value = res.data;
+};
+
+// 保存完整配置后刷新预警，失败时恢复服务端配置。
+const saveConfig = async () => {
+  saving.value = true;
+  try {
+    const res = await alertConfigSave(config.value);
+    if (res.code == 200) search();
+  } finally {
+    await loadConfig();
+    saving.value = false;
+  }
+};
+
+// 初始化仓库、预警规则和列表。
+onMounted(async () => {
+  search();
+  loadConfig();
+  const res = await getEnabledWarehouseList();
+  if (res.code == 200) warehouses.value = res.data;
+});
 </script>
 
 <template>
   <section class="inventory-page">
     <header class="page-header">
       <h2>库存预警</h2>
-      <div class="header-actions"><el-tag type="danger" size="small" effect="light">一级预警3条</el-tag><el-select v-model="warehouse" placeholder="全部仓库" clearable class="!w-[150px]"><el-option v-for="item in ['二级', '三级']" :key="item" :label="item" :value="item" /></el-select></div>
+      <div class="header-actions"><el-tag type="danger" size="small" effect="light">一级预警{{ statistics.level1Count }}条</el-tag><el-select v-model="warehouse" placeholder="全部仓库" clearable class="!w-[150px]" @change="search"><el-option v-for="item in warehouses" :key="item.id" :label="item.warehouseName" :value="item.id" /></el-select></div>
     </header>
     <div class="page-content">
-      <el-tabs v-model="activeTab" @tab-change="search" class="warning-tabs"><el-tab-pane v-for="item in tabs" :key="item.name" :name="item.name" :label="`${item.name}　${item.count}`" /></el-tabs>
+      <el-tabs v-model="activeTab" @tab-change="search" class="warning-tabs"><el-tab-pane v-for="item in tabs" :key="item.name" :name="item.value" :label="`${item.name}　${statistics[item.count]}`" /></el-tabs>
       <div class="warning-body">
-        <div class="table-area"><ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="id"><template #level="{ row }"><el-tag :type="row.level == '一级' ? 'danger' : row.level == '二级' ? 'warning' : 'info'" size="small" effect="light">{{ row.level }}</el-tag></template><template #currentValue="{ row }"><span :class="{ danger: row.level == '一级' }">{{ row.currentValue }}</span></template></ShowTable></div>
+        <div class="table-area"><ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="id"><template #level="{ row }"><el-tag :type="row.level == '1' ? 'danger' : row.level == '2' ? 'warning' : 'info'" size="small" effect="light">{{ row.levelName }}</el-tag></template><template #currentValue="{ row }"><span :class="{ danger: row.level == '一级' }">{{ row.currentValue }}</span></template></ShowTable></div>
         <aside class="warning-rules">
           <h3 class="section-title">预警规则</h3>
-          <div v-for="rule in rules" :key="rule.name" class="rule-item"><div class="rule-heading"><el-button v-if="rule.dialog" link type="primary" @click="expiryRef.open()">{{ rule.name }}</el-button><strong v-else>{{ rule.name }}</strong><el-switch v-model="rule.enabled" :aria-label="rule.name" size="small" /></div><p>{{ rule.description }}</p></div>
-          <el-button type="primary" plain class="!ml-0 !w-full" @click="stockRef.open()">配置商品库存上下阈值</el-button>
+          <div v-for="rule in rules" :key="rule.name" class="rule-item"><div class="rule-heading"><el-button v-if="rule.dialog" link type="primary" @click="expiryRef.open(config)">{{ rule.name }}</el-button><strong v-else>{{ rule.name }}</strong><el-switch v-model="config[rule.field]" :active-value="1" :inactive-value="0" :disabled="saving" @change="saveConfig" :aria-label="rule.name" size="small" /></div><p>{{ rule.description }}</p></div>
+          <el-button type="primary" plain class="!ml-0 !w-full" @click="stockRef.open(warehouse ? [warehouse] : [])">配置商品库存上下阈值</el-button>
         </aside>
       </div>
     </div>
-    <StockThresholdDialog ref="stockRef" />
-    <ExpiryWarningDialog ref="expiryRef" />
+    <StockThresholdDialog ref="stockRef" @saved="search" />
+    <ExpiryWarningDialog ref="expiryRef" @saved="loadConfig(); search()" />
   </section>
 </template>
 

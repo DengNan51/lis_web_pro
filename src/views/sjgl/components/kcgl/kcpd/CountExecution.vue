@@ -1,32 +1,81 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
+import { ElMessage } from "element-plus";
+import { countDetail, countDetailPage, countSave, countSubmit } from "@/api/server/sjgl/reagentInventory";
 
-defineProps({ order: { type: Object, required: true } });
-defineEmits(["back"]);
-// 仅供展示盘点录入形态，输入不会提交或改变账面库存。
-const rows = ref([
-  { id: "1", productName: "雌二醇测定试剂盒(电化学发光法)", batchNo: "240315", warehouse: "发光库", expiryDate: "2026-12-30（60天临期）", packageStatus: "正常", bookQuantity: 23, actualQuantity: 24, difference: "+1" },
-  { id: "2", productName: "", batchNo: "", warehouse: "", expiryDate: "2027-03-30（正常）", packageStatus: "破损", bookQuantity: 25, actualQuantity: 20, difference: "-5" },
-  { id: "3", productName: "", batchNo: "", warehouse: "", expiryDate: "2026-09-30（过期）", packageStatus: "", bookQuantity: "", actualQuantity: undefined, difference: "" }
-]);
+const props = defineProps({ order: { type: Object, required: true } });
+const emit = defineEmits(["back"]);
+const rows = ref([]);
+const changed = ref(new Set());
+const detail = ref({});
+const saving = ref(false);
+// 当前单据进度按后端已盘数量计算。
+const progress = computed(() => detail.value.totalItemCount ? Math.round(detail.value.countedItemCount / detail.value.totalItemCount * 100) : 0);
 const columns = [
   { prop: "productName", label: "商品", minWidth: 260 }, { prop: "batchNo", label: "批号", width: 100 },
-  { prop: "warehouse", label: "库位", width: 100 }, { prop: "expiryDate", label: "有效期至", minWidth: 210 },
+  { prop: "warehouseName", label: "库位", width: 100 }, { prop: "expiryDate", label: "有效期至", minWidth: 210 },
   { prop: "packageStatus", label: "包装/质量状态", width: 150 }, { prop: "bookQuantity", label: "账面数量", width: 100 },
-  { prop: "actualQuantity", label: "实际数量", width: 140 }, { prop: "difference", label: "差异", width: 80 }
+  { prop: "actualQuantity", label: "实际数量", width: 140 }, { prop: "differenceQuantity", label: "差异", width: 80 }
 ];
 const tableRef = ref();
 
-// 使用现有示例模拟分页响应，分页参数由 ShowTable 提供。
+// 翻页前先保存当前页，避免已填写结果丢失。
 const getListApi = async (params) => {
-  const start = (params.pageNum - 1) * params.pageSize;
-  return { code: 200, data: { records: rows.value.slice(start, start + params.pageSize), total: rows.value.length } };
+  if (rows.value.length && !await save()) throw new Error("盘点结果保存失败");
+  const res = await countDetailPage({ countOrderId: props.order.id, pageNum: params.pageNum, pageSize: params.pageSize });
+  if (res.code == 200) rows.value = res.data.records;
+  return res;
 };
 
-// 查询时重置页码，翻页由 ShowTable 处理。
+// 只提交用户改动的行，零数量是有效盘点结果。
+const save = async () => {
+  const editedRows = rows.value.filter((row) => changed.value.has(row.id));
+  if (editedRows.some((row) => !Number.isInteger(row.actualQuantity) || !row.packageStatus)) {
+    ElMessage.warning("请填写实际数量和包装状态");
+    return false;
+  }
+  const details = editedRows.map((row) => ({ detailId: row.id, actualQuantity: row.actualQuantity, packageStatus: row.packageStatus, remark: row.remark }));
+  if (!details.length) return true;
+  const res = await countSave({ countOrderId: props.order.id, details });
+  if (res.code == 200) changed.value.clear();
+  return res.code == 200;
+};
+
+// 返回前保存当前页已修改的结果。
+const back = async () => {
+  if (await save()) emit("back");
+};
+
+// 暂存后刷新单据进度，提交成功返回列表。
+const saveCount = async (submit = false) => {
+  saving.value = true;
+  try {
+    if (!await save()) return;
+    if (submit) {
+      const res = await countSubmit({ id: props.order.id });
+      if (res.code != 200) return;
+      ElMessage.success("提交成功");
+      emit("back");
+    } else {
+      await loadDetail();
+      ElMessage.success("暂存成功");
+    }
+  } finally {
+    saving.value = false;
+  }
+};
+
+// 获取最新盘点进度。
+const loadDetail = async () => {
+  const res = await countDetail(props.order.id);
+  if (res.code == 200) detail.value = res.data;
+};
+
+// 初始化明细与进度。
 const search = () => {
   tableRef.value.getList({}, true);
+  loadDetail();
 };
 
 onMounted(search);
@@ -35,12 +84,12 @@ onMounted(search);
 <template>
   <section class="inventory-page">
     <header class="page-header">
-      <h2>盘点执行 · {{ order.orderNo }}</h2>
-      <div class="header-actions"><el-button @click="$emit('back')">返回盘点单列表</el-button><el-button disabled>暂存</el-button><el-button type="primary" disabled>完成盘点并提交审核</el-button></div>
+      <h2>盘点执行 · {{ order.countNo }}</h2>
+      <div class="header-actions"><el-button :disabled="saving" @click="back">返回盘点单列表</el-button><el-button :loading="saving" @click="saveCount()">暂存</el-button><el-button type="primary" :loading="saving" @click="saveCount(true)">完成盘点并提交审核</el-button></div>
     </header>
-    <div class="execution-summary"><div class="progress-box"><span>盘点进度</span><el-progress :percentage="80" :stroke-width="12" /></div><div>应盘品项<strong>20</strong></div><div>已盘<strong>16</strong></div><div>差异项<strong class="danger">2</strong></div></div>
+    <div class="execution-summary"><div class="progress-box"><span>盘点进度</span><el-progress :percentage="progress" :stroke-width="12" /></div><div>应盘品项<strong>{{ detail.totalItemCount }}</strong></div><div>已盘<strong>{{ detail.countedItemCount }}</strong></div><div>差异项<strong class="danger">{{ detail.differenceItemCount }}</strong></div></div>
     <div class="page-content">
-      <div class="table-area"><ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="id"><template #packageStatus="{ row }"><el-select v-model="row.packageStatus" placeholder="请选择"><el-option v-for="item in ['正常', '破损']" :key="item" :label="item" :value="item" /></el-select></template><template #actualQuantity="{ row }"><el-input-number v-model="row.actualQuantity" :min="0" :controls="false" class="!w-[100px]" /></template><template #difference="{ row }"><span class="danger">{{ row.difference }}</span></template></ShowTable></div>
+      <div class="table-area"><ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="id"><template #packageStatus="{ row }"><el-select v-model="row.packageStatus" placeholder="请选择" :disabled="saving" @change="changed.add(row.id)"><el-option v-for="item in [{ value: '1', label: '正常' }, { value: '2', label: '破损' }]" :key="item.value" :label="item.label" :value="item.value" /></el-select></template><template #actualQuantity="{ row }"><el-input-number v-model="row.actualQuantity" :min="0" :precision="0" :disabled="saving" :controls="false" class="!w-[100px]" @change="changed.add(row.id)" /></template><template #differenceQuantity="{ row }"><span class="danger">{{ Number.isInteger(row.actualQuantity) ? row.actualQuantity - row.bookQuantity : row.differenceQuantity }}</span></template></ShowTable></div>
     </div>
   </section>
 </template>

@@ -1,22 +1,59 @@
 <script setup>
-import { ref } from "vue";
+import { nextTick, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
+import { ElMessage } from "element-plus";
+import { alertThresholdPage, alertThresholdSave } from "@/api/server/sjgl/reagentInventory";
 
 const visible = ref(false);
-const products = ref([
-  { id: "1", productName: "肌红蛋白测定试剂盒", productCode: "***********", batchNo: "**********", unit: "", specification: "", stock: 22, upperLimit: 100, lowerLimit: 10 },
-  { id: "2", productName: "肌酸激酶同工酶测定试剂盒", productCode: "***********", batchNo: "***********", unit: "", specification: "", stock: 23, upperLimit: 50, lowerLimit: 5 }
-]);
+const warehouseIds = ref([]);
+const changed = ref(new Map());
+const tableRef = ref();
+const saving = ref(false);
+const emit = defineEmits(["saved"]);
 const columns = [
   { prop: "productName", label: "商品名称", minWidth: 240 }, { prop: "productCode", label: "商品编码", minWidth: 120 },
   { prop: "batchNo", label: "批号", minWidth: 120 }, { prop: "unit", label: "单位", width: 70 },
-  { prop: "specification", label: "规格", width: 90 }, { prop: "stock", label: "当前库存", width: 90 },
+  { prop: "specification", label: "规格", width: 90 }, { prop: "quantity", label: "当前库存", width: 90 },
   { prop: "upperLimit", label: "上限", width: 120 }, { prop: "lowerLimit", label: "下限", width: 120 }
 ];
 
 // 打开商品库存上下阈值配置。
-const open = () => {
+const open = async (ids) => {
+  warehouseIds.value = ids;
+  changed.value.clear();
   visible.value = true;
+  await nextTick();
+  tableRef.value.getList({}, true);
+};
+
+// 翻页时保留已修改的批次配置。
+const getListApi = async (params) => {
+  const res = await alertThresholdPage({ pageNum: params.pageNum, pageSize: params.pageSize, warehouseIds: warehouseIds.value });
+  if (res.code == 200) {
+    res.data.records = res.data.records.map((row) => changed.value.has(row.stockId) ? { ...row, ...changed.value.get(row.stockId) } : row);
+  }
+  return res;
+};
+
+// 按库存 ID 记录用户修改，保存时仅提交变更项。
+const change = (row) => {
+  changed.value.set(row.stockId, { stockId: row.stockId, upperLimit: row.upperLimit, lowerLimit: row.lowerLimit });
+};
+
+// 批量保存跨页修改的上下限。
+const save = async () => {
+  const items = [...changed.value.values()];
+  if (!items.length) return ElMessage.warning("请先修改阈值");
+  saving.value = true;
+  try {
+    const res = await alertThresholdSave({ items });
+    if (res.code != 200) return;
+    ElMessage.success("保存成功");
+    visible.value = false;
+    emit("saved");
+  } finally {
+    saving.value = false;
+  }
 };
 
 defineExpose({ open });
@@ -24,8 +61,8 @@ defineExpose({ open });
 
 <template>
   <el-dialog v-model="visible" title="配置商品库存上下阈值" width="1100px" append-to-body destroy-on-close>
-    <div class="stock-settings-table"><ShowTable :columns="columns" :data="products" :index-type="false" :pagination-is-show="false" row-key="id"><template #upperLimit="{ row }"><el-input-number v-model="row.upperLimit" :controls="false" :min="0" class="!w-[90px]" /></template><template #lowerLimit="{ row }"><el-input-number v-model="row.lowerLimit" :controls="false" :min="0" class="!w-[90px]" /></template></ShowTable></div>
-    <template #footer><el-button @click="visible = false">取消</el-button><el-button type="primary" disabled>保存配置</el-button></template>
+    <div class="stock-settings-table"><ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="stockId"><template #upperLimit="{ row }"><el-input-number v-model="row.upperLimit" :controls="false" :min="0" :precision="0" class="!w-[90px]" @change="change(row)" /></template><template #lowerLimit="{ row }"><el-input-number v-model="row.lowerLimit" :controls="false" :min="0" :precision="0" class="!w-[90px]" @change="change(row)" /></template></ShowTable></div>
+    <template #footer><el-button @click="visible = false">取消</el-button><el-button type="primary" :loading="saving" @click="save">保存配置</el-button></template>
   </el-dialog>
 </template>
 

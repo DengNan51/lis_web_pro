@@ -1,20 +1,49 @@
 <script setup>
 import { ref } from "vue";
 import Tree from "@/views/xtsz/components/tree.vue";
+import { ElMessage } from "element-plus";
+import { getWarehouseTree } from "@/api/server/sjgl/reagentBaseData";
+import { countCreate } from "@/api/server/sjgl/reagentInventory";
 
 const visible = ref(false);
-const type = ref("全盘");
+const emit = defineEmits(["saved"]);
+const warehouseIds = ref([]);
+const saving = ref(false);
+const type = ref("1");
 const scheduledAt = ref("");
-const types = [{ name: "全盘", description: "全部仓库全品盘点" }, { name: "抽盘", description: "随机抽样盘点" }, { name: "效期盘", description: "近效期/过期样品" }];
-const warehouses = [
-  { id: "1", name: "中心库房　L1", children: [{ id: "2", name: "检验科二级库房　L2", children: [{ id: "3", name: "生化　L3" }, { id: "4", name: "免疫　L3" }, { id: "5", name: "发光　L3" }] }] }
-];
+const types = [{ value: "1", name: "全盘", description: "全部仓库全品盘点" }, { value: "2", name: "抽盘", description: "随机抽样盘点" }, { value: "3", name: "效期盘", description: "近效期/过期样品" }];
+const warehouses = ref([]);
 
 // 打开新建盘点单时清空上次填写的信息。
-const open = () => {
-  type.value = "全盘";
+const open = async () => {
+  type.value = "1";
+  warehouseIds.value = [];
+  const res = await getWarehouseTree();
+  if (res.code != 200) return;
+  warehouses.value = res.data;
   scheduledAt.value = "";
   visible.value = true;
+};
+
+// 树组件仅暴露勾选变化，按节点 ID 记录完整勾选范围。
+const checkWarehouse = ({ data, node }) => {
+  if (node) warehouseIds.value.push(data.id);
+  else warehouseIds.value = warehouseIds.value.filter((id) => id != data.id);
+};
+
+// 创建成功后通知列表刷新。
+const save = async () => {
+  if (!warehouseIds.value.length) return ElMessage.warning("请选择盘点范围");
+  saving.value = true;
+  try {
+    const res = await countCreate({ countType: type.value, warehouseIds: warehouseIds.value, planStartTime: scheduledAt.value || undefined });
+    if (res.code != 200) return;
+    ElMessage.success("创建成功");
+    visible.value = false;
+    emit("saved");
+  } finally {
+    saving.value = false;
+  }
 };
 
 defineExpose({ open });
@@ -24,12 +53,12 @@ defineExpose({ open });
   <el-dialog v-model="visible" title="新建盘点单" width="680px" append-to-body destroy-on-close>
     <div class="count-dialog">
       <h4>盘点类型<span class="required">*</span></h4>
-      <div class="type-grid"><label v-for="item in types" :key="item.name" class="type-option" :class="{ selected: type == item.name }"><el-radio v-model="type" :value="item.name">{{ item.name }}</el-radio><span>{{ item.description }}</span></label></div>
+      <div class="type-grid"><label v-for="item in types" :key="item.name" class="type-option" :class="{ selected: type == item.value }"><el-radio v-model="type" :value="item.value">{{ item.name }}</el-radio><span>{{ item.description }}</span></label></div>
       <h4>盘点范围选择<span class="required">*</span></h4>
-      <div class="warehouse-tree"><Tree :tree-data="warehouses" :props="{ children: 'children', label: 'name' }" node-key="id" show-checkbox /></div>
-      <h4>预约盘点时间</h4><el-date-picker v-model="scheduledAt" type="datetime" placeholder="选择时间" class="!w-full" />
+      <div class="warehouse-tree"><Tree :tree-data="warehouses" :props="{ children: 'children', label: 'warehouseName' }" node-key="id" show-checkbox @on-check-change="checkWarehouse" /></div>
+      <h4>预约盘点时间</h4><el-date-picker v-model="scheduledAt" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" placeholder="选择时间" class="!w-full" />
     </div>
-    <template #footer><el-button @click="visible = false">取消</el-button><el-button type="primary" disabled>创建盘点单</el-button></template>
+    <template #footer><el-button @click="visible = false">取消</el-button><el-button type="primary" :loading="saving" @click="save">创建盘点单</el-button></template>
   </el-dialog>
 </template>
 

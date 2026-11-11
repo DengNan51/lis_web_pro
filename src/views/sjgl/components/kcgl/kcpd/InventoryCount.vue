@@ -11,85 +11,51 @@ import CountCreateDialog from "./CountCreateDialog.vue";
 import CountReportDialog from "./CountReportDialog.vue";
 import CountReviewDialog from "./CountReviewDialog.vue";
 import CountExecution from "./CountExecution.vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { countPage, countStatistics, countInvalidate } from "@/api/server/sjgl/reagentInventory";
 
-const query = ref({ keyword: "", operator: "", date: ["2026-06-01", "2026-06-30"], result: "" });
+const query = ref({ keyword: "", operator: "", date: [], result: "" });
+const statistics = ref();
+const total = ref(0);
 const createRef = ref();
 const reportRef = ref();
 const reviewRef = ref();
 const tableRef = ref();
 const currentOrder = ref({});
 const executing = ref(false);
-const summary = [
-  { label: "本月盘点", value: "3次", icon: clipboardList, color: "#3266e3", theme: "blue" },
-  { label: "账物相符率", value: "99.99%", icon: badgeCheck, color: "#36a375", theme: "green" },
-  { label: "待审核差异", value: "2项", icon: listFilter, color: "#e89532", theme: "orange" },
-  { label: "近效期/过期预警", value: "12项", icon: triangleAlert, color: "#e45b67", theme: "red" },
-  { label: "平均盘点耗时", value: "36分钟", icon: timer, color: "#3266e3", theme: "blue" }
-];
-// 静态数据保留原型展示的状态和操作入口，不执行库存变更。
-const rows = [
-  {
-    id: "1",
-    orderNo: "PD202610-0001",
-    type: "全盘",
-    scope: "科室库 + 全部冷库(8仓)",
-    creator: "张三",
-    createdAt: "2026-10-14 16:20",
-    progress: 60,
-    progressText: "6/10 · 60%",
-    difference: "盘盈 1 项；盘亏/报损 1 项",
-    status: "盘点中"
-  },
-  {
-    id: "2",
-    orderNo: "PD202610-0002",
-    type: "效期盘",
-    scope: "免疫组冷库 / 生化组冰箱",
-    creator: "李四",
-    createdAt: "2026-10-14 15:20",
-    progress: 100,
-    progressText: "10/10 · 100%",
-    difference: "",
-    status: "待审核"
-  },
-  {
-    id: "3",
-    orderNo: "PD202609-0001",
-    type: "抽盘",
-    scope: "分子组-20℃冷库",
-    creator: "王五",
-    createdAt: "2026-09-15 08:40",
-    progress: 0,
-    progressText: "0/10 · 0%",
-    difference: "0",
-    status: "待盘点"
-  },
-  { id: "4", orderNo: "", type: "", scope: "", creator: "", createdAt: "", difference: "", status: "已入账" },
-  { id: "5", orderNo: "", type: "", scope: "", creator: "", createdAt: "", difference: "", status: "已入账" }
-];
+// 指标直接使用后端统计值。
+const summary = computed(() => statistics.value ? [
+  { label: "本月盘点", value: `${statistics.value.currentMonthCount}次`, icon: clipboardList, color: "#3266e3", theme: "blue" },
+  { label: "账物相符率", value: `${statistics.value.matchRate || 0}%`, icon: badgeCheck, color: "#36a375", theme: "green" },
+  { label: "待审核差异", value: `${statistics.value.pendingDifferenceCount}项`, icon: listFilter, color: "#e89532", theme: "orange" },
+  { label: "近效期/过期预警", value: `${statistics.value.warningStockCount}项`, icon: triangleAlert, color: "#e45b67", theme: "red" },
+  { label: "平均盘点耗时", value: `${statistics.value.avgDurationMinutes || 0}分钟`, icon: timer, color: "#3266e3", theme: "blue" }
+] : []);
 const progressWidths = ref({ quantity: 0, percentage: 0 });
 // 进度列保留 120px 进度条、间距及单元格内边距，其余宽度由实际文字决定。
 const columns = computed(() => [
-  { prop: "orderNo", label: "盘点单号", minWidth: 160 },
-  { prop: "type", label: "类型", width: 80 },
-  { prop: "scope", label: "盘点范围", minWidth: 190 },
-  { prop: "creator", label: "创建人", width: 80 },
-  { prop: "createdAt", label: "创建时间", minWidth: 155 },
+  { prop: "countNo", label: "盘点单号", minWidth: 160 },
+  { prop: "countTypeName", label: "类型", width: 100 },
+  { prop: "warehouseNames", label: "盘点范围", minWidth: 190 },
+  { prop: "createByName", label: "创建人", width: 80 },
+  { prop: "createTime", label: "创建时间", minWidth: 155 },
   { prop: "progress", label: "进度", minWidth: 160 + progressWidths.value.quantity + progressWidths.value.percentage },
   { prop: "difference", label: "差异", minWidth: 155 },
   { prop: "status", label: "状态", width: 100 },
   { prop: "operation", label: "操作", width: 210, fixed: "right" }
 ]);
-// 执行页独立展示，返回时仍保留原型中的盘点单列表。
+// 打开当前盘点单执行页。
 const openExecution = (row) => {
   currentOrder.value = row;
   executing.value = true;
 };
 
-// 使用现有示例模拟分页响应，分页参数由 ShowTable 提供。
+// 分页时始终带上当前筛选，避免翻页丢失条件。
 const getListApi = async (params) => {
-  const start = (params.pageNum - 1) * params.pageSize;
-  const records = rows.slice(start, start + params.pageSize);
+  const res = await countPage({ pageNum: params.pageNum, pageSize: params.pageSize, keyword: query.value.keyword, startDate: query.value.date?.[0], endDate: query.value.date?.[1] });
+  if (res.code != 200) return res;
+  total.value = res.data.total;
+  const records = res.data.records;
   // 使用表格实际字体测量当前页文字，各行共享最大宽度，避免长数字截断或错位。
   const measure = document.createElement("span");
   measure.style.cssText = "position: absolute; visibility: hidden; white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums;";
@@ -97,20 +63,32 @@ const getListApi = async (params) => {
   let quantity = 0;
   let percentage = 0;
   records.forEach((row) => {
-    if (!row.progressText) return;
-    measure.textContent = row.progressText.split(" · ")[0];
+    measure.textContent = `${row.countedItemCount}/${row.totalItemCount}`;
     quantity = Math.max(quantity, Math.ceil(measure.getBoundingClientRect().width));
-    measure.textContent = `${row.progress}%`;
+    measure.textContent = `${getProgress(row)}%`;
     percentage = Math.max(percentage, Math.ceil(measure.getBoundingClientRect().width));
   });
   measure.remove();
   progressWidths.value = { quantity, percentage };
-  return { code: 200, data: { records, total: rows.length } };
+  return res;
+};
+
+// 空盘点单进度为零，其余按已盘数量计算。
+const getProgress = (row) => row.totalItemCount ? Math.round(row.countedItemCount / row.totalItemCount * 100) : 0;
+
+// 作废前填写原因，成功后刷新列表和指标。
+const invalidate = async (row) => {
+  const { value } = await ElMessageBox.prompt("请输入作废原因", "作废盘点单", { inputValidator: (value) => !!value || "请输入作废原因" });
+  const res = await countInvalidate({ id: row.id, reason: value });
+  if (res.code != 200) return;
+  ElMessage.success("作废成功");
+  search();
 };
 
 // 查询时重置页码，翻页由 ShowTable 处理。
 const search = () => {
   tableRef.value.getList({}, true);
+  countStatistics().then((res) => { if (res.code == 200) statistics.value = res.data; });
 };
 
 // 返回列表后等待表格重新挂载，再加载盘点单。
@@ -153,9 +131,7 @@ onMounted(search);
       </label>
       <label class="filter-item">
         操作人
-        <el-select v-model="query.operator" placeholder="全部" clearable>
-          <el-option v-for="name in ['张三', '李四']" :key="name" :label="name" :value="name" />
-        </el-select>
+        <el-select v-model="query.operator" placeholder="全部" disabled />
       </label>
       <label class="filter-item">
         盘点时间
@@ -171,7 +147,7 @@ onMounted(search);
       </label>
       <label class="filter-item">
         盘点结果
-        <el-select v-model="query.result" placeholder="全部" clearable>
+        <el-select v-model="query.result" placeholder="全部" disabled>
           <el-option v-for="item in ['有差异', '账面相符']" :key="item" :label="item" :value="item" />
         </el-select>
       </label>
@@ -180,47 +156,47 @@ onMounted(search);
     <div class="page-content">
       <div class="list-heading">
         <h3 class="section-title">盘点单列表</h3>
-        <span class="muted">共 6 单 · 支持断点续盘</span>
+        <span class="muted">共 {{ total }} 单 · 支持断点续盘</span>
       </div>
       <div class="table-area" :style="{ '--quantity-width': `${progressWidths.quantity}px`, '--percentage-width': `${progressWidths.percentage}px` }">
         <ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="id">
           <template #progress="{ row }">
-            <div v-if="row.progressText" class="count-progress">
-              <el-progress :percentage="row.progress" :show-text="false" :stroke-width="7" color="#398b51" />
+            <div class="count-progress">
+              <el-progress :percentage="getProgress(row)" :show-text="false" :stroke-width="7" color="#398b51" />
               <span class="muted">
-                <span>{{ row.progressText.split(" · ")[0] }}</span>
+                <span>{{ row.countedItemCount }}/{{ row.totalItemCount }}</span>
                 <span>·</span>
-                <span>{{ row.progress }}%</span>
+                <span>{{ getProgress(row) }}%</span>
               </span>
             </div>
           </template>
           <template #difference="{ row }">
-            <span :class="{ danger: row.difference != '0' }">{{ row.difference }}</span>
+            <span :class="{ danger: row.differenceItemCount }">差异 {{ row.differenceItemCount }} 项；异常 {{ row.abnormalItemCount }} 项</span>
           </template>
           <!-- 状态颜色统一使用 Tag 原生类型，与其他页面保持一致。 -->
           <template #status="{ row }">
             <el-tag
               v-if="row.status"
-              :type="row.status == '已入账' ? 'success' : row.status == '待审核' ? 'primary' : 'warning'"
+              :type="row.status == '4' ? 'success' : row.status == '3' ? 'primary' : 'warning'"
               size="small"
               effect="light"
             >
-              {{ row.status }}
+              {{ row.statusName }}
             </el-tag>
           </template>
           <template #operation="{ row }">
-            <el-button v-if="row.status == '盘点中'" link type="primary" @click="openExecution(row)">继续盘点</el-button>
-            <el-button v-if="row.status != '待盘点' && row.id != '5'" link type="primary" @click="reportRef.open(row)">差异报告</el-button>
-            <el-button v-if="row.status == '待审核'" link type="primary" @click="reviewRef.open()">审核入账</el-button>
-            <el-button v-if="row.status == '待盘点'" link disabled>作废</el-button>
-            <el-button v-if="row.status == '已入账'" link disabled>已归档</el-button>
+            <el-button v-if="row.status == '2'" link type="primary" @click="openExecution(row)">继续盘点</el-button>
+            <el-button v-if="row.status == '2' || row.status == '3' || row.status == '4'" link type="primary" @click="reportRef.open(row)">差异报告</el-button>
+            <el-button v-if="row.status == '3'" link type="primary" @click="reviewRef.open(row)">审核入账</el-button>
+            <el-button v-if="row.status == '1' || row.status == '2'" link type="danger" @click="invalidate(row)">作废</el-button>
+            <el-button v-if="row.status == '4'" link disabled>已归档</el-button>
           </template>
         </ShowTable>
       </div>
     </div>
-    <CountCreateDialog ref="createRef" />
+    <CountCreateDialog ref="createRef" @saved="search" />
     <CountReportDialog ref="reportRef" />
-    <CountReviewDialog ref="reviewRef" />
+    <CountReviewDialog ref="reviewRef" @saved="search" />
   </section>
 </template>
 
