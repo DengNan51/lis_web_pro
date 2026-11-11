@@ -32,12 +32,7 @@ const params = () => ({
   receiptStart: query.value.receiptDate?.[0] || null,
   receiptEnd: query.value.receiptDate?.[1] || null
 });
-const statusOf = (date) => {
-  if (!date) return "";
-  const today = new Date();
-  const local = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-  return date < local ? "过期" : "";
-};
+const statusOf = (status) => ({ normal: "正常", near: "临期", expired: "过期", unset: "未设置效期" }[status] || "");
 // 剩余天数按自然日计算；临期和正常仍以待配置的阈值为准。
 const expiryDescription = (date, status) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return status;
@@ -62,7 +57,7 @@ const load = async () => {
     for (const item of res.data?.records || []) {
       const key = item.warehouseId;
       if (!byWarehouse.has(key)) byWarehouse.set(key, { id: key, name: item.warehouseName || "未设置", expanded: true, rows: [] });
-      const status = statusOf(item.expiryDate);
+      const status = statusOf(item.status);
       byWarehouse.get(key).rows.push({
         ...item,
         warehouse: item.instrumentName ? `${item.warehouseName} / ${item.instrumentName}` : item.warehouseName,
@@ -82,10 +77,6 @@ const load = async () => {
   }
 };
 const search = async () => {
-  if (query.value.status === "normal" || query.value.status === "near") {
-    ElMessage.warning("临期阈值尚未配置，暂无法按正常或临期筛选");
-    return;
-  }
   applied = params();
   page.value = 1;
   summary.value = { productCount: 0, rowCount: 0 };
