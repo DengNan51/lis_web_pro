@@ -48,7 +48,7 @@ defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-model="visible" :title="activeRow.status == '1' ? '领用审核' : '领用单详情'" width="900px" append-to-body destroy-on-close :close-on-click-modal="false" :show-close="!saving" :close-on-press-escape="!saving">
+  <el-dialog v-model="visible" :title="activeRow.status == '1' ? '领用审核' : '领用单详情'" width="1100px" append-to-body destroy-on-close :close-on-click-modal="false" :show-close="!saving" :close-on-press-escape="!saving">
     <div v-loading="loading">
       <el-descriptions class="requisition-summary" :column="2" :label-width="90" border>
         <el-descriptions-item label="申领单号"><el-tooltip :content="String(activeRow.orderNo ?? '')" :disabled="!activeRow.orderNo" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.orderNo }}</span></el-tooltip></el-descriptions-item>
@@ -58,13 +58,13 @@ defineExpose({ open });
         <el-descriptions-item label="总金额"><el-tooltip :content="String(activeRow.amount ?? '')" :disabled="!activeRow.amount" placement="top" :popper-style="{ maxWidth: '500px', overflowWrap: 'anywhere' }"><span class="summary-value">{{ activeRow.amount }}</span></el-tooltip></el-descriptions-item>
       </el-descriptions>
       <div class="my-[16px] font-bold">申领明细列表</div>
-      <el-table :data="activeRow.items" border>
-        <el-table-column prop="productName" label="商品名称" min-width="200" />
+      <el-table :data="activeRow.items" border show-overflow-tooltip>
+        <el-table-column prop="productName" label="商品名称" min-width="260" />
         <el-table-column prop="batchNo" label="批号" min-width="120" />
         <el-table-column label="申领数量" min-width="100"><template #default="{ row }">{{ row.quantity }}{{ row.packageUnit }}</template></el-table-column>
         <el-table-column prop="expiryDate" label="效期" min-width="130" />
-        <el-table-column prop="warehouseName" label="出库库房" min-width="130" />
-        <el-table-column prop="specification" label="规格" min-width="100" />
+        <el-table-column prop="warehouseName" label="出库库房" min-width="150" />
+        <el-table-column prop="specification" label="规格" min-width="280" />
       </el-table>
       <div class="mt-[16px]">
         <el-input v-if="activeRow.status == '1'" v-model="remark" type="textarea" :rows="3" maxlength="500" placeholder="审核意见（驳回时必填）" />
