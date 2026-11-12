@@ -27,7 +27,7 @@ const applyTea = () => { items.value.forEach((item) => { item.tea = tea.value; }
 
 <template>
   <section>
-    <h3 class="section-title">项目套餐管理 <span class="muted">Test Item Packages</span></h3>
+    <h3 class="section-title">项目套餐管理</h3>
     <div class="summary-grid">
       <StatisticCard label="套餐总数" :value="2" icon="packages" tone="purple" />
       <StatisticCard label="项目总数" :value="10" icon="items" tone="blue" />

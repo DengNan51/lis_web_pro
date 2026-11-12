@@ -35,7 +35,6 @@ const indicators = [
     <div class="toolbar">
       <h3 class="section-title analysis-title">
         验证数据统计分析
-        <span class="muted">Verification Statistics</span>
       </h3>
       <span>验证任务</span>
       <el-select v-model="task" style="width: 220px"><el-option label="YZ202610-0001" value="YZ202610-0001" /></el-select>

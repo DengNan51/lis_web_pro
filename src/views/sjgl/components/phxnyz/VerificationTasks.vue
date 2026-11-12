@@ -12,7 +12,7 @@ const tasks = [
 
 <template>
   <section>
-    <div class="toolbar"><h3 class="section-title task-title">验证任务管理 <span class="muted">Batch Verification Tasks</span></h3><el-button type="primary" @click="emit('navigate', 'entry')"><VerificationIcon name="plus" class="action-icon" />新增数据录入</el-button></div>
+    <div class="toolbar"><h3 class="section-title task-title">验证任务管理</h3><el-button type="primary" @click="emit('navigate', 'entry')"><VerificationIcon name="plus" class="action-icon" />新增数据录入</el-button></div>
     <div class="summary-grid"><StatisticCard label="任务总数" :value="2" icon="total" tone="blue" /><StatisticCard label="进行中" :value="2" icon="running" tone="orange" /><StatisticCard label="已经通过" :value="2" icon="passed" tone="green" /><StatisticCard label="未通过" :value="2" icon="failed" tone="red" /></div>
     <el-table :data="tasks" border>
       <el-table-column prop="id" label="任务编号" min-width="165" />
