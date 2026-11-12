@@ -1,5 +1,6 @@
 <script setup>
 import VerificationIcon from "./VerificationIcon.vue";
+import StatisticCard from "./StatisticCard.vue";
 defineEmits(["navigate"]);
 // 原型示例统计仅用于静态展示，不参与业务计算。
 const statistics = [
@@ -23,7 +24,7 @@ const modules = [
       <p>遵循 CLSI EP31-A-IR 及 WS/T 406-2012 标准，对检测试剂批次更换进行方法学比对验证。</p>
     </div>
     <div class="summary-grid">
-      <div v-for="item in statistics" :key="item.label" class="summary-card home-stat" :class="item.tone"><span class="stat-icon"><VerificationIcon :name="item.icon" /></span><div><span class="stat-label">{{ item.label }}</span><strong>{{ item.value }}</strong></div></div>
+      <StatisticCard v-for="item in statistics" :key="item.label" v-bind="item" />
     </div>
     <h3 class="section-title module-section-title">功能模块<span class="muted">选择模块开展批号验证工作</span></h3>
     <div class="module-grid">

@@ -1,5 +1,6 @@
 <script setup>
 import VerificationIcon from "./VerificationIcon.vue";
+import StatisticCard from "./StatisticCard.vue";
 const emit = defineEmits(["navigate"]);
 // 原型任务样例，仅用于静态列表展示。
 const tasks = [
@@ -12,7 +13,7 @@ const tasks = [
 <template>
   <section>
     <div class="toolbar"><h3 class="section-title task-title">验证任务管理 <span class="muted">Batch Verification Tasks</span></h3><el-button type="primary" @click="emit('navigate', 'entry')"><VerificationIcon name="plus" class="action-icon" />新增数据录入</el-button></div>
-    <div class="summary-grid"><div class="summary-card">任务总数<strong>2</strong><VerificationIcon name="tasks" class="card-icon" /></div><div class="summary-card">进行中<strong>2</strong><VerificationIcon name="running" class="card-icon" /></div><div class="summary-card">已经通过<strong class="success">2</strong><VerificationIcon name="passed" class="card-icon" /></div><div class="summary-card">未通过<strong class="danger">2</strong><VerificationIcon name="failed" class="card-icon" /></div></div>
+    <div class="summary-grid"><StatisticCard label="任务总数" :value="2" icon="total" tone="blue" /><StatisticCard label="进行中" :value="2" icon="running" tone="orange" /><StatisticCard label="已经通过" :value="2" icon="passed" tone="green" /><StatisticCard label="未通过" :value="2" icon="failed" tone="red" /></div>
     <el-table :data="tasks" border>
       <el-table-column prop="id" label="任务编号" min-width="165" />
       <el-table-column prop="equipment" label="验证仪器" min-width="210" />

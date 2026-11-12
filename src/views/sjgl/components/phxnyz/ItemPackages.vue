@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from "vue";
 import VerificationIcon from "./VerificationIcon.vue";
+import StatisticCard from "./StatisticCard.vue";
 
 const dialogVisible = ref(false);
 const packageName = ref("");
@@ -28,8 +29,8 @@ const applyTea = () => { items.value.forEach((item) => { item.tea = tea.value; }
   <section>
     <h3 class="section-title">项目套餐管理 <span class="muted">Test Item Packages</span></h3>
     <div class="summary-grid">
-      <div class="summary-card">套餐总数<strong>2</strong><VerificationIcon name="packages" class="card-icon" /></div>
-      <div class="summary-card">项目总数<strong>10</strong><VerificationIcon name="items" class="card-icon" /></div>
+      <StatisticCard label="套餐总数" :value="2" icon="packages" tone="purple" />
+      <StatisticCard label="项目总数" :value="10" icon="items" tone="blue" />
     </div>
     <el-table :data="packages" border>
       <el-table-column prop="name" label="套餐名称" min-width="180" />
