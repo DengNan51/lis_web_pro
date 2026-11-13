@@ -11,10 +11,10 @@ const packages = [
   { name: "血常规套餐项目", equipment: "7500全自动血球分析仪", count: 10, items: ["WBC", "RBC", "PLT"] }
 ];
 const items = ref([
-  { name: "白细胞", code: "WBC", tea: 7.5 },
-  { name: "红细胞计数", code: "RBC", tea: 7.5 },
-  { name: "红细胞压积", code: "HCT", tea: 7.5 },
-  { name: "血小板计数", code: "PLT", tea: 7.5 }
+  { name: "白细胞", code: "WBC", enabled: true, tea: 7.5 },
+  { name: "红细胞计数", code: "RBC", enabled: true, tea: 7.5 },
+  { name: "红细胞压积", code: "HCT", enabled: true, tea: 7.5 },
+  { name: "血小板计数", code: "PLT", enabled: true, tea: 7.5 }
 ]);
 // 打开原型中的套餐偏差设置，仅在当前页面编辑。
 const openSettings = (row) => {
@@ -41,7 +41,7 @@ const applyTea = () => { items.value.forEach((item) => { item.tea = tea.value; }
       </el-table-column>
       <el-table-column label="操作" width="100"><template #default="{ row }"><el-button link type="primary" @click="openSettings(row)">编辑</el-button></template></el-table-column>
     </el-table>
-    <el-dialog v-model="dialogVisible" title="套餐项目设置 - 偏差设置" width="760px">
+    <el-dialog v-model="dialogVisible" title="套餐项目设置 - 偏差设置" width="960px">
       <p>{{ packageName }}</p>
       <p class="muted">批量设置该套餐下所有检测项目的允许误差（TEa）</p>
       <div class="batch-settings"><VerificationIcon name="settings" class="heading-icon" />统一设置 TEa：<el-input-number v-model="tea" :min="0" :precision="1" /> % <el-button type="primary" @click="applyTea">应用到所有项目</el-button></div>
@@ -49,6 +49,7 @@ const applyTea = () => { items.value.forEach((item) => { item.tea = tea.value; }
         <el-table-column type="selection" width="48" />
         <el-table-column prop="name" label="项目名称" />
         <el-table-column prop="code" label="项目简称" />
+        <el-table-column label="是否参与比对使用" width="180"><template #default="{ row }"><el-select v-model="row.enabled"><el-option label="是" :value="true" /><el-option label="否" :value="false" /></el-select></template></el-table-column>
         <el-table-column label="允许误差（TEa %）" width="210"><template #default="{ row }"><el-input-number v-model="row.tea" :min="0" :precision="1" /></template></el-table-column>
       </el-table>
       <template #footer><el-button @click="dialogVisible = false">关闭</el-button><el-button type="primary" @click="dialogVisible = false">确定</el-button></template>
