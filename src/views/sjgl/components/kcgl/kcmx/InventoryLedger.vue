@@ -1,16 +1,18 @@
 <script setup>
 import { onMounted, ref } from "vue";
-import { ArrowDown, ArrowRight, Download } from "@element-plus/icons-vue";
-import { ElMessage } from "element-plus";
+import { ArrowDown, ArrowRight, Download, WarningFilled } from "@element-plus/icons-vue";
+import { ElMessage, ElMessageBox } from "element-plus";
 import { saveAs } from "file-saver";
 import Pagination from "@/components/pagination/index.vue";
 import { getEnabledWarehouseList, getReagentEnums } from "@/api/server/sjgl/reagentBaseData";
-import { ledger_page_api, ledger_summary_api, ledger_export_api } from "@/api/server/sjgl/reagentInventoryLedger";
+import { ledger_page_api, ledger_summary_api, ledger_export_api, ledger_freeze_api } from "@/api/server/sjgl/reagentInventoryLedger";
 import InventoryTrace from "./InventoryTrace.vue";
+import FrozenBatchLoss from "./FrozenBatchLoss.vue";
 
 const query = ref({ keyword: "", warehouse: "", status: "", profession: "", expiryDate: [], receiptDate: [] });
 const advanced = ref(false),
   traceRef = ref(),
+  lossRef = ref(),
   groups = ref([]),
   warehouses = ref([]),
   professions = ref([]);
@@ -19,6 +21,12 @@ const page = ref(1),
   total = ref(0),
   summary = ref({ productCount: 0, rowCount: 0 }),
   loading = ref(false);
+const freezeLoading = ref(false);
+const freezeDialogVisible = ref(false);
+const freezeRow = ref(null);
+const freezeReason = ref("");
+const freezeRemark = ref("");
+const freezeReasons = ["包装破损/试剂泄露", "厂家召回/质量风险", "温度异常（失控）", "其他原因"];
 let applied = {};
 let listRequest = 0,
   summaryRequest = 0;
@@ -32,6 +40,7 @@ const params = () => ({
   receiptStart: query.value.receiptDate?.[0] || null,
   receiptEnd: query.value.receiptDate?.[1] || null
 });
+const money = (value) => value == null ? "" : `¥${Number(value).toFixed(2)}`;
 const statusOf = (status) => ({ normal: "正常", near: "临期", expired: "过期", unset: "未设置效期" }[status] || "");
 // 剩余天数按自然日计算；临期和正常仍以待配置的阈值为准。
 const expiryDescription = (date, status) => {
@@ -76,10 +85,7 @@ const load = async () => {
     if (request === listRequest) loading.value = false;
   }
 };
-const search = async () => {
-  applied = params();
-  page.value = 1;
-  summary.value = { productCount: 0, rowCount: 0 };
+const refresh = async () => {
   const request = ++summaryRequest;
   try {
     const [stats] = await Promise.all([ledger_summary_api(applied), load()]);
@@ -87,6 +93,15 @@ const search = async () => {
   } catch {
     if (request === summaryRequest) ElMessage.error("库存明细查询失败");
   }
+};
+const search = async () => {
+  applied = params();
+  page.value = 1;
+  await refresh();
+};
+const refreshAfterDisposal = async () => {
+  page.value = 1;
+  await refresh();
 };
 const changePage = async (value) => {
   page.value = value.page;
@@ -96,6 +111,45 @@ const changePage = async (value) => {
   } catch {
     ElMessage.error("库存明细查询失败");
   }
+};
+const updateFrozen = async (row, frozen, reason = "", remark = "") => {
+  freezeLoading.value = true;
+  try {
+    const result = await ledger_freeze_api({ stockId: row.id, frozen, reason, remark });
+    if (result.code === 200) {
+      freezeDialogVisible.value = false;
+      ElMessage.success(frozen ? "停用成功" : "启用成功");
+      await refresh();
+    }
+  } catch {
+    ElMessage.error("操作失败，请稍后重试");
+  } finally {
+    freezeLoading.value = false;
+  }
+};
+const toggleFrozen = async (row) => {
+  if (freezeLoading.value) return;
+  if (!row.frozen) {
+    freezeRow.value = { ...row };
+    freezeReason.value = "";
+    freezeRemark.value = "";
+    freezeDialogVisible.value = true;
+    return;
+  }
+  try {
+    await ElMessageBox.confirm("启用后，该仓库此商品批号可重新申领和领用出库。", "启用批次", { type: "warning" });
+  } catch {
+    return;
+  }
+  await updateFrozen(row, false);
+};
+const confirmFreeze = async () => {
+  if (freezeLoading.value || !freezeRow.value) return;
+  if (!freezeReason.value) {
+    ElMessage.warning("请选择停用原因");
+    return;
+  }
+  await updateFrozen(freezeRow.value, true, freezeReason.value, freezeRemark.value.trim());
 };
 const download = async () => {
   try {
@@ -134,7 +188,8 @@ onMounted(async () => {
             { label: '全部状态', value: '' },
             { label: '正常', value: 'normal' },
             { label: '临期', value: 'near' },
-            { label: '过期', value: 'expired' }
+            { label: '过期', value: 'expired' },
+            { label: '冻结', value: 'frozen' }
           ]"
           :key="item.value"
           :label="item.label"
@@ -186,8 +241,8 @@ onMounted(async () => {
       <div class="ledger-total">
         共
         <strong>{{ summary.productCount }}</strong>
-        品项
-        <span class="muted">（当前筛选 {{ summary.rowCount }} 行）</span>
+        品项<span v-if="summary.totalAmount != null"> | 库存总金额 {{ money(summary.totalAmount) }}</span>
+        <span class="muted">（当前筛选 {{ summary.rowCount }} 行<template v-if="summary.amount != null">，合计 {{ money(summary.amount) }}</template>）</span>
       </div>
       <section v-for="group in groups" :key="group.id" class="warehouse-group">
         <button class="group-title" type="button" :aria-expanded="group.expanded" @click="group.expanded = !group.expanded">
@@ -215,11 +270,14 @@ onMounted(async () => {
             </el-table-column>
             <el-table-column prop="specification" label="规格" min-width="120" show-overflow-tooltip />
             <el-table-column prop="quantity" label="库存数量" width="90" />
+            <el-table-column label="单价" min-width="120"><template #default="{ row }">{{ money(row.unitPrice) }}</template></el-table-column>
+            <el-table-column label="金额" min-width="120"><template #default="{ row }">{{ money(row.amount) }}</template></el-table-column>
             <el-table-column prop="barcode" label="批条码号" min-width="120" show-overflow-tooltip />
-            <el-table-column prop="status" label="状态" width="80">
+            <el-table-column prop="status" label="状态" width="120">
               <template #default="{ row }">
+                <el-tooltip v-if="row.frozen" :content="row.freezeReason || '冻结'"><el-tag type="danger" size="small">冻结</el-tag></el-tooltip>
                 <el-tag
-                  v-if="row.status"
+                  v-if="!row.frozen && row.status"
                   :type="row.status === '正常' ? 'success' : row.status === '过期' ? 'danger' : 'warning'"
                   size="small"
                   effect="light"
@@ -228,19 +286,62 @@ onMounted(async () => {
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="80" fixed="right">
-              <template #default="{ row }"><el-button link type="primary" @click="traceRef.open(row)">追溯</el-button></template>
+            <el-table-column label="操作" width="190" fixed="right">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="traceRef.open(row)">追溯</el-button>
+                <el-button link :type="row.frozen ? 'success' : 'danger'" :disabled="freezeLoading" @click="toggleFrozen(row)">{{ row.frozen ? "解除" : "停用" }}</el-button>
+                <el-button v-if="row.frozen" link type="danger" @click="lossRef.open(row)">发起报损</el-button>
+              </template>
             </el-table-column>
           </el-table>
         </div>
       </section>
     </div>
     <Pagination :total="total" :page="page" :size="size" @onChange="changePage" />
+    <el-dialog v-model="freezeDialogVisible" width="520px" :close-on-click-modal="false" :before-close="freezeLoading ? () => {} : undefined" append-to-body>
+      <template #header>
+        <div class="freeze-title"><el-icon><WarningFilled /></el-icon>停用批号警告</div>
+      </template>
+      <template v-if="freezeRow">
+        <div class="freeze-details">
+          <div><span>商品名称：</span><strong>{{ freezeRow.productName }}</strong></div>
+          <div><span>批号：</span><strong>{{ freezeRow.batchNo }}</strong></div>
+          <div><span>{{ freezeRow.batchQuantity == null ? "当前行数量：" : "账面数量：" }}</span><strong class="freeze-quantity">{{ freezeRow.batchQuantity ?? freezeRow.quantity ?? "未获取" }}{{ freezeRow.packageUnit || "" }}</strong></div>
+        </div>
+        <div class="freeze-reason-label"><span class="danger">*</span> 停用原因</div>
+        <el-select v-model="freezeReason" placeholder="请选择停用原因" class="!w-full" :disabled="freezeLoading">
+          <el-option v-for="reason in freezeReasons" :key="reason" :label="reason" :value="reason" />
+        </el-select>
+        <div class="freeze-reason-label">补充说明</div>
+        <el-input v-model="freezeRemark" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="请输入补充说明" :disabled="freezeLoading" />
+        <div class="freeze-notice">
+          <strong>系统处理逻辑：</strong>
+          <div>1. 该批号用于申领和领用出库的可用库存为零，物理库存予以保留。</div>
+          <div>2. 系统将拦截该批号的申领和领用出库请求；直接出库暂未接入。</div>
+          <div>3. 建议将实物移至【隔离区/待处理区】，等待后续报损或退回。</div>
+        </div>
+      </template>
+      <template #footer>
+        <el-button :disabled="freezeLoading" @click="freezeDialogVisible = false">取消</el-button>
+        <el-button type="danger" :loading="freezeLoading" @click="confirmFreeze">确认停用</el-button>
+      </template>
+    </el-dialog>
     <InventoryTrace ref="traceRef" />
+    <FrozenBatchLoss ref="lossRef" @submit="refreshAfterDisposal" />
   </section>
 </template>
 
 <style scoped>
+.freeze-title { display: flex; align-items: center; gap: 10px; color: #f56c6c; font-size: 20px; font-weight: 600; }
+.freeze-title .el-icon { font-size: 24px; }
+.freeze-details { padding: 14px 16px; background: #f5f7fa; border-radius: 4px; }
+.freeze-details > div { display: flex; gap: 12px; padding: 6px 0; }
+.freeze-details span { width: 84px; color: #606266; flex-shrink: 0; }
+.freeze-details strong { color: #303133; font-weight: 500; overflow-wrap: anywhere; }
+.freeze-details .freeze-quantity { color: #67c23a; font-size: 18px; font-weight: 600; }
+.freeze-reason-label { margin: 20px 0 8px; font-weight: 600; }
+.freeze-notice { margin-top: 20px; padding: 12px 16px; color: #f56c6c; background: #fef0f0; line-height: 1.8; }
+
 .inventory-page {
   height: 100%;
   display: flex;

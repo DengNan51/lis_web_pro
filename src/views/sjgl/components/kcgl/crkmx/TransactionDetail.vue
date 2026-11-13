@@ -25,7 +25,8 @@ const statusName = (source, status) => {
     requisition: { 4: "已出库" },
     transfer: { 1: "未完成", 2: "已完成" },
     adjustmentIn: { 2: "已审批" },
-    adjustmentOut: { 2: "已审批" }
+    adjustmentOut: { 2: "已审批" },
+    batchDisposal: { 2: "已出库" }
   };
   return names[source]?.[String(status)] || "";
 };
@@ -152,8 +153,8 @@ defineExpose({ open });
         <h4>{{ { damage: "报损", loss: "盘亏", profit: "盘盈", return: "退库" }[detail.type] || detail.label }}原因说明</h4>
         <p v-if="detail.remark" class="reason">备注：{{ detail.remark }}</p>
         <div v-if="detail.auditUserName || detail.auditTime" class="audit-info">
-          <span v-if="detail.auditUserName">审核人: {{ detail.auditUserName }}</span>
-          <span v-if="detail.auditTime">审核时间: {{ detail.auditTime }}</span>
+          <span v-if="detail.auditUserName">{{ detail.source === "batchDisposal" ? "出库人" : "审核人" }}: {{ detail.auditUserName }}</span>
+          <span v-if="detail.auditTime">{{ detail.source === "batchDisposal" ? "出库时间" : "审核时间" }}: {{ detail.auditTime }}</span>
         </div>
       </template>
     </div>

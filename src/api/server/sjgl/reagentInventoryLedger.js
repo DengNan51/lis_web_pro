@@ -5,6 +5,10 @@ export const ledger_page_api = (data) => {
   return http.request("post", "/reagent/stock/ledger/page", { data });
 };
 
+export const ledger_freeze_api = (data) => {
+  return http.request("post", "/reagent/stock/ledger/batch/freeze", { data });
+};
+
 // 库存明细统计
 export const ledger_summary_api = (data) => {
   return http.request("post", "/reagent/stock/ledger/summary", { data });
@@ -44,3 +48,10 @@ export const transaction_detail_api = (source, id) => {
 export const transaction_export_api = (data) => {
   return http.request("post", "/reagent/transaction/export", { data, responseType: "blob", skipAutoDownload: true });
 };
+
+// 从停用批次创建报损或退货出库单
+export const ledger_batch_loss_out_api = (data) => {
+  return http.request("post", "/reagent/stock/ledger/batch/lossOut", { data });
+};
+
+export const ledger_batch_loss_stocks_api = (id) => http.request("get", `/reagent/stock/ledger/batch/lossOut/stocks/${id}`);

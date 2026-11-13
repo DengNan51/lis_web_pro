@@ -18,7 +18,8 @@ const labels = {
   return: "退库入库",
   profit: "盘盈入库",
   damage: "破损出库",
-  loss: "盘亏出库"
+  loss: "盘亏出库",
+  returnOut: "退货出库"
 };
 const displayLabels = {
   receipt: "入库",
@@ -28,7 +29,8 @@ const displayLabels = {
   return: "退库",
   profit: "盘盈",
   damage: "报损",
-  loss: "盘亏"
+  loss: "盘亏",
+  returnOut: "退货出库"
 };
 const types = [
   { value: "", label: "全部单据类型" },
@@ -43,6 +45,7 @@ const colors = {
   outbound: "#409eff",
   damage: "#f56c6c",
   loss: "#d89549",
+  returnOut: "#d89549",
   transfer: "#409eff",
   transferPending: "#409eff"
 };
@@ -91,7 +94,7 @@ const getListApi = async (params) => {
       quantity:
         item.quantity === null || item.quantity === undefined
           ? ""
-          : `${["receipt", "return", "profit"].includes(item.type) ? "+" : ["outbound", "damage", "loss"].includes(item.type) ? "-" : ""}${item.quantity}${item.unit || ""}`,
+          : `${["receipt", "return", "profit"].includes(item.type) ? "+" : ["outbound", "damage", "loss", "returnOut"].includes(item.type) ? "-" : ""}${item.quantity}${item.unit || ""}`,
       color: colors[item.type]
     }));
   return result;

@@ -17,7 +17,8 @@ const labels = {
   return: "退库入库",
   profit: "盘盈入库",
   damage: "破损出库",
-  loss: "盘亏出库"
+  loss: "盘亏出库",
+  returnOut: "退货出库"
 };
 let traceRequest = 0,
   openRequest = 0;
@@ -36,12 +37,12 @@ const load = async () => {
       key: `${item.source}-${item.id}`,
       title: labels[item.type],
       date: item.effectiveTime,
-      color: item.type === "outbound" || item.type === "damage" || item.type === "loss" ? "#e6a23c" : "#67c23a",
+      color: item.type === "outbound" || item.type === "damage" || item.type === "loss" || item.type === "returnOut" ? "#e6a23c" : "#67c23a",
       details: [
         item.orderNo && `关联单号: ${item.orderNo}`,
         item.quantity !== null &&
           item.quantity !== undefined &&
-          `数量: ${["receipt", "return", "profit"].includes(item.type) ? "+" : ["outbound", "damage", "loss"].includes(item.type) ? "-" : ""}${item.quantity} ${item.unit || ""}`,
+          `数量: ${["receipt", "return", "profit"].includes(item.type) ? "+" : ["outbound", "damage", "loss", "returnOut"].includes(item.type) ? "-" : ""}${item.quantity} ${item.unit || ""}`,
         item.operator && `操作人: ${item.operator}`,
         item.source === "receipt" && item.supplier && `供应商: ${item.supplier}`,
         item.type === "outbound" && item.departmentName && `领用科室: ${item.departmentName}`,
@@ -92,8 +93,8 @@ defineExpose({ open });
         当前结存:
         <strong>{{ stock.quantity }} {{ stock.packageUnit }}</strong>
       </span>
-      <span v-if="stock.unitPrice !== null && stock.unitPrice !== undefined">单价: ¥{{ Number(stock.unitPrice).toFixed(2) }}</span>
-      <span v-if="stock.totalValue !== null && stock.totalValue !== undefined">总价值: ¥{{ Number(stock.totalValue).toFixed(2) }}</span>
+      <span v-if="stock.unitPrice != null">单价: ¥{{ Number(stock.unitPrice).toFixed(2) }}</span>
+      <span v-if="stock.totalValue != null">总价值: ¥{{ Number(stock.totalValue).toFixed(2) }}</span>
       <span v-if="stock.performanceStatus">性能验证: {{ stock.performanceStatus }}</span>
     </div>
     <h4 class="trace-heading">出入库及流转流水</h4>
