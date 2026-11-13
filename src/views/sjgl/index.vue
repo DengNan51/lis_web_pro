@@ -21,6 +21,7 @@ import InventoryWarning from "./components/kcgl/kcyj/InventoryWarning.vue";
 import InventoryLedger from "./components/kcgl/kcmx/InventoryLedger.vue";
 import InventoryTransactions from "./components/kcgl/crkmx/InventoryTransactions.vue";
 import InventoryChanges from "./components/kcgl/kcbhb/InventoryChanges.vue";
+import BatchVerification from "./components/phxnyz/index.vue";
 
 const activeKey = ref("ckgl");
 // 当前菜单配置的组件参数。
@@ -47,7 +48,8 @@ const componentMap = {
   kcyj: InventoryWarning,
   kcmx: InventoryLedger,
   crkmx: InventoryTransactions,
-  kcbhb: InventoryChanges
+  kcbhb: InventoryChanges,
+  phxnyz: BatchVerification
 };
 
 // 仅叶子菜单切换右侧内容，未实现的功能暂时保持空白。
@@ -109,7 +111,8 @@ const treeData = ref([
       { path: "crkmx", menuName: "出入库明细", attrs: {} },
       { path: "kcbhb", menuName: "库存变化报表", attrs: {} }
     ]
-  }
+  },
+  { path: "phxnyz", menuName: "批号性能验证", attrs: {} },
 ]);
 </script>
 
