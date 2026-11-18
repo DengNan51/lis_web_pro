@@ -1,187 +1,183 @@
 <script setup>
-import { ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import ComparisonChart from "./ComparisonChart.vue";
 import VerificationIcon from "./VerificationIcon.vue";
-// 标准 ECharts option；替换 series.data 即可更新曲线与坐标范围。
-const chartOption = ref({
-  tooltip: { trigger: "axis" },
-  legend: { data: ["样本结果", "y = x"] },
-  grid: { left: 60, right: 30, top: 50, bottom: 60, containLabel: true },
-  xAxis: { type: "value", name: "旧批次结果", nameLocation: "middle", nameGap: 35 },
-  yAxis: { type: "value", name: "新批次结果" },
-  series: [
-    { name: "样本结果", type: "line", symbolSize: 8, itemStyle: { color: "#409eff" }, data: [[2, 1.9], [3, 3.1], [4, 3.8], [5, 5.1], [6, 5.8], [7, 6.9]] },
-    { name: "y = x", type: "line", symbol: "none", lineStyle: { color: "#67c23a", type: "dashed" }, data: [[0, 0], [7, 7]] }
-  ]
+import { formatVerifyNumber as fmt, getVerifyAnalysis, getVerifyTaskOptions } from "@/api/server/sjgl/reagentVerify";
+
+const taskId = defineModel("taskId", { type: Number, default: null });
+
+const loading = ref(false);
+const taskOptions = ref([]);
+const analysis = ref(null);
+const expanded = ref([]);
+const task = computed(() => analysis.value?.task);
+const itemLabel = (item) => item.itemShortName || item.itemCode || item.itemName;
+const resultText = (item) => (item.passed === true ? "通过" : item.passed === false ? "未通过" : "待判定");
+const resultType = (item) => (item.passed === true ? "success" : item.passed === false ? "danger" : "warning");
+
+// 结论横幅：任一项目未判定为进行中，否则按通过/未通过数量给出结论。
+const banner = computed(() => {
+  const data = analysis.value;
+  if (!data) return null;
+  if (!data.itemTotal) return { tone: "pending", title: "暂无项目", text: "该任务没有验证项目" };
+  if (data.pendingCount) return { tone: "pending", title: "验证进行中", text: `${data.pendingCount} 个项目有效标本数不足（每个项目至少需要 ${data.minSampleCount} 个新旧结果都有的标本）` };
+  if (!data.failedCount) return { tone: "passed", title: "验证通过", text: `所有 ${data.itemTotal} 个项目均满足判定标准` };
+  return { tone: "failed", title: data.passedCount ? "部分未通过" : "验证未通过", text: `${data.failedCount} 个项目偏差超出允许误差（TEa）` };
 });
-const task = ref("YZ202610-0001");
-const expanded = ref(["WBC"]);
-// 原型统计值与结论为静态样例，不参与真实验证计算。
-const projects = [
-  { code: "WBC", name: "白细胞", passed: true },
-  { code: "CRP", name: "C反应蛋白", passed: false }
-];
-const indicators = [
-  { label: "样本数量", value: "6" },
-  { label: "旧批次均值", value: "6.5" },
-  { label: "新批次均值", value: "6.4" },
-  { label: "旧批次SD", value: "2.3" },
-  { label: "新批次SD", value: "2.3" }
-];
+
+// 散点为各标本新旧结果，叠加回归线 y = ax + b 与理想线 y = x。
+const chartOption = (item) => {
+  const points = (item.points || []).map(([x, y]) => [Number(x), Number(y)]);
+  const values = points.flat();
+  const low = values.length ? Math.min(...values) : 0;
+  const high = values.length ? Math.max(...values) : 1;
+  const xs = points.map(([x]) => x);
+  const series = [
+    { name: "样本结果", type: "scatter", symbolSize: 9, itemStyle: { color: "#409eff" }, data: points },
+    { name: "y = x", type: "line", symbol: "none", lineStyle: { color: "#67c23a", type: "dashed" }, data: [[low, low], [high, high]] }
+  ];
+  if (item.slope !== null && item.slope !== undefined && xs.length) {
+    const a = Number(item.slope);
+    const b = Number(item.intercept);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    series.push({ name: "回归线", type: "line", symbol: "none", lineStyle: { color: "#e6a23c" }, data: [[minX, a * minX + b], [maxX, a * maxX + b]] });
+  }
+  return {
+    tooltip: { trigger: "item", formatter: (params) => (params.seriesName == "样本结果" ? `旧批次：${params.value[0]}<br/>新批次：${params.value[1]}` : params.seriesName) },
+    legend: { data: series.map((serie) => serie.name) },
+    grid: { left: 60, right: 30, top: 50, bottom: 60, containLabel: true },
+    xAxis: { type: "value", name: "旧批次结果", nameLocation: "middle", nameGap: 35, scale: true },
+    yAxis: { type: "value", name: "新批次结果", scale: true },
+    series
+  };
+};
+// 图表配置按项目缓存，避免折叠面板展开时重复生成导致图表重绘。
+const chartOptions = computed(() => Object.fromEntries((analysis.value?.items || []).map((item) => [item.itemId, chartOption(item)])));
+const equation = (item) => {
+  if (item.slope === null || item.slope === undefined) return "-";
+  const b = Number(item.intercept);
+  return `y = ${fmt(item.slope)}x ${b < 0 ? "-" : "+"} ${fmt(Math.abs(b))}`;
+};
+
+const loadTaskOptions = async () => {
+  const res = await getVerifyTaskOptions();
+  taskOptions.value = res.data || [];
+  if (!taskId.value && taskOptions.value.length) taskId.value = taskOptions.value[0].id;
+};
+const loadAnalysis = async () => {
+  analysis.value = null;
+  if (!taskId.value) return;
+  loading.value = true;
+  try {
+    const res = await getVerifyAnalysis(taskId.value);
+    analysis.value = res.data;
+    // 默认展开第一个未通过的项目，没有则展开第一个项目。
+    const first = res.data.items.find((item) => item.passed === false) || res.data.items[0];
+    expanded.value = first ? [first.itemId] : [];
+  } finally {
+    loading.value = false;
+  }
+};
+
+watch(taskId, loadAnalysis);
+onMounted(async () => {
+  const initial = taskId.value;
+  await loadTaskOptions();
+  if (taskId.value === initial) loadAnalysis();
+});
 </script>
 
 <template>
-  <section>
+  <section v-loading="loading">
     <div class="toolbar">
-      <h3 class="section-title analysis-title">
-        验证数据统计分析
-      </h3>
+      <h3 class="section-title analysis-title">验证数据统计分析</h3>
       <span>验证任务</span>
-      <el-select v-model="task" style="width: 220px"><el-option label="YZ202610-0001" value="YZ202610-0001" /></el-select>
+      <el-select v-model="taskId" filterable placeholder="请选择验证任务" style="width: 260px">
+        <el-option v-for="item in taskOptions" :key="item.id" :label="item.taskNo" :value="item.id"><span>{{ item.taskNo }}</span><span class="option-hint">{{ item.instrumentName }}</span></el-option>
+      </el-select>
     </div>
-    <div class="metadata">
-      <span>任务编号：{{ task }}</span>
-      <span>仪器：XXXX</span>
-      <span>更换试剂：XXXX</span>
-      <span>批次（旧 → 新）：2025233 → 20262323</span>
-      <span>操作人：XXXX</span>
-      <span>验证日期：XXXX</span>
-    </div>
-    <div class="result-banner">
-      <div>
-        <VerificationIcon name="passed" class="result-icon" />
-        <strong>验证通过</strong>
-        <p>所有8个项目均满足判定标准</p>
+    <el-empty v-if="!analysis && !loading" description="暂无验证任务，请先在“验证任务”中新建" />
+    <template v-if="analysis">
+      <div class="metadata">
+        <span>任务编号：{{ task.taskNo }}</span>
+        <span>仪器：{{ task.instrumentName }}</span>
+        <span>更换试剂：{{ task.productName }}</span>
+        <span>批次（旧 → 新）：{{ task.oldBatchNo }} → {{ task.newBatchNo }}</span>
+        <span>操作人：{{ task.verifyUserName || "-" }}</span>
+        <span>验证日期：{{ task.verifyDate || "-" }}</span>
       </div>
-      <div>
-        项目总数
-        <strong>8</strong>
+      <div class="result-banner" :class="banner.tone">
+        <div>
+          <VerificationIcon :name="banner.tone == 'passed' ? 'passed' : banner.tone == 'failed' ? 'failed' : 'running'" class="result-icon" />
+          <strong>{{ banner.title }}</strong>
+          <p>{{ banner.text }}</p>
+        </div>
+        <div>项目总数<strong>{{ analysis.itemTotal }}</strong></div>
+        <div>通过<strong>{{ analysis.passedCount }}</strong></div>
+        <div>未通过<strong>{{ analysis.failedCount }}</strong></div>
+        <div v-if="analysis.pendingCount">待判定<strong>{{ analysis.pendingCount }}</strong></div>
       </div>
-      <div>
-        通过
-        <strong>8</strong>
+      <div class="toolbar">
+        <el-tag v-for="item in analysis.items" :key="item.itemId" :type="resultType(item)">{{ itemLabel(item) }} {{ resultText(item) }}</el-tag>
       </div>
-      <div>
-        未通过
-        <strong>0</strong>
-      </div>
-    </div>
-    <div class="toolbar">
-      <el-tag v-for="code in ['WBC', 'RBC', 'PLT', 'HGB', 'HCT']" :key="code" type="success">{{ code }} 通过</el-tag>
-      <el-tag type="danger">CRP 未通过</el-tag>
-    </div>
-    <el-collapse v-model="expanded">
-      <el-collapse-item v-for="project in projects" :key="project.code" :name="project.code">
-        <template #title>
-          <strong>{{ project.code }} - {{ project.name }}</strong>
-          <el-tag class="status-tag" :type="project.passed ? 'success' : 'danger'">{{ project.passed ? "通过" : "未通过" }}</el-tag>
-        </template>
-        <template v-if="project.code == 'WBC'">
-          <h4>基础统计</h4>
+      <el-collapse v-model="expanded">
+        <el-collapse-item v-for="item in analysis.items" :key="item.itemId" :name="item.itemId">
+          <template #title>
+            <strong>{{ item.itemCode }} - {{ item.itemName }}</strong>
+            <el-tag class="status-tag" :type="resultType(item)">{{ resultText(item) }}</el-tag>
+            <span class="muted conclusion">{{ item.conclusion }}</span>
+          </template>
+          <h4>基础统计<span v-if="item.unit" class="muted">（单位：{{ item.unit }}）</span></h4>
           <div class="indicator-grid">
-            <div v-for="item in indicators" :key="item.label">
-              <span>{{ item.label }}</span>
-              <strong>{{ item.value }}</strong>
-            </div>
+            <div>样本数量<strong>{{ item.sampleCount }}</strong></div>
+            <div>旧批次均值 x̄<strong>{{ fmt(item.oldMean) }}</strong></div>
+            <div>新批次均值 ȳ<strong>{{ fmt(item.newMean) }}</strong></div>
+            <div>旧批次 SD<strong>{{ fmt(item.oldSd) }}</strong></div>
+            <div>新批次 SD<strong>{{ fmt(item.newSd) }}</strong></div>
           </div>
           <h4>方法比对</h4>
           <div class="indicator-grid">
-            <div>
-              偏差百分比
-              <strong>6</strong>
-            </div>
-            <div>
-              相关系数 r
-              <strong>6.5</strong>
-            </div>
-            <div>
-              回归斜率 a
-              <strong>6.4</strong>
-            </div>
-            <div>
-              回归截距 b
-              <strong>2.3</strong>
-            </div>
-            <div>
-              回归方程
-              <strong>y = ax + b</strong>
-            </div>
+            <div>偏差百分比<strong :class="resultType(item)">{{ item.biasPercent === null ? "-" : `${fmt(item.biasPercent)}%` }}</strong></div>
+            <div>允许误差 TEa<strong>±{{ fmt(item.tea) }}%</strong></div>
+            <div>相关系数 r<strong>{{ fmt(item.r) }}</strong></div>
+            <div>回归斜率 a<strong>{{ fmt(item.slope) }}</strong></div>
+            <div>回归截距 b<strong>{{ fmt(item.intercept) }}</strong></div>
+            <div>回归方程<strong class="equation">{{ equation(item) }}</strong></div>
           </div>
-          <div class="chart-panel">
+          <div v-if="item.points.length" class="chart-panel">
             <h4>新旧批次结果比对</h4>
-            <ComparisonChart :option="chartOption" />
+            <ComparisonChart :option="chartOptions[item.itemId]" />
           </div>
-        </template>
-        <p v-else class="muted">该项目验证未通过，原型未提供详细统计数据。</p>
-      </el-collapse-item>
-    </el-collapse>
+        </el-collapse-item>
+      </el-collapse>
+      <p class="muted formula">
+        计算方法：x 为旧批次结果，y 为新批次结果；r = Σ(xi−x̄)(yi−ȳ) / (√Σ(xi−x̄)² · √Σ(yi−ȳ)²)，a = r · SDy / SDx，b = ȳ − a · x̄；
+        偏差百分比 = (ȳ − x̄) / x̄ × 100%，|偏差| ≤ TEa 判定为通过。
+      </p>
+    </template>
   </section>
 </template>
 
 <style scoped>
-.analysis-title {
-  flex: 1;
-  margin: 0;
-}
-.metadata {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px 32px;
-  padding: 16px;
-  background: #f5f7fa;
-  font-size: 13px;
-  margin-bottom: 20px;
-}
-.result-banner {
-  display: flex;
-  align-items: center;
-  gap: 60px;
-  padding: 20px 24px;
-  margin-bottom: 20px;
-  background: #f0f9eb;
-  border: 1px solid #e1f3d8;
-  border-radius: 4px;
-  color: #529b2e;
-}
-.result-banner > div:first-child {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 42px 1fr;
-  column-gap: 16px;
-  align-items: center;
-}
+.analysis-title { flex: 1; margin: 0; }
+.option-hint { float: right; margin-left: 16px; color: #909399; font-size: 12px; }
+.metadata { display: flex; flex-wrap: wrap; gap: 20px 32px; padding: 16px; background: #f5f7fa; font-size: 13px; margin-bottom: 20px; }
+.result-banner { display: flex; align-items: center; gap: 60px; padding: 20px 24px; margin-bottom: 20px; border-radius: 4px; background: #f0f9eb; border: 1px solid #e1f3d8; color: #529b2e; }
+.result-banner.failed { background: #fef0f0; border-color: #fde2e2; color: #c45656; }
+.result-banner.pending { background: #fdf6ec; border-color: #faecd8; color: #b88230; }
+.result-banner > div:first-child { flex: 1; display: grid; grid-template-columns: 42px 1fr; column-gap: 16px; align-items: center; }
 .result-banner .result-icon { grid-row: span 2; }
 .result-banner > div:first-child p { margin: 6px 0 0; }
-.result-banner strong {
-  display: block;
-  font-size: 24px;
-}
-.result-banner p {
-  margin-bottom: 0;
-  font-size: 13px;
-}
-.status-tag {
-  margin-left: 16px;
-}
-.indicator-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 16px;
-  padding: 18px;
-  background: #f5f7fa;
-  color: #606266;
-}
-.indicator-grid strong {
-  display: block;
-  margin-top: 8px;
-  font-size: 20px;
-  color: #303133;
-  font-weight: 500;
-}
-.chart-panel {
-  margin-top: 20px;
-  padding: 0 20px;
-  border: 1px solid #e5e6eb;
-  border-radius: 4px;
-}
+.result-banner strong { display: block; font-size: 24px; }
+.result-banner p { margin-bottom: 0; font-size: 13px; }
+.status-tag { margin-left: 16px; }
+.conclusion { margin-left: 16px; font-weight: normal; }
+.indicator-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; padding: 18px; background: #f5f7fa; color: #606266; }
+.indicator-grid strong { display: block; margin-top: 8px; font-size: 20px; color: #303133; font-weight: 500; }
+.indicator-grid strong.success { color: #529b2e; }
+.indicator-grid strong.danger { color: #c45656; }
+.indicator-grid .equation { font-size: 16px; }
+.chart-panel { margin-top: 20px; padding: 0 20px; border: 1px solid #e5e6eb; border-radius: 4px; }
+.formula { line-height: 22px; }
 </style>

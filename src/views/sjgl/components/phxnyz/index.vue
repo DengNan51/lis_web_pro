@@ -16,8 +16,13 @@ const tabs = [
   { name: "analysis", label: "分析验证" },
   { name: "equipment", label: "设备管理" }
 ];
+// 数据录入与分析验证共用当前选中的任务，从任务列表点“录入/分析”时带入。
+const currentTaskId = ref(null);
 // 首页入口与顶部页签共用同一切换状态。
-const switchTab = (name) => { activeTab.value = name; };
+const switchTab = (name, taskId) => {
+  if (taskId) currentTaskId.value = taskId;
+  activeTab.value = name;
+};
 </script>
 
 <template>
@@ -30,8 +35,8 @@ const switchTab = (name) => { activeTab.value = name; };
       <VerificationHome v-if="activeTab == 'home'" @navigate="switchTab" />
       <ItemPackages v-else-if="activeTab == 'items'" />
       <VerificationTasks v-else-if="activeTab == 'tasks'" @navigate="switchTab" />
-      <DataEntry v-else-if="activeTab == 'entry'" />
-      <VerificationAnalysis v-else-if="activeTab == 'analysis'" />
+      <DataEntry v-else-if="activeTab == 'entry'" v-model:task-id="currentTaskId" @navigate="switchTab" />
+      <VerificationAnalysis v-else-if="activeTab == 'analysis'" v-model:task-id="currentTaskId" />
       <Equipment v-else-if="activeTab == 'equipment'" />
     </main>
   </section>
