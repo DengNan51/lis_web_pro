@@ -49,6 +49,16 @@ const switchTab = (name, taskId) => {
 .verification-tabs :deep(.el-tabs__header) { margin-bottom: 0; }
 .verification-tabs :deep(.el-tabs__content) { display: none; }
 .verification-content { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
+/* 表格填满页面剩余空间，筛选、统计和分页保持自身高度。 */
+.verification-content :deep(.verification-table-page) { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.verification-content :deep(.verification-table-page > *) { flex-shrink: 0; }
+.verification-content :deep(.verification-table-page > .el-table) { flex: 1; min-height: 0; }
+/* 弹窗传送到 body 后仍使用统一的表格伸展布局。 */
+:global(.verification-table-dialog) { height: 80vh; margin-top: 10vh; display: flex; flex-direction: column; }
+:global(.verification-table-dialog > .el-dialog__header), :global(.verification-table-dialog > .el-dialog__footer) { flex-shrink: 0; }
+:global(.verification-table-dialog > .el-dialog__body) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+:global(.verification-table-dialog > .el-dialog__body > *) { flex-shrink: 0; }
+:global(.verification-table-dialog > .el-dialog__body > .el-table) { flex: 1; min-height: 0; }
 .verification-content :deep(.section-title) { margin: 0 0 16px; font-size: 14px; font-weight: bold; }
 .verification-content :deep(.summary-grid) { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 20px; }
 .verification-content :deep(.summary-card) { padding: 18px 20px; border: 1px solid #e5e6eb; border-left: 3px solid var(--el-color-primary); border-radius: 4px; background: #fff; }

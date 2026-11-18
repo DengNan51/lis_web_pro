@@ -114,7 +114,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section v-loading="loading">
+  <section v-loading="loading" class="verification-table-page">
     <div class="toolbar">
       <h3 class="section-title entry-title">数据录入</h3>
       <span>验证任务</span>
@@ -138,7 +138,7 @@ onMounted(async () => {
         <el-button class="save-button" type="primary" plain :loading="saving" @click="saveRows">保存新批号验证数据</el-button>
         <el-button @click="emit('navigate', 'analysis', taskId)"><VerificationIcon name="analysis" class="action-icon" />查看分析</el-button>
       </div>
-      <el-table :data="rows" border>
+      <el-table :data="rows" border height="100%">
         <el-table-column type="index" label="行号" width="65" fixed="left" />
         <el-table-column label="检验日期" width="170" fixed="left"><template #default="{ row }"><el-date-picker v-model="row.testDate" type="date" value-format="YYYY-MM-DD" placeholder="选择日期" style="width: 100%" /></template></el-table-column>
         <el-table-column label="样本号" width="130" fixed="left"><template #default="{ row }"><el-input v-model="row.sampleNo" maxlength="50" :title="row.barCode ? `条码号：${row.barCode}` : ''" /></template></el-table-column>

@@ -66,7 +66,7 @@ const confirmImport = () => {
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="引入历史数据查询" width="1000px" append-to-body :close-on-click-modal="false">
+  <el-dialog v-model="visible" class="verification-table-dialog" title="引入历史数据查询" width="1000px" append-to-body :close-on-click-modal="false">
     <el-tabs v-model="queryType">
       <el-tab-pane label="条码号查询" name="barcode" />
       <el-tab-pane label="项目结果区间查询" name="range" />
@@ -83,7 +83,7 @@ const confirmImport = () => {
       <div class="query-action"><el-button type="primary" :loading="loading" @click="query">查询</el-button></div>
     </div>
     <p class="muted">只查询本任务所在仪器上的结果，最多返回 200 份报告；非数字结果不显示。</p>
-    <el-table v-loading="loading" :data="records" border max-height="360" @selection-change="(rows) => (selected = rows)">
+    <el-table v-loading="loading" :data="records" border height="100%" @selection-change="(rows) => (selected = rows)">
       <el-table-column type="selection" width="48" />
       <el-table-column prop="barCode" label="条码号" min-width="140" />
       <el-table-column prop="sampleNo" label="样本号" width="100" />

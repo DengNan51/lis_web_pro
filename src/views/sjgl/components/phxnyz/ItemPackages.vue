@@ -111,7 +111,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section>
+  <section class="verification-table-page">
     <h3 class="section-title">项目套餐管理</h3>
     <div class="summary-grid">
       <StatisticCard label="套餐总数" :value="packages.length" icon="packages" tone="purple" />
@@ -125,7 +125,7 @@ onMounted(async () => {
       <el-button @click="loadPackages"><VerificationIcon name="search" class="action-icon" />查询</el-button>
       <el-button type="primary" @click="openDialog()"><VerificationIcon name="plus" class="action-icon" />新增套餐</el-button>
     </div>
-    <el-table v-loading="loading" :data="packages" border>
+    <el-table v-loading="loading" :data="packages" border height="100%">
       <el-table-column prop="packageName" label="套餐名称" min-width="180" />
       <el-table-column prop="instrumentName" label="关联仪器" min-width="220" />
       <el-table-column label="项目数" width="100"><template #default="{ row }">{{ row.items.length }}</template></el-table-column>
@@ -139,7 +139,7 @@ onMounted(async () => {
       </el-table-column>
     </el-table>
 
-    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑套餐 - 偏差设置' : '新增套餐 - 偏差设置'" width="960px" :close-on-click-modal="false">
+    <el-dialog v-model="dialogVisible" class="verification-table-dialog" :title="form.id ? '编辑套餐 - 偏差设置' : '新增套餐 - 偏差设置'" width="960px" :close-on-click-modal="false">
       <div class="form-fields">
         <label>套餐名称<el-input v-model="form.packageName" maxlength="100" placeholder="请输入套餐名称" /></label>
         <label>关联仪器<el-select v-model="form.instrumentId" filterable placeholder="请选择关联仪器" @change="(id) => loadInstrumentItems(id)"><el-option v-for="item in instruments" :key="item.id" :label="item.tname" :value="item.id" /></el-select></label>
@@ -151,7 +151,7 @@ onMounted(async () => {
         <el-input v-model="itemKeyword" class="item-filter" placeholder="筛选项目" clearable />
         <span class="muted">已勾选 {{ checkedCount }} / {{ items.length }}</span>
       </div>
-      <el-table v-loading="itemsLoading" :data="visibleItems" border max-height="420" empty-text="请先选择关联仪器，或该仪器未关联检验项目">
+      <el-table v-loading="itemsLoading" :data="visibleItems" border height="100%" empty-text="请先选择关联仪器，或该仪器未关联检验项目">
         <el-table-column width="48" align="center">
           <template #header><el-checkbox :model-value="allVisibleChecked" @change="toggleVisible" /></template>
           <template #default="{ row }"><el-checkbox v-model="row.checked" /></template>

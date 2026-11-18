@@ -19,7 +19,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section>
+  <section class="verification-table-page">
     <h3 class="section-title">设备管理</h3>
     <p class="muted description">仪器取自系统仪器设置（新增、停用请在仪器设置中维护），关联项目为该仪器各套餐中参与比对的项目</p>
     <div class="summary-grid">
@@ -27,7 +27,7 @@ onMounted(async () => {
       <StatisticCard label="启用" :value="enabledCount" icon="passed" tone="green" />
       <StatisticCard label="停用" :value="equipment.length - enabledCount" icon="failed" tone="red" />
     </div>
-    <el-table v-loading="loading" :data="equipment" border>
+    <el-table v-loading="loading" :data="equipment" border height="100%">
       <el-table-column prop="tname" label="设备名称" min-width="280" />
       <el-table-column prop="code" label="编号" min-width="150" />
       <el-table-column label="状态" width="130"><template #default="{ row }"><el-tag :type="row.status == 1 ? 'success' : 'info'">{{ row.status == 1 ? "启用" : "停用" }}</el-tag></template></el-table-column>

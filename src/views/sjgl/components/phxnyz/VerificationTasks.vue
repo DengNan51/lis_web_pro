@@ -110,7 +110,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section>
+  <section class="verification-table-page">
     <div class="toolbar"><h3 class="section-title task-title">验证任务管理</h3><el-button type="primary" @click="openCreate"><VerificationIcon name="plus" class="action-icon" />新增验证任务</el-button></div>
     <div class="summary-grid">
       <StatisticCard label="任务总数" :value="statistics.total" icon="total" tone="blue" />
@@ -125,7 +125,7 @@ onMounted(() => {
       </el-select>
       <el-button @click="search"><VerificationIcon name="search" class="action-icon" />查询</el-button>
     </div>
-    <el-table v-loading="loading" :data="tasks" border>
+    <el-table v-loading="loading" :data="tasks" border height="100%">
       <el-table-column prop="taskNo" label="任务编号" min-width="150" />
       <el-table-column prop="instrumentName" label="验证仪器" min-width="190" />
       <el-table-column prop="productName" label="更换试剂" min-width="150" />
