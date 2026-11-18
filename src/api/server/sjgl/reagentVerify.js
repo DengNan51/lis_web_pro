@@ -8,15 +8,6 @@ import { http } from "@/api/index";
  * 任务状态取 ReagentVerifyStatusEnum：1-进行中，2-通过，3-未通过，4-部分未通过。
  */
 
-// 任务状态选项 [{ label, value }]，来自后端 ReagentVerifyStatusEnum
-export const getVerifyStatusOptions = async () => {
-  const res = await http.request("post", "/pub/dict/types", { data: ["ReagentVerifyStatusEnum"] });
-  return (res.data?.ReagentVerifyStatusEnum || []).map((item) => ({ label: item.name, value: item.value }));
-};
-
-// 状态标签颜色：进行中、通过、未通过、部分未通过
-export const VERIFY_STATUS_TAG = { 1: "warning", 2: "success", 3: "danger", 4: "danger" };
-
 // 统计值展示：空值显示“-”，去掉多余的 0
 export const formatVerifyNumber = (value) => (value === null || value === undefined || value === "" ? "-" : String(Number(value)));
 

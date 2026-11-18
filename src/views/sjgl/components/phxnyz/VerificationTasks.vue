@@ -6,9 +6,14 @@ import StatisticCard from "./StatisticCard.vue";
 import Pagination from "@/components/pagination/index.vue";
 import { getInstrumentList } from "@/api/server/sjgl/instrumentReagent";
 import { getEnabledProductList } from "@/api/server/sjgl/reagentBaseData";
-import { VERIFY_STATUS_TAG, createVerifyTask, getVerifyPackageList, getVerifyStatusOptions, getVerifyTaskPage, getVerifyTaskStatistics, removeVerifyTasks } from "@/api/server/sjgl/reagentVerify";
+import { createVerifyTask, getVerifyPackageList, getVerifyTaskPage, getVerifyTaskStatistics, removeVerifyTasks } from "@/api/server/sjgl/reagentVerify";
+import { useFixedDicts } from "@/hooks/useDicts";
 
 const emit = defineEmits(["navigate"]);
+
+// 任务状态枚举与标签颜色：进行中、通过、未通过、部分未通过。
+const { fixedDicts } = useFixedDicts(["ReagentVerifyStatusEnum"]);
+const VERIFY_STATUS_TAG = { 1: "warning", 2: "success", 3: "danger", 4: "danger" };
 
 const loading = ref(false);
 const tasks = ref([]);
@@ -17,7 +22,6 @@ const page = ref(1);
 const pageSize = ref(10);
 const keyword = ref("");
 const status = ref("");
-const statusOptions = ref([]);
 const statistics = ref({ total: 0, running: 0, passed: 0, failed: 0 });
 
 const loadTasks = async () => {
@@ -100,8 +104,7 @@ const submitCreate = async () => {
   }
 };
 
-onMounted(async () => {
-  statusOptions.value = await getVerifyStatusOptions();
+onMounted(() => {
   loadTasks();
 });
 </script>
@@ -118,7 +121,7 @@ onMounted(async () => {
     <div class="toolbar">
       <el-input v-model="keyword" placeholder="任务编号/仪器/试剂/批号" clearable style="width: 240px" @keyup.enter="search" @clear="search" />
       <el-select v-model="status" placeholder="全部状态" clearable style="width: 150px" @change="search">
-        <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+        <el-option v-for="item in fixedDicts.ReagentVerifyStatusEnum" :key="item.value" :label="item.name" :value="item.value" />
       </el-select>
       <el-button @click="search"><VerificationIcon name="search" class="action-icon" />查询</el-button>
     </div>

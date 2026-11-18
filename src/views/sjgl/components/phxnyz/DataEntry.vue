@@ -3,10 +3,13 @@ import { onMounted, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import VerificationIcon from "./VerificationIcon.vue";
 import HistoryQueryDialog from "./HistoryQueryDialog.vue";
-import { VERIFY_STATUS_TAG, getVerifyTaskData, getVerifyTaskOptions, saveVerifyTaskData } from "@/api/server/sjgl/reagentVerify";
+import { getVerifyTaskData, getVerifyTaskOptions, saveVerifyTaskData } from "@/api/server/sjgl/reagentVerify";
 
 const taskId = defineModel("taskId", { type: Number, default: null });
 const emit = defineEmits(["navigate"]);
+
+// 状态标签颜色：进行中、通过、未通过、部分未通过。
+const VERIFY_STATUS_TAG = { 1: "warning", 2: "success", 3: "danger", 4: "danger" };
 
 const DEFAULT_ROWS = 5;
 const NUMBER_PATTERN = /^-?\d+(\.\d+)?$/;
