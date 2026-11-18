@@ -89,7 +89,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section v-loading="loading">
+  <section v-loading="loading" class="analysis-page">
     <div class="toolbar">
       <h3 class="section-title analysis-title">验证数据统计分析</h3>
       <span>验证任务</span>
@@ -160,6 +160,8 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+/* 加载时撑满内容区，避免内容清空后动画挤在顶部工具栏。 */
+.analysis-page { min-height: 100%; }
 .analysis-title { flex: 1; margin: 0; }
 .option-hint { float: right; margin-left: 16px; color: #909399; font-size: 12px; }
 .metadata { display: flex; flex-wrap: wrap; gap: 20px 32px; padding: 16px; background: #f5f7fa; font-size: 13px; margin-bottom: 20px; }
@@ -173,6 +175,8 @@ onMounted(async () => {
 .result-banner p { margin-bottom: 0; font-size: 13px; }
 .status-tag { margin-left: 16px; }
 .conclusion { margin-left: 16px; font-weight: normal; }
+/* 统计分区标题统一上留 20px、下留 12px，避免紧贴折叠栏和卡片。 */
+.analysis-page h4 { margin: 20px 0 12px; line-height: 22px; }
 .indicator-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; padding: 18px; background: #f5f7fa; color: #606266; }
 .indicator-grid strong { display: block; margin-top: 8px; font-size: 20px; color: #303133; font-weight: 500; }
 .indicator-grid strong.success { color: #529b2e; }
