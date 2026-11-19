@@ -290,7 +290,7 @@ onMounted(async () => {
               <template #default="{ row }">
                 <el-button link type="primary" @click="traceRef.open(row)">追溯</el-button>
                 <el-button link :type="row.frozen ? 'success' : 'danger'" :disabled="freezeLoading" @click="toggleFrozen(row)">{{ row.frozen ? "解除" : "停用" }}</el-button>
-                <el-button v-if="row.frozen" link type="danger" @click="lossRef.open(row)">发起报损</el-button>
+                <el-button v-if="row.frozen && (row.batchQuantity ?? row.quantity) > 0" link type="danger" @click="lossRef.open(row)">发起报损</el-button>
               </template>
             </el-table-column>
           </el-table>

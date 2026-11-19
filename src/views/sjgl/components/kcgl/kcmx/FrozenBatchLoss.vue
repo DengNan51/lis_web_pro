@@ -29,9 +29,14 @@ const open = async (row) => {
       ledger_trace_value_api(row.id),
       getEnabledWarehouseList()
     ]);
-    if (options.code != 200 || price.code != 200 || warehouses.code != 200) throw new Error();
+    if (options.code != 200) throw new Error();
     items.value = (options.data || []).map((quantity) => ({ quantity }));
-    if (!items.value.length) throw new Error();
+    if (!items.value.length) {
+      visible.value = false;
+      ElMessage.warning("该批次已无库存，无法发起报损");
+      return;
+    }
+    if (price.code != 200 || warehouses.code != 200) throw new Error();
     stock.value.calculationUnitPrice = price.data?.calculationUnitPrice ?? null;
     keeperName.value = (warehouses.data || []).find((item) => String(item.id) == String(row.warehouseId))?.managerName || "";
   } catch {
