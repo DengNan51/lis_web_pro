@@ -75,13 +75,13 @@ const save = async () => {
   }
 };
 
-// 解除后将该记录放回候选，支持在同一弹窗内重新配置。
+// 解除后将该记录放回候选，重新添加时不沿用已解除关联的单次用量。
 const remove = async (row) => {
   if (busy.value) return;
   saving.value = true;
   try {
     await props.removeRelations({ ids: [row.id] });
-    rows.value.push({ ...row });
+    rows.value.push({ ...row, singleDosage: undefined });
   } finally {
     saving.value = false;
   }
