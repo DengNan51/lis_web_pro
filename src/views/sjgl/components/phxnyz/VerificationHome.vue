@@ -1,20 +1,32 @@
 <script setup>
+import { computed, onMounted, ref } from "vue";
 import VerificationIcon from "./VerificationIcon.vue";
 import StatisticCard from "./StatisticCard.vue";
+import { getVerifyHome } from "@/api/server/sjgl/reagentVerify";
+
 defineEmits(["navigate"]);
-// 原型示例统计仅用于静态展示，不参与业务计算。
-const statistics = [
-  { label: "验证任务总数", value: 10, icon: "total", tone: "blue" }, { label: "进行中任务", value: 1, icon: "running", tone: "orange" },
-  { label: "已通过", value: 7, icon: "passed", tone: "green" }, { label: "未通过", value: 3, icon: "failed", tone: "red" }, { label: "原始数据总量", value: 20, icon: "entry", tone: "purple" }
-];
-const modules = [
-  { title: "比对项目管理", subtitle: "TEST ITEMS", description: "维护检测项目的基础信息，包括项目代码、名称、单位、允许偏差等参数。", count: "启用项目：10", target: "items" },
-  { title: "检验项目", subtitle: "ITEM PACKAGES", description: "将仪器对应的检测项目组合成套餐，一次勾选自动带出所有关联项目。", count: "套餐总数：2", target: "items" },
-  { title: "验证任务管理", subtitle: "VERIFICATION TASKS", description: "查看试剂批次更换的验证任务及验证状态。", count: "任务总数：2", target: "tasks" },
-  { title: "比对数据录入", subtitle: "DATA ENTRY", description: "按标本行 × 项目列的网格形式，一次录入新旧批次的平行检测数据。", count: "数据总量：10", target: "entry" },
+const home = ref({ task: { total: 0, running: 0, passed: 0, failed: 0 }, sampleTotal: 0, packageTotal: 0, compareItemTotal: 0, instrumentTotal: 0 });
+
+const statistics = computed(() => [
+  { label: "验证任务总数", value: home.value.task.total, icon: "total", tone: "blue" },
+  { label: "进行中任务", value: home.value.task.running, icon: "running", tone: "orange" },
+  { label: "已通过", value: home.value.task.passed, icon: "passed", tone: "green" },
+  { label: "未通过", value: home.value.task.failed, icon: "failed", tone: "red" },
+  { label: "原始数据总量", value: home.value.sampleTotal, icon: "entry", tone: "purple" }
+]);
+const modules = computed(() => [
+  { title: "比对项目管理", subtitle: "TEST ITEMS", description: "维护参与比对的检测项目及允许偏差（TEa）等参数。", count: `参与比对项目：${home.value.compareItemTotal}`, target: "items" },
+  { title: "检验项目", subtitle: "ITEM PACKAGES", description: "将仪器对应的检测项目组合成套餐，一次勾选自动带出所有关联项目。", count: `套餐总数：${home.value.packageTotal}`, target: "items" },
+  { title: "验证任务管理", subtitle: "VERIFICATION TASKS", description: "查看试剂批次更换的验证任务及验证状态。", count: `任务总数：${home.value.task.total}`, target: "tasks" },
+  { title: "比对数据录入", subtitle: "DATA ENTRY", description: "按标本行 × 项目列的网格形式，一次录入新旧批次的平行检测数据。", count: `数据总量：${home.value.sampleTotal}`, target: "entry" },
   { title: "统计分析判定", subtitle: "STATISTICAL ANALYSIS", description: "展示偏差%、相关系数、回归方程和回归曲线，查看批次验证结果。", count: "", target: "analysis" },
-  { title: "仪器设备管理", subtitle: "EQUIPMENT", description: "维护检验科各类仪器设备的基础信息，包括名称、编号、型号等。", count: "仪器总数：2", target: "equipment" }
-];
+  { title: "仪器设备管理", subtitle: "EQUIPMENT", description: "查看参与批号验证的仪器设备及其比对项目。", count: `仪器总数：${home.value.instrumentTotal}`, target: "equipment" }
+]);
+
+onMounted(async () => {
+  const res = await getVerifyHome();
+  if (res.data) home.value = res.data;
+});
 </script>
 
 <template>
