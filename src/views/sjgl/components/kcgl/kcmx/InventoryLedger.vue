@@ -316,9 +316,9 @@ onMounted(async () => {
         <el-input v-model="freezeRemark" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="请输入补充说明" :disabled="freezeLoading" />
         <div class="freeze-notice">
           <strong>系统处理逻辑：</strong>
-          <div>1. 该批号用于申领和领用出库的可用库存为零，物理库存予以保留。</div>
-          <div>2. 系统将拦截该批号的申领和领用出库请求；直接出库暂未接入。</div>
-          <div>3. 建议将实物移至【隔离区/待处理区】，等待后续报损或退回。</div>
+          <div>1. 该批号可用库存将立即清零，物理库存予以保留。</div>
+          <div>2. 系统将拦截该批号的所有出库/申领请求。</div>
+          <div>3. 建议将实物移至【隔离区/待处理区】等待后续报损或退回。</div>
         </div>
       </template>
       <template #footer>
