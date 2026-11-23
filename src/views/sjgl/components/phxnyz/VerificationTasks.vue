@@ -149,7 +149,7 @@ onMounted(() => {
       <div class="create-fields">
         <label>验证仪器<el-select v-model="form.instrumentId" filterable placeholder="请选择验证仪器" @change="handleInstrumentChange"><el-option v-for="item in instruments" :key="item.id" :label="item.tname" :value="item.id" /></el-select></label>
         <label>项目套餐
-          <el-select v-model="form.packageId" :placeholder="form.instrumentId && !packageOptions.length ? '该仪器未配置比对套餐，请先到比对项目管理中新增' : '请选择项目套餐'" :disabled="!form.instrumentId">
+          <el-select v-model="form.packageId" :placeholder="form.instrumentId && !packageOptions.length ? '该仪器未配置比对套餐，请先到组合套餐中新增' : '请选择项目套餐'" :disabled="!form.instrumentId">
             <el-option v-for="item in packageOptions" :key="item.id" :label="item.packageName" :value="item.id"><span>{{ item.packageName }}</span><span class="option-hint">{{ packageItemsText(item) }}</span></el-option>
           </el-select>
         </label>

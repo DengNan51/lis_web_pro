@@ -16,7 +16,7 @@ const statistics = computed(() => [
 ]);
 const modules = computed(() => [
   { title: "比对项目管理", subtitle: "TEST ITEMS", description: "维护参与比对的检测项目及允许偏差（TEa）等参数。", count: `参与比对项目：${home.value.compareItemTotal}`, target: "items" },
-  { title: "检验项目", subtitle: "ITEM PACKAGES", description: "将仪器对应的检测项目组合成套餐，一次勾选自动带出所有关联项目。", count: `套餐总数：${home.value.packageTotal}`, target: "items" },
+  { title: "组合套餐", subtitle: "ITEM PACKAGES", description: "将仪器对应的检测项目组合成套餐，一次勾选自动带出所有关联项目。", count: `套餐总数：${home.value.packageTotal}`, target: "packages" },
   { title: "验证任务管理", subtitle: "VERIFICATION TASKS", description: "查看试剂批次更换的验证任务及验证状态。", count: `任务总数：${home.value.task.total}`, target: "tasks" },
   { title: "比对数据录入", subtitle: "DATA ENTRY", description: "按标本行 × 项目列的网格形式，一次录入新旧批次的平行检测数据。", count: `数据总量：${home.value.sampleTotal}`, target: "entry" },
   { title: "统计分析判定", subtitle: "STATISTICAL ANALYSIS", description: "展示偏差%、相关系数、回归方程和回归曲线，查看批次验证结果。", count: "", target: "analysis" },

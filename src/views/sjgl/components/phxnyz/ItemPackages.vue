@@ -12,8 +12,8 @@ const instruments = ref([]);
 const filterInstrumentId = ref(null);
 const keyword = ref("");
 
-// 套餐中参与比对的项目去重计数。
-const itemTotal = computed(() => new Set(packages.value.flatMap((pkg) => pkg.items.filter((item) => item.compareFlag == 1).map((item) => item.itemId))).size);
+// 同一项目跨套餐只计一次。
+const itemTotal = computed(() => new Set(packages.value.flatMap((pkg) => pkg.items.map((item) => item.itemId))).size);
 const itemLabel = (item) => item.itemShortName || item.itemName || item.itemCode;
 
 const loadPackages = async () => {
@@ -115,13 +115,13 @@ onMounted(async () => {
     <h3 class="section-title">项目套餐管理</h3>
     <div class="summary-grid">
       <StatisticCard label="套餐总数" :value="packages.length" icon="packages" tone="purple" />
-      <StatisticCard label="参与比对项目数" :value="itemTotal" icon="items" tone="blue" />
+      <StatisticCard label="项目总数" :value="itemTotal" icon="items" tone="blue" />
     </div>
     <div class="toolbar">
       <el-select v-model="filterInstrumentId" placeholder="全部仪器" clearable filterable style="width: 240px" @change="loadPackages">
         <el-option v-for="item in instruments" :key="item.id" :label="item.tname" :value="item.id" />
       </el-select>
-      <el-input v-model="keyword" placeholder="套餐名称/仪器名称" clearable style="width: 220px" @keyup.enter="loadPackages" @clear="loadPackages" />
+      <el-input v-model="keyword" placeholder="搜索套餐/仪器" clearable style="width: 220px" @keyup.enter="loadPackages" @clear="loadPackages" />
       <el-button @click="loadPackages"><VerificationIcon name="search" class="action-icon" />查询</el-button>
       <el-button type="primary" @click="openDialog()"><VerificationIcon name="plus" class="action-icon" />新增套餐</el-button>
     </div>
@@ -131,7 +131,7 @@ onMounted(async () => {
       <el-table-column label="项目数" width="100"><template #default="{ row }">{{ row.items.length }}</template></el-table-column>
       <el-table-column label="包含项目" min-width="260">
         <template #default="{ row }">
-          <el-tag v-for="item in row.items" :key="item.itemId" class="item-tag" :type="item.compareFlag == 1 ? 'primary' : 'info'" effect="plain">{{ itemLabel(item) }}<span class="tea">±{{ Number(item.tea) }}%</span></el-tag>
+          <el-tag v-for="item in row.items" :key="item.itemId" class="item-tag" :type="item.compareFlag == 1 ? 'primary' : 'info'" effect="plain">{{ itemLabel(item) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="操作" width="120">
@@ -169,7 +169,6 @@ onMounted(async () => {
 
 <style scoped>
 .item-tag { margin: 2px 8px 2px 0; }
-.tea { margin-left: 4px; opacity: .7; }
 .form-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 8px; }
 .form-fields label { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
 .batch-settings { display: flex; align-items: center; gap: 12px; padding: 16px; margin: 12px 0 16px; background: #f5f7fa; flex-wrap: wrap; }

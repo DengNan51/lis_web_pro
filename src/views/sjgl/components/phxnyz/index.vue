@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import VerificationHome from "./VerificationHome.vue";
 import ItemPackages from "./ItemPackages.vue";
+import VerificationItems from "./VerificationItems.vue";
 import VerificationTasks from "./VerificationTasks.vue";
 import DataEntry from "./DataEntry.vue";
 import VerificationAnalysis from "./VerificationAnalysis.vue";
@@ -11,6 +12,7 @@ const activeTab = ref("home");
 const tabs = [
   { name: "home", label: "首页" },
   { name: "items", label: "比对项目管理" },
+  { name: "packages", label: "组合套餐" },
   { name: "tasks", label: "验证任务" },
   { name: "entry", label: "数据录入" },
   { name: "analysis", label: "分析验证" },
@@ -33,7 +35,8 @@ const switchTab = (name, taskId) => {
     </el-tabs>
     <main class="verification-content">
       <VerificationHome v-if="activeTab == 'home'" @navigate="switchTab" />
-      <ItemPackages v-else-if="activeTab == 'items'" />
+      <VerificationItems v-else-if="activeTab == 'items'" />
+      <ItemPackages v-else-if="activeTab == 'packages'" />
       <VerificationTasks v-else-if="activeTab == 'tasks'" @navigate="switchTab" />
       <DataEntry v-else-if="activeTab == 'entry'" v-model:task-id="currentTaskId" @navigate="switchTab" />
       <VerificationAnalysis v-else-if="activeTab == 'analysis'" v-model:task-id="currentTaskId" />

@@ -44,6 +44,10 @@ const change = (row) => {
 const save = async () => {
   const items = [...changed.value.values()];
   if (!items.length) return ElMessage.warning("请先修改阈值");
+  // 提交前检查所有已修改批次，包括其他分页的修改。
+  if (items.some(({ upperLimit, lowerLimit }) => Number.isFinite(upperLimit) && upperLimit == lowerLimit)) {
+    return ElMessage.warning("库存上限和下限不能相同");
+  }
   saving.value = true;
   try {
     const res = await alertThresholdSave({ items });
