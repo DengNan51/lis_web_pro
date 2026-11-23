@@ -17,6 +17,12 @@ export const getVerifyHome = () => http.request("get", "/reagent/verify/home");
 // 设备管理：仪器列表，附带各仪器套餐中参与比对的项目
 export const getVerifyEquipmentList = () => http.request("get", "/reagent/verify/equipment/list");
 
+// 查询 LIS 单项及本机构参比设置。
+export const getVerifyItemPage = (data) => http.request("post", "/reagent/verify/item/page", { data });
+
+// 仅更新提交的参比状态或允许误差。
+export const updateVerifyItem = (data) => http.request("post", "/reagent/verify/item/update", { data });
+
 // 比对项目套餐列表（含项目），参数 { instrumentId, keyword }
 export const getVerifyPackageList = (data = {}) => http.request("post", "/reagent/verify/package/list", { data });
 
