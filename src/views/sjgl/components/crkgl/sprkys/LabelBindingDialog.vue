@@ -14,66 +14,25 @@ const activeRow = ref({});
 const progressData = ref({});
 const barcode = ref("");
 const barcodeInput = ref();
-const viewer = ref();
-const printPending = ref(false);
-const printedBarcode = ref("");
-const printFailed = ref(false);
 const previewLabel = ref(null);
 const previewConfig = ref(null);
 const previewError = ref("");
 const viewerEvents = ref(null);
-const viewerReady = ref(false);
 const orgId = computed(() => useSso().ssoData?.data?.orgId);
 const percentage = computed(() => (progressData.value.total ? (progressData.value.bound / progressData.value.total) * 100 : 0));
 let session = 0;
 let generation = 0;
 
-const printCurrent = async () => {
-  const value = progressData.value.currentBarcode;
-  if (!value || printPending.value) return;
-  if (!viewerReady.value) return prepareCurrent();
-  const current = session;
-  const instance = generation;
-  printedBarcode.value = "";
-  printFailed.value = false;
-  previewError.value = "";
-  printPending.value = true;
-  try {
-    const result = await viewer.value.printAuto("lis-barcode");
-    if (result === false || result?.success === false) throw new Error(result?.message || "打印失败");
-    if (visible.value && session === current && generation === instance && progressData.value.currentBarcode === value) {
-      printedBarcode.value = value;
-    }
-  } catch (error) {
-    if (visible.value && session === current && generation === instance) {
-      printFailed.value = true;
-      previewError.value = (error?.message || "打印失败") + "；重试前请检查打印机是否已经出纸";
-    }
-  } finally {
-    if (session === current && generation === instance) {
-      printPending.value = false;
-      if (printedBarcode.value && !scanning.value) {
-        await nextTick();
-        barcodeInput.value?.focus();
-      }
-    }
-  }
-};
-
-// 当前盒共用一个模板实例完成预览、数据校验和打印。
+// 预览仅展示当前待绑定标签，加载失败也不影响扫码绑定。
 const prepareCurrent = async () => {
   const value = progressData.value.currentBarcode;
-  if (!value) return;
   const current = session;
   const instance = ++generation;
   const valid = () => visible.value && session === current && generation === instance && progressData.value.currentBarcode === value;
   let dataValid = false;
-  let autoPrintStarted = false;
-  viewerReady.value = false;
   previewLabel.value = null;
   previewError.value = "";
-  printFailed.value = false;
-  printPending.value = true;
+  if (!value) return;
   try {
     const [res, config] = await Promise.all([
       getStockInPrintLabels(activeRow.value.stockInId, { detailId: activeRow.value.id, barcode: value }),
@@ -96,37 +55,23 @@ const prepareCurrent = async () => {
           && String(rows[0].detailId ?? "") === String(activeRow.value.id);
       },
       onReady: () => {
-        if (!valid() || autoPrintStarted) return;
-        printPending.value = false;
-        if (!dataValid) {
-          printFailed.value = true;
-          previewError.value = "模板数据与当前标签不匹配，请检查数据集配置";
-          return;
-        }
-        viewerReady.value = true;
-        autoPrintStarted = true;
-        printCurrent();
+        if (!valid()) return;
+        if (!dataValid) previewError.value = "模板数据与当前标签不匹配，请检查数据集配置";
       },
       onError: (error) => {
-        if (!valid()) return;
-        viewerReady.value = false;
-        printPending.value = false;
-        printFailed.value = true;
-        previewError.value = error?.message || "标签加载失败";
+        if (valid()) previewError.value = error?.message || "标签加载失败";
       }
     };
     previewConfig.value = config;
     previewLabel.value = labels[0];
   } catch (error) {
     if (valid()) {
-      printPending.value = false;
-      printFailed.value = true;
       previewError.value = error?.message || "标签加载失败";
     }
   }
 };
 
-const close = () => { session++; generation++; visible.value = false; printPending.value = false; printedBarcode.value = ""; };
+const close = () => { session++; generation++; visible.value = false; };
 
 // 绑定进度保存在后端，重新打开后从当前盒继续。
 const open = async (row) => {
@@ -135,9 +80,6 @@ const open = async (row) => {
   progressData.value = {};
   barcode.value = "";
   scanning.value = false;
-  printedBarcode.value = "";
-  printFailed.value = false;
-  printPending.value = false;
   previewLabel.value = null;
   previewConfig.value = null;
   previewError.value = "";
@@ -147,23 +89,26 @@ const open = async (row) => {
     const res = await getLabelProgress(row.id);
     if (!visible.value || session !== current) return;
     progressData.value = res.data || {};
-    await prepareCurrent();
+    prepareCurrent();
   } finally {
-    if (session === current) loading.value = false;
+    if (session === current) {
+      loading.value = false;
+      await nextTick();
+      if (visible.value && !progressData.value.complete) barcodeInput.value?.focus();
+    }
   }
 };
 
 const scan = async () => {
   const value = barcode.value.trim();
-  if (!value || scanning.value || printPending.value || progressData.value.complete || printedBarcode.value !== progressData.value.currentBarcode) return;
+  if (!value || loading.value || scanning.value || progressData.value.complete || !progressData.value.currentBarcode) return;
   const current = session;
   scanning.value = true;
   try {
     const res = await bindLabel({ detailId: activeRow.value.id, barcode: value });
     if (!visible.value || session !== current) return;
     progressData.value = res.data || {};
-    printedBarcode.value = "";
-    await prepareCurrent();
+    prepareCurrent();
   } finally {
     if (session === current) {
       barcode.value = "";
@@ -182,7 +127,7 @@ defineExpose({ open });
 <template>
   <el-dialog v-model="visible" title="条码绑定工作台" width="720px" append-to-body destroy-on-close :close-on-click-modal="false" :before-close="(done) => { close(); done(); }" @closed="emit('closed')">
     <div v-loading="loading">
-      <div class="text-[#e6a23c] mb-[20px]">请严格按照系统顺序，打印一张、贴一盒、扫一次</div>
+      <div class="text-[#e6a23c] mb-[20px]">请严格按照系统顺序，将已打印的条码贴到盒子上后逐盒扫描绑定</div>
       <div class="flex justify-between mb-[12px]"><span>绑贴进度</span><span>{{ progressData.bound || 0 }}/{{ progressData.total || 0 }}</span></div>
       <el-progress :percentage="percentage" :show-text="false" class="mb-[24px]" />
       <div class="font-bold mb-[12px]">当前标签预览</div>
@@ -190,20 +135,16 @@ defineExpose({ open });
       <div v-else class="border border-[#e5e6eb] rounded p-[12px]">
         <el-alert v-if="previewError" :title="previewError" type="warning" :closable="false" show-icon />
         <div v-if="previewLabel && previewConfig" class="label-preview">
-          <PdfViewer :key="previewLabel.barcode" ref="viewer" mode="realtime" :show-toolbar="false" :enable-download="false"
+          <PdfViewer :key="previewLabel.barcode" mode="realtime" :show-toolbar="false" :enable-download="false"
             :template-id="String(previewLabel.printTemplateId)" :server-url="previewConfig.serverUrl" :token="previewConfig.token"
             :project-code="previewConfig.projectCode" :query-params="{ barcode: previewLabel.barcode, orgId, detailId: previewLabel.detailId }"
             @data-loaded="viewerEvents.onDataLoaded" @ready="viewerEvents.onReady" @error="viewerEvents.onError" />
         </div>
         <div v-else-if="!previewError">正在加载标签预览…</div>
         <div class="mt-[12px]">第 {{ progressData.currentSeq }} 盒：{{ progressData.currentBarcode }}</div>
-        <div v-if="printPending" class="mt-[8px]">正在打印…</div>
-        <div v-else-if="printFailed" class="mt-[8px] text-[#f56c6c]">打印失败，请检查打印机及标签数据后重试。</div>
-        <div v-else-if="printedBarcode === progressData.currentBarcode && printedBarcode" class="mt-[8px] text-[#67c23a]">已提交打印，请贴标后扫码</div>
       </div>
       <div class="mt-[24px] mb-[12px]">请将条码贴到盒子上后，扫描绑定</div>
-      <el-input ref="barcodeInput" v-model="barcode" placeholder="等待扫描，回车确认" :disabled="progressData.complete || scanning || printPending || printedBarcode !== progressData.currentBarcode" @keyup.enter="scan" />
-      <el-button class="mt-[12px]" :disabled="!progressData.currentBarcode || printPending" @click="printCurrent">{{ printFailed ? "重试打印" : "重新打印当前标签" }}</el-button>
+      <el-input ref="barcodeInput" v-model="barcode" placeholder="等待扫描，回车确认" :disabled="loading || progressData.complete || scanning || !progressData.currentBarcode" @keyup.enter="scan" />
     </div>
     <template #footer>
       <el-button @click="close">取消</el-button>

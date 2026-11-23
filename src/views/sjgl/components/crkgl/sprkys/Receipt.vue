@@ -16,21 +16,28 @@ const acceptanceRef = ref();
 const tableRef = ref();
 const bindingRef = ref();
 const labelPrintRef = ref();
-const printLabels = async (stockInId, detailId, barcode, strategy, isCurrent = () => true, batch = false) => {
+const printingLabels = ref(false);
+// 验收和补打共用批量打印入口，标签全部准备完成后只提交一次。
+const printLabels = async (stockInId, detailId) => {
+  if (printingLabels.value) {
+    ElMessage.warning("已有标签打印任务进行中，请稍后补打标签");
+    return false;
+  }
+  printingLabels.value = true;
   try {
-    const res = await getStockInPrintLabels(stockInId, { detailId, barcode });
-    if (!isCurrent()) return false;
+    const res = await getStockInPrintLabels(stockInId, { detailId });
     if (res.code != 200 || !Array.isArray(res.data)) throw new Error("获取标签失败");
-    const labels = res.data.filter((item) => (detailId == null || String(item.detailId) === String(detailId))
-      && (!barcode || item.barcode === barcode) && (!strategy || item.barcodeStrategy === strategy));
+    const labels = res.data.filter((item) => detailId == null || String(item.detailId) === String(detailId));
     if (!labels.length) {
-      if (!strategy) ElMessage.warning("没有可打印的标签");
+      ElMessage.warning("没有可打印的标签");
       return false;
     }
-    return await labelPrintRef.value.open(labels, { silent: true, batch });
+    return await labelPrintRef.value.open(labels);
   } catch (error) {
-    if (isCurrent()) ElMessage.error(error?.message || "获取标签失败");
+    ElMessage.error(error?.message || "获取标签失败");
     return false;
+  } finally {
+    printingLabels.value = false;
   }
 };
 const currentPage = ref(1);
@@ -186,7 +193,7 @@ onMounted(async () => {
         <template #details="{ row }">
           <div class="receipt-details">
             <div class="receipt-details__title"><span>商品明细</span><span class="receipt-details__count">{{ row.details?.length || 0 }} 项</span></div>
-            <ReceiptItemsTable :details="row.details" :show-binding="row.status != CANCELLED" @bind="bindingRef.open($event)" @print="printLabels(row.id, $event.id, null, null, undefined, $event.barcodeStrategy == '2')" />
+            <ReceiptItemsTable :details="row.details" :show-binding="row.status != CANCELLED" @bind="bindingRef.open($event)" @print="printLabels(row.id, $event.id)" />
           </div>
         </template>
         <template #orderNo="{ row }"><el-button link type="primary" @click="expandDetails(row)">{{ row.orderNo }}</el-button></template>

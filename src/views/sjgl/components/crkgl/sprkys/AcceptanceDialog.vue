@@ -63,7 +63,7 @@ const open = async (row) => {
 
 // 只有验收合格的行计入库存；失败时保留弹窗。
 const finishAcceptance = async () => {
-  if (!canConfirm.value) return;
+  if (!canConfirm.value || saving.value || paramLoading.value) return;
   saving.value = true;
   try {
     await acceptStockIn({
