@@ -112,7 +112,7 @@ const onReady = async (valid) => {
   }
   printing.value = true;
   try {
-    const result = await viewer.value.printTemplate("lis-barcode");
+    const result = await viewer.value.printAuto("lis-barcode");
     if (result === false || result?.success === false) throw new Error(result?.message || "打印失败");
     if (!valid()) return;
     index.value++;
