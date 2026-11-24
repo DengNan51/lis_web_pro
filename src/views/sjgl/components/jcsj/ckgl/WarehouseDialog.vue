@@ -70,6 +70,10 @@ const open = async (row) => {
     : { id: undefined, warehouseName: "", warehouseCode: "", level: "", storageCondition: "", managerId: undefined, managerName: "", phone: "", parentId: undefined };
   visible.value = true;
   await Promise.all([loadUsers(), loadParentOptions()]);
+  // 原上级已停用时，用接口返回的名称回显，禁用选项避免重新选择。
+  if (row?.parentId && !parentOptions.value.some((item) => item.value == row.parentId)) {
+    parentOptions.value.push({ label: row.parentName, value: row.parentId, disabled: true });
+  }
   // 原负责人已不在启用用户中时，补一个选项保证能正常回显。
   if (form.value.managerId && !userOptions.value.some((item) => item.value == form.value.managerId)) {
     userOptions.value = [...userOptions.value, { label: form.value.managerName, value: form.value.managerId }];

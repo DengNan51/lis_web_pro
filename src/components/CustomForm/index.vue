@@ -40,7 +40,7 @@
               <el-tooltip v-bind="getTooltipProps(item, formData[item.prop])" placement="top">
                 <div class="w-full">
                   <el-select v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)">
-                    <el-option v-for="option in item.options" :key="getOptionValue(item, option)" :label="getOptionLabel(item, option)" :value="getOptionValue(item, option)" />
+                    <el-option v-for="option in item.options" :key="getOptionValue(item, option)" :label="getOptionLabel(item, option)" :value="getOptionValue(item, option)" :disabled="option.disabled" />
                   </el-select>
                 </div>
               </el-tooltip>
