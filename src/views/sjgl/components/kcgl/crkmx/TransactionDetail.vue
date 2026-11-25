@@ -191,6 +191,11 @@ defineExpose({ open });
   font-weight: 400;
   font-size: 14px;
 }
+/* 连续数字或字母组成的长名称可以在单元格内换行。 */
+.document-info strong,
+.inspection-info span {
+  overflow-wrap: anywhere;
+}
 .audited {
   color: #67c23a;
 }

@@ -1,6 +1,5 @@
 <script setup>
 import { onBeforeUnmount, ref, watch } from "vue";
-import { ElMessage } from "element-plus";
 import HttpSelect from "@/components/httpSelect/httpSelect.vue";
 import PdfViewer from "@/components/PdfViewer/index.vue";
 
@@ -16,12 +15,9 @@ const props = defineProps({
   recordsError: { type: String, default: "" }
 });
 defineEmits(["refresh", "update:barcode"]);
-const viewerRef = ref();
 const viewerConfig = ref(null);
 const viewerLoading = ref(false);
-const viewerReady = ref(false);
 const viewerError = ref("");
-const printing = ref(false);
 let generation = 0;
 
 // 重建预览时忽略旧请求的回调，避免切换条码后显示过期数据。
@@ -29,7 +25,6 @@ watch(() => props.result, (result) => {
   const current = ++generation;
   viewerConfig.value = null;
   viewerLoading.value = false;
-  viewerReady.value = false;
   viewerError.value = "";
   if (!result) return;
   viewerLoading.value = true;
@@ -38,7 +33,7 @@ watch(() => props.result, (result) => {
     key: current,
     onDataLoaded: ({ data }) => {
       if (current != generation) return;
-      // 只允许打印当前机构选中的单条条码，防止模板数据集返回多条记录。
+      // 只预览当前机构选中的单条条码，防止模板数据集返回多条记录。
       const datasets = Object.values(data || {}).filter(Array.isArray);
       const barcodeRows = datasets.flat().filter((row) => row && row.barcode != null);
       dataLoaded = datasets.every((rows) => rows.length <= 1) && barcodeRows.length == 1
@@ -53,30 +48,14 @@ watch(() => props.result, (result) => {
         viewerError.value = "模板数据与所选条码或机构不匹配，请检查数据集配置";
         return;
       }
-      viewerReady.value = true;
     },
     onError: (error) => {
       if (current != generation) return;
       viewerLoading.value = false;
-      viewerReady.value = false;
       viewerError.value = error?.message || "标签模板加载失败，请重新预览";
     }
   };
 }, { immediate: true, flush: "sync" });
-
-// 与样本条码复用同一打印服务，生成 Base64 PDF 后打印，不依赖模板直渲能力。
-const handlePrint = async () => {
-  if (!viewerReady.value || !viewerRef.value || props.disabled || props.loading || printing.value) return;
-  printing.value = true;
-  try {
-    await viewerRef.value.printFile("lis-barcode");
-    ElMessage.success("预览标签打印成功");
-  } catch (error) {
-    ElMessage.error(error?.message || "预览标签打印失败");
-  } finally {
-    printing.value = false;
-  }
-};
 
 onBeforeUnmount(() => generation++);
 </script>
@@ -86,8 +65,7 @@ onBeforeUnmount(() => generation++);
     <div class="preview-heading">
       <h3 class="section-title">入库标签预览</h3>
       <div class="shrink-0">
-        <el-button :disabled="disabled || loading || viewerLoading || printing" @click="$emit('refresh')">重新预览</el-button>
-        <el-button type="primary" :disabled="disabled || loading || !viewerReady" :loading="printing" @click="handlePrint">打印预览</el-button>
+        <el-button :disabled="disabled || loading || viewerLoading" @click="$emit('refresh')">重新预览</el-button>
       </div>
     </div>
     <div v-loading="loading || viewerLoading" class="preview-content">
@@ -110,7 +88,6 @@ onBeforeUnmount(() => generation++);
         <div class="barcode-value">条码号：{{ result.barcode }}</div>
         <PdfViewer
           :key="viewerConfig.key"
-          ref="viewerRef"
           mode="realtime"
           :show-toolbar="false"
           :enable-download="false"
