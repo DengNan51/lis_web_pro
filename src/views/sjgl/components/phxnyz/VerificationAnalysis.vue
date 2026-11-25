@@ -124,7 +124,7 @@ onMounted(async () => {
       <el-collapse v-model="expanded">
         <el-collapse-item v-for="item in analysis.items" :key="item.itemId" :name="item.itemId">
           <template #title>
-            <strong>{{ item.itemCode }} - {{ item.itemName }}</strong>
+            <strong>{{ item.itemShortName }} - {{ item.itemName }}</strong>
             <el-tag class="status-tag" :type="resultType(item)">{{ resultText(item) }}</el-tag>
             <span class="muted conclusion">{{ item.conclusion }}</span>
           </template>
