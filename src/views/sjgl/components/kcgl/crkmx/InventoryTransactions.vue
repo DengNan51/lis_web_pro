@@ -178,7 +178,7 @@ onMounted(search);
         </div>
       </div>
       <div class="table-area">
-        <ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" :page-size="30" row-key="key">
+        <ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" :page-size="50" row-key="key">
           <template #type="{ row }">
             <span :style="{ color: row.color }">{{ row.type }}</span>
           </template>
