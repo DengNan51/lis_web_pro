@@ -149,7 +149,7 @@ export const bindLabel = (data) => {
 };
 
 // 库存
-/** 可用库存（数量大于 0，按有效期从早到晚，最多 500 条），keyword 匹配商品名称/编码/简称/批号 */
+/** 可移库库存，按仓库及商品名称/编码/简称/批号/条码查询。 */
 export const getAvailableStock = (data) => {
   return http.request("post", "/reagent/stock/available", { data });
 };
@@ -159,7 +159,7 @@ export const getTransferPage = (data) => {
   return http.request("post", "/reagent/transfer/page", { data });
 };
 
-/** 新建移库单，返回移库单号 */
+/** 新建移库单，提交同一源仓库的多条商品明细，返回移库单号。 */
 export const createTransfer = (data) => {
   return http.request("post", "/reagent/transfer/create", { data });
 };

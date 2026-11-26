@@ -6,18 +6,25 @@ import TransferDialog from "./TransferDialog.vue";
 import { cancelTransfer, confirmTransfer, getTransferPage } from "@/api/server/sjgl/reagentBaseData";
 
 const dialogRef = ref();
+const detailVisible = ref(false);
+const selectedOrder = ref();
 const columns = [
   { prop: "orderNo", label: "移库单号", minWidth: 180 }, { prop: "createTime", label: "移库时间", minWidth: 160 },
-  { prop: "productName", label: "商品", minWidth: 240 }, { prop: "batchNo", label: "批号", minWidth: 120 },
-  { prop: "quantity", label: "数量", width: 80 }, { prop: "sourceWarehouseName", label: "移出", minWidth: 130 },
-  { prop: "targetWarehouseName", label: "移入", minWidth: 130 }, { prop: "operatorName", label: "操作人", width: 90 },
+  { prop: "details", label: "商品明细", minWidth: 160 }, { prop: "sourceWarehouseName", label: "源仓库", minWidth: 130 },
+  { prop: "operatorName", label: "操作人", width: 90 }, { prop: "remark", label: "移库备注", minWidth: 120 },
   { prop: "status", label: "状态", width: 100 }, { prop: "confirmation", label: "确认移库", width: 100 },
   { prop: "operation", label: "操作", width: 140, fixed: "right" }
 ];
-// 确认后库存加入移入库位。
+// 当前页已包含明细，查看时直接展示该单所有商品和库位。
+const showDetails = (row) => {
+  selectedOrder.value = row;
+  detailVisible.value = true;
+};
+
+// 确认后逐行加入各自的目标库位。
 const confirmRow = async (row) => {
   try {
-    await ElMessageBox.confirm(`确认移库单 ${row.orderNo} 已移入 ${row.targetWarehouseName} 吗？`, "提示", { type: "warning" });
+    await ElMessageBox.confirm(`确认移库单 ${row.orderNo} 的全部商品已移入各目标库位吗？`, "提示", { type: "warning" });
   } catch (e) {
     return;
   }
@@ -90,12 +97,28 @@ onMounted(search);
         <template #status="{ row }">
           <el-tag v-if="row.status" :type="row.status == '1' ? 'warning' : row.status == '3' ? 'danger' : 'success'" size="small" effect="light">{{ row.statusName }}</el-tag>
         </template>
-        <template #quantity="{ row }">{{ row.quantity }}{{ row.packageUnit }}</template>
-        <template #sourceWarehouseName="{ row }">{{ row.sourceWarehouseName }}{{ row.sourceInstrumentName ? ` / ${row.sourceInstrumentName}` : '' }}</template>
-        <template #targetWarehouseName="{ row }">{{ row.targetWarehouseName }}{{ row.targetInstrumentName ? ` / ${row.targetInstrumentName}` : '' }}</template>
+        <template #details="{ row }">
+          <el-button link type="primary" @click="showDetails(row)">查看 {{ row.details?.length }} 条明细</el-button>
+        </template>
         <template #confirmation="{ row }">{{ row.status == '2' ? '已确认' : row.status == '1' ? '未确认' : '—' }}</template>
       </ShowTable>
     </div>
     <TransferDialog ref="dialogRef" @saved="search" />
+    <el-dialog v-model="detailVisible" :title="'移库明细 · ' + selectedOrder?.orderNo" width="min(940px, 94vw)" append-to-body destroy-on-close>
+      <el-table v-if="selectedOrder" :data="selectedOrder.details" row-key="id" border max-height="420">
+        <el-table-column prop="productName" label="商品" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="batchNo" label="批号" min-width="100" show-overflow-tooltip />
+        <el-table-column prop="expiryDate" label="效期" width="110" />
+        <el-table-column label="移库数量" width="90">
+          <template #default="{ row }">{{ row.quantity }}{{ row.packageUnit }}</template>
+        </el-table-column>
+        <el-table-column label="源库位" min-width="130" show-overflow-tooltip>
+          <template #default="{ row }">{{ selectedOrder.sourceWarehouseName }}{{ row.sourceInstrumentName ? " / " + row.sourceInstrumentName : "" }}</template>
+        </el-table-column>
+        <el-table-column label="目标库位" min-width="130" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.targetWarehouseName }}{{ row.targetInstrumentName ? " / " + row.targetInstrumentName : "" }}</template>
+        </el-table-column>
+      </el-table>
+    </el-dialog>
   </div>
 </template>
