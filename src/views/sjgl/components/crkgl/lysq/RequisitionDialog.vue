@@ -201,9 +201,10 @@ const open = async (row) => {
     // 参数开启时固定当前登录人，关闭后允许选择申领人。
     applicantLocked.value = params.data.sjgl_005.paramValue == "1";
     if (detail) {
-      if (detail.data.status != "1") {
+      // 待审批和已驳回单均允许修改，详情状态用于校验列表数据是否已过期。
+      if (detail.data.status != "1" && detail.data.status != "3") {
         visible.value = false;
-        ElMessage.warning("该领用单已不是待审批状态，请刷新列表");
+        ElMessage.warning("该领用单已不是待审批或已驳回状态，请刷新列表");
         emit("submit");
         return;
       }

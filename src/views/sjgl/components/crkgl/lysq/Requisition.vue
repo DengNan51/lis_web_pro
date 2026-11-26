@@ -25,9 +25,9 @@ const getListApi = (params) => getRequisitionPage({
 // 查询及申请成功后回到第一页，明细恢复收起。
 const search = () => tableRef.value.getList(true);
 
-// 仅待审批单允许撤销，提交前再次确认。
+// 待审批和已驳回单允许撤销，提交前再次确认。
 const cancel = async (row) => {
-  if (cancelling.value || row.status != "1") return;
+  if (cancelling.value || (row.status != "1" && row.status != "3")) return;
   cancelling.value = true;
   try {
     try {
@@ -53,8 +53,8 @@ const cancel = async (row) => {
     <RequisitionFilters v-model="query" show-instrument @search="search" />
     <RequisitionList ref="tableRef" class="flex-1" :get-list-api="getListApi">
       <template #operation="{ row }">
-        <el-button v-if="row.status == '1'" link type="primary" @click="dialogRef.open(row)">修改</el-button>
-        <el-button v-if="row.status == '1'" link type="danger" :disabled="cancelling" @click="cancel(row)">撤销</el-button>
+        <el-button v-if="row.status == '1' || row.status == '3'" link type="primary" @click="dialogRef.open(row)">修改</el-button>
+        <el-button v-if="row.status == '1' || row.status == '3'" link type="danger" :disabled="cancelling" @click="cancel(row)">撤销</el-button>
       </template>
     </RequisitionList>
     <RequisitionDialog ref="dialogRef" @submit="search" />
