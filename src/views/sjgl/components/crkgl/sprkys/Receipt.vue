@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Pagination from "@/components/pagination/index.vue";
@@ -46,6 +46,8 @@ const rows = ref([]);
 const total = ref(0);
 const loading = ref(false);
 const summary = ref({ todayCount: 0, pendingCount: 0, todayAmount: 0 });
+// 入库金额先按元取整，再换算为万。
+const todayAmountInWan = computed(() => Math.trunc(summary.value.todayAmount) / 10000);
 const typeOptions = ref([]);
 const methodOptions = ref([]);
 const resultOptions = ref([]);
@@ -172,7 +174,7 @@ onMounted(async () => {
       <div class="grid grid-cols-3 gap-[16px]">
         <div class="border border-[#e5e6eb] rounded p-[12px]"><div class="text-[13px] text-[#909399]">今日入库</div><div class="text-[20px] text-[#303133] mt-[4px]">{{ summary.todayCount }} 笔</div></div>
         <div class="border border-[#e5e6eb] rounded p-[12px]"><div class="text-[13px] text-[#909399]">待验收</div><div class="text-[20px] text-[#e6a23c] mt-[4px]">{{ summary.pendingCount }} 笔</div></div>
-        <div class="border border-[#e5e6eb] rounded p-[12px]"><div class="text-[13px] text-[#909399]">入库金额</div><div class="text-[20px] text-[#303133] mt-[4px]">{{ Number(summary.todayAmount || 0).toFixed(2) }}</div></div>
+        <div class="border border-[#e5e6eb] rounded p-[12px]"><div class="text-[13px] text-[#909399]">入库金额</div><div class="text-[20px] text-[#303133] mt-[4px]">{{ todayAmountInWan }}万</div></div>
       </div>
     </div>
     <div class="flex items-center flex-wrap gap-[12px] px-[16px]">

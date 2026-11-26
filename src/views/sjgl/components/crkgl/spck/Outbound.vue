@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import RequisitionFilters from "../lysq/RequisitionFilters.vue";
 import RequisitionList from "../lysq/RequisitionList.vue";
 import { getRequisitionPage, getOutboundSummary } from "@/api/server/sjgl/reagentRequisition";
@@ -10,6 +10,9 @@ const pendingRef = ref();
 const tableRef = ref();
 const query = ref({ keyword: "", profession: "", date: "" });
 const summary = ref({});
+
+// 今日出库金额先按元取整，再换算为万。
+const todayAmountInWan = computed(() => Math.trunc(summary.value.todayAmount) / 10000);
 
 // 出库页按单据展示，避免按商品流水重复显示一张领用单。
 const getListApi = (params, status) => getRequisitionPage({
@@ -49,7 +52,7 @@ onMounted(loadSummary);
     <div class="grid shrink-0 grid-cols-3 gap-[16px] px-[16px]">
       <div class="border border-[#e5e6eb] rounded p-[12px]"><div class="text-[13px] text-[#909399]">今日出库</div><div class="mt-[4px] text-[20px] text-[#303133]">{{ summary.todayCount }}<span v-if="summary.todayCount || summary.todayCount == 0"> 笔</span></div></div>
       <div class="border border-[#e5e6eb] rounded p-[12px]"><div class="text-[13px] text-[#909399]">待确认出库</div><div class="mt-[4px] text-[20px] text-[#e6a23c]">{{ summary.pendingCount }}<span v-if="summary.pendingCount || summary.pendingCount == 0"> 笔</span></div></div>
-      <div class="border border-[#e5e6eb] rounded p-[12px]"><div class="text-[13px] text-[#909399]">今日出库金额</div><div class="mt-[4px] text-[20px] text-[#303133]">{{ summary.todayAmount || summary.todayAmount == 0 ? '¥' + summary.todayAmount : '' }}</div></div>
+      <div class="border border-[#e5e6eb] rounded p-[12px]"><div class="text-[13px] text-[#909399]">今日出库金额</div><div class="mt-[4px] text-[20px] text-[#303133]"><span v-if="summary.todayAmount || summary.todayAmount == 0">{{ todayAmountInWan }}万</span></div></div>
     </div>
     <section class="flex min-h-[260px] flex-1 flex-col gap-[8px]">
       <div class="shrink-0 px-[16px] py-[4px] text-[14px] font-bold text-[#303133]">已审批领用单（待出库）</div>
