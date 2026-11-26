@@ -53,14 +53,15 @@ let applied = {};
 let summaryRequest = 0;
 let latestListRequest;
 const columns = [
+  // 类型、时间按完整内容预留宽度，剩余空间由单据号和总数量分配。
   { prop: "orderNo", label: "单据号", minWidth: 180 },
-  { prop: "type", label: "类型", width: 100 },
-  { prop: "time", label: "时间", minWidth: 155 },
-  { prop: "productCount", label: "商品品种", minWidth: 120 },
-  { prop: "quantity", label: "总数量", minWidth: 120 },
+  { prop: "type", label: "类型", width: 150 },
+  { prop: "time", label: "时间", width: 180 },
+  { prop: "productCount", label: "商品品种", width: 100 },
+  { prop: "quantity", label: "总数量", minWidth: 140 },
   { prop: "amount", label: "总价", width: 100 },
-  { prop: "operator", label: "操作人", width: 85 },
-  { prop: "operation", label: "详情", width: 85, fixed: "right" }
+  { prop: "operator", label: "操作人", width: 110 },
+  { prop: "operation", label: "详情", width: 70, fixed: "right" }
 ];
 const getListApi = async (params) => {
   const currentRequest = transaction_page_api({ ...applied, ...params })
