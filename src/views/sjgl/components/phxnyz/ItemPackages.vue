@@ -30,6 +30,7 @@ const loadPackages = async () => {
 const dialogVisible = ref(false);
 const saving = ref(false);
 const itemsLoading = ref(false);
+let instrumentItemsRequestVersion = 0;
 const form = ref({ id: null, packageName: "", instrumentId: null, remark: "" });
 const tea = ref(null);
 const itemKeyword = ref("");
@@ -44,20 +45,24 @@ const checkedCount = computed(() => items.value.filter((item) => item.checked).l
 const allVisibleChecked = computed(() => visibleItems.value.length > 0 && visibleItems.value.every((item) => item.checked));
 const toggleVisible = (checked) => { visibleItems.value.forEach((item) => { item.checked = checked; }); };
 
-// 加载仪器项目并合并已有套餐设置，已选项目排在前面并保持原顺序。
+// 只使用最新的仪器项目结果，已选项目排在前面并保持原顺序。
 const loadInstrumentItems = async (instrumentId, existing = []) => {
+  const version = ++instrumentItemsRequestVersion;
   items.value = [];
+  itemsLoading.value = !!instrumentId;
   if (!instrumentId) return;
-  itemsLoading.value = true;
   try {
     const res = await getVerifyInstrumentItems(instrumentId);
+    if (version != instrumentItemsRequestVersion) return;
     const settings = new Map(existing.map((item, index) => [item.itemId, { ...item, index }]));
     items.value = (res.data || []).map((item) => {
       const setting = settings.get(item.itemId);
-      return { ...item, checked: !!setting, compareFlag: setting ? setting.compareFlag : 1, tea: setting ? Number(setting.tea) : null, order: setting ? setting.index : Number.MAX_SAFE_INTEGER };
+      // 新选项目使用比对项目的 TEa，已有套餐项目使用套餐保存的值。
+      const itemTea = setting ? setting.tea : item.tea;
+      return { ...item, checked: !!setting, compareFlag: setting ? setting.compareFlag : 1, tea: itemTea ? Number(itemTea) : null, order: setting ? setting.index : Number.MAX_SAFE_INTEGER };
     }).sort((a, b) => a.order - b.order);
   } finally {
-    itemsLoading.value = false;
+    if (version == instrumentItemsRequestVersion) itemsLoading.value = false;
   }
 };
 
@@ -146,7 +151,7 @@ onMounted(async () => {
       </div>
       <p class="muted">勾选纳入套餐的项目，并设置每个项目的允许误差（TEa）；只有“参与比对”的项目会带入验证任务</p>
       <div class="batch-settings">
-        <VerificationIcon name="settings" class="heading-icon" />统一设置 TEa：<el-input-number v-model="tea" :min="0" :max="100" :precision="1" controls-position="right" /> %
+        <VerificationIcon name="settings" class="heading-icon" />统一设置 TEa：<el-input-number v-model="tea" :min="0" :max="100" :precision="2" :step="0.01" controls-position="right" /> %
         <el-button type="primary" @click="applyTea">应用到已勾选项目</el-button>
         <el-input v-model="itemKeyword" class="item-filter" placeholder="筛选项目" clearable />
         <span class="muted">已勾选 {{ checkedCount }} / {{ items.length }}</span>
@@ -160,7 +165,7 @@ onMounted(async () => {
         <el-table-column prop="itemShortName" label="项目简称" />
         <el-table-column prop="unit" label="单位" width="100" />
         <el-table-column label="是否参与比对使用" width="160"><template #default="{ row }"><el-select v-model="row.compareFlag" :disabled="!row.checked"><el-option label="是" :value="1" /><el-option label="否" :value="0" /></el-select></template></el-table-column>
-        <el-table-column label="允许误差（TEa %）" width="190"><template #default="{ row }"><el-input-number v-model="row.tea" :disabled="!row.checked" :min="0" :max="100" :precision="1" controls-position="right" /></template></el-table-column>
+        <el-table-column label="允许误差（TEa %）" width="190"><template #default="{ row }"><el-input-number v-model="row.tea" :disabled="!row.checked" :min="0" :max="100" :precision="2" :step="0.01" controls-position="right" /></template></el-table-column>
       </el-table>
       <template #footer><el-button @click="dialogVisible = false">取消</el-button><el-button type="primary" :loading="saving" @click="submit">确定</el-button></template>
     </el-dialog>
