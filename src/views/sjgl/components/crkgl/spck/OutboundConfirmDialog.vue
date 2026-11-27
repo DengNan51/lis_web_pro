@@ -31,10 +31,10 @@ const open = async (row) => {
   if (JSON.stringify(totals(estimated)) !== JSON.stringify(totals(actual))) {
     ElMessage.warning("库存已变化，请确认本次出库批次和数量");
   }
-  activeRow.value = { ...res.data, items: actual };
+  activeRow.value = { ...res.data, printTemplateId: row.printTemplateId, items: actual };
   visible.value = true;
 };
-// 确认出库成功后关闭弹窗并通知列表刷新；打印后续单独接入。
+// 确认出库成功后，把单据 ID 和列表返回的模板 ID 交给打印流程。
 const submit = async () => {
   if (saving.value) {
     return;
@@ -47,7 +47,7 @@ const submit = async () => {
       items: activeRow.value.items.map(({ stockId, instrumentId, quantity }) => ({ stockId, instrumentId, quantity }))
     });
     visible.value = false;
-    emit("success");
+    emit("success", { id: requisitionId, printTemplateId: activeRow.value.printTemplateId });
     ElMessage.success("出库成功");
   } finally {
     saving.value = false;
@@ -84,8 +84,7 @@ defineExpose({ open });
     </el-table>
     <template #footer>
       <el-button :disabled="saving" @click="visible = false">取消</el-button>
-      <el-button disabled>打印</el-button>
-      <el-button type="primary" :loading="saving" :disabled="activeRow.status != '2'" @click="submit">确认出库</el-button>
+      <el-button type="primary" :loading="saving" :disabled="activeRow.status != '2'" @click="submit">确认出库并打印</el-button>
     </template>
   </el-dialog>
 </template>
