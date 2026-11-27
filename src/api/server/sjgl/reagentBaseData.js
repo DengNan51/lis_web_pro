@@ -60,6 +60,24 @@ export const disableWarehouses = (data) => {
 };
 
 // 商品字典管理
+export const getProductProfessionOptions = () => {
+  return http.request("get", "/reagent/product/professionOptions");
+};
+
+export const getNextProductCode = (params) => {
+  return http.request("get", "/reagent/product/nextCode", { params });
+};
+
+export const downloadProductImportTemplate = () => {
+  return http.request("get", "/reagent/product/importTemplate", { responseType: "blob", fileName: "试剂商品导入模板", fileExt: "xlsx" });
+};
+
+export const importProducts = (file) => {
+  const data = new FormData();
+  data.append("file", file);
+  return http.request("post", "/reagent/product/importExcel", { data }, { headers: { "Content-Type": "multipart/form-data" } });
+};
+
 export const getProductPage = (data) => {
   return http.request("post", "/reagent/product/page", { data });
 };
