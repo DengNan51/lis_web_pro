@@ -37,7 +37,7 @@ const columns = [
   { prop: "packageUnit", label: "包装", minWidth: 90 },
   { prop: "conversionRatio", label: "换算比", minWidth: 100 },
   { prop: "registrationNo", label: "注册证号", minWidth: 160 },
-  { prop: "supplier", label: "供应商", minWidth: 160 },
+  { prop: "manufacturer", label: "生产厂家", minWidth: 160 },
   { prop: "storageConditionName", label: "存储条件", minWidth: 150 },
   { prop: "operation", label: "操作", width: 160, fixed: "right", align: "center" }
 ];
