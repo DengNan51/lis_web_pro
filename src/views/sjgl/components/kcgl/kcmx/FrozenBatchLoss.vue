@@ -3,15 +3,15 @@ import { computed, ref } from "vue";
 import { ElMessage } from "element-plus";
 import Big from "big.js";
 import { getEnabledWarehouseList } from "@/api/server/sjgl/reagentBaseData";
-import { ledger_batch_loss_out_api, ledger_batch_loss_stocks_api, ledger_trace_value_api } from "@/api/server/sjgl/reagentInventoryLedger";
+import { ledger_batch_loss_out_api, ledger_batch_loss_preview_api } from "@/api/server/sjgl/reagentInventoryLedger";
 
 const emit = defineEmits(["submit"]);
 const visible = ref(false), loading = ref(false), saving = ref(false);
 const stock = ref(null), items = ref([]), outType = ref("1"), keeperName = ref("");
 const quantity = computed(() => items.value.reduce((sum, item) => sum + Number(item.quantity), 0));
 const amount = computed(() => {
-  if (stock.value?.calculationUnitPrice == null) return "";
-  return items.value.reduce((sum, item) => sum.plus(new Big(stock.value.calculationUnitPrice)
+  if (items.value.some((item) => item.unitPrice == null)) return "";
+  return items.value.reduce((sum, item) => sum.plus(new Big(item.unitPrice)
     .times(item.quantity).round(2, Big.roundHalfUp)), new Big(0)).toFixed(2);
 });
 const typeName = computed(() => outType.value == "1" ? "报损出库" : "退货出库");
@@ -24,20 +24,18 @@ const open = async (row) => {
   visible.value = true;
   loading.value = true;
   try {
-    const [options, price, warehouses] = await Promise.all([
-      ledger_batch_loss_stocks_api(row.id),
-      ledger_trace_value_api(row.id),
+    const [options, warehouses] = await Promise.all([
+      ledger_batch_loss_preview_api(row.id),
       getEnabledWarehouseList()
     ]);
     if (options.code != 200) throw new Error();
-    items.value = (options.data || []).map((quantity) => ({ quantity }));
+    items.value = options.data || [];
     if (!items.value.length) {
       visible.value = false;
       ElMessage.warning("该批次已无库存，无法发起报损");
       return;
     }
-    if (price.code != 200 || warehouses.code != 200) throw new Error();
-    stock.value.calculationUnitPrice = price.data?.calculationUnitPrice ?? null;
+    if (warehouses.code != 200) throw new Error();
     keeperName.value = (warehouses.data || []).find((item) => String(item.id) == String(row.warehouseId))?.managerName || "";
   } catch {
     visible.value = false;

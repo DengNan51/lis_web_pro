@@ -55,3 +55,5 @@ export const ledger_batch_loss_out_api = (data) => {
 };
 
 export const ledger_batch_loss_stocks_api = (id) => http.request("get", `/reagent/stock/ledger/batch/lossOut/stocks/${id}`);
+
+export const ledger_batch_loss_preview_api = (id) => http.request("get", `/reagent/stock/ledger/batch/lossOut/preview/${id}`);
