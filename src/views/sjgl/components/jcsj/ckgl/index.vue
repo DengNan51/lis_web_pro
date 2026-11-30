@@ -77,15 +77,16 @@ const changePage = ({ page: nextPage, size }) => {
   loadPage();
 };
 
-// 提交启停，失败时恢复开关状态。
+// 启停请求失败时恢复开关，成功后刷新仓库树和当前页。
 const changeStatus = async (row, value) => {
   try {
     await (value == 1 ? enableWarehouses : disableWarehouses)({ ids: [row.id] });
-    ElMessage.success(value == 1 ? "启用成功" : "停用成功");
-    loadTree();
   } catch (e) {
     row.status = value == 1 ? 0 : 1;
+    return;
   }
+  ElMessage.success(value == 1 ? "启用成功" : "停用成功");
+  await Promise.all([loadTree(), loadPage()]);
 };
 
 // 保存后刷新目录和列表。
