@@ -16,12 +16,12 @@ const columns = computed(() => [
   { prop: props.outbound ? "outNo" : "inNo", label: "单据号", minWidth: 190 }, { prop: "createTime", label: "时间", minWidth: 160 },
   { prop: props.outbound ? "outTypeName" : "inTypeName", label: "类型", minWidth: 110 },
   { prop: "totalQuantity", label: "数量", minWidth: 100 },
-  { prop: "reason", label: "原因", minWidth: 140 }, { prop: "createByName", label: "操作人", width: 90 },
+  { prop: props.outbound ? "reason" : "inReasonName", label: "原因", minWidth: 140 }, { prop: "createByName", label: "操作人", width: 90 },
   { prop: "statusName", label: "状态", width: 100 }, { prop: "operation", label: "操作", width: 220, fixed: "right" }
 ]);
 
 const typeEnum = props.outbound ? "ReagentLossOutTypeEnum" : "ReagentInOrderTypeEnum";
-const { fixedDicts } = useFixedDicts(props.outbound ? [typeEnum, "ReagentLossOutReasonEnum"] : [typeEnum]);
+const { fixedDicts } = useFixedDicts([typeEnum, props.outbound ? "ReagentLossOutReasonEnum" : "ReagentInOrderReasonEnum"]);
 // 入库和出库分别查询对应枚举，列表筛选和单据弹窗共用选项。
 const types = computed(() => fixedDicts.value[typeEnum].map(({ name, value }) => ({ label: name, value })));
 
@@ -128,7 +128,7 @@ onMounted(search);
         </template>
       </ShowTable>
     </div>
-    <DocumentWizard ref="wizardRef" title="新建单据" :direction="outbound ? '出库' : '入库'" :types="types" :reasons="fixedDicts.ReagentLossOutReasonEnum" @submit="search" />
+    <DocumentWizard ref="wizardRef" title="新建单据" :direction="outbound ? '出库' : '入库'" :types="types" :reasons="outbound ? fixedDicts.ReagentLossOutReasonEnum : fixedDicts.ReagentInOrderReasonEnum" @submit="search" />
   </div>
 </template>
 

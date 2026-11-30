@@ -49,11 +49,29 @@ const changeInfo = () => {
   const warehouse = warehouses.value.find((item) => item.id == form.value.warehouseId);
   form.value.keeperName = warehouse ? warehouse.managerName : "";
 };
-// 顶部仅展示类型和仓库，库管员由仓库负责人带出。
-const infoConfig = computed(() => [
-  { type: "select", prop: typeField.value, label: `${props.direction}类型`, span: 12, labelPosition: "right", options: props.types, events: { change: changeInfo } },
-  { type: "select", prop: "warehouseId", label: `${props.direction}仓库`, span: 12, labelPosition: "right", options: warehouses.value.map((item) => ({ label: item.warehouseName, value: item.id })), events: { change: changeInfo } }
-]);
+// 切换入库类型时清空原类型的原因，切换仓库时保留原因。
+const changeType = () => {
+  if (props.direction == "入库") form.value.inReason = "";
+  changeInfo();
+};
+
+// 枚举接口只返回名称和编码，入库原因编码首位对应入库类型。
+const infoConfig = computed(() => {
+  const inbound = props.direction == "入库";
+  const span = inbound ? 8 : 12;
+  const config = [
+    { type: "select", prop: typeField.value, label: `${props.direction}类型`, span, labelPosition: "right", options: props.types, events: { change: changeType } },
+    { type: "select", prop: "warehouseId", label: `${props.direction}仓库`, span, labelPosition: "right", options: warehouses.value.map((item) => ({ label: item.warehouseName, value: item.id })), events: { change: changeInfo } }
+  ];
+  if (inbound) {
+    config.push({
+      type: "select", prop: "inReason", label: "入库原因", span, labelPosition: "right",
+      options: props.reasons.filter((item) => item.value[0] == form.value.inType),
+      attrs: { labelKey: "name", disabled: !form.value.inType, placeholder: "请选择入库原因" }
+    });
+  }
+  return config;
+});
 
 // 已添加的候选不可重复选择，删除明细后自动恢复可选。
 const isProductDisabled = (product) => details.value.some((item) => item[productValueField.value] == product[productValueField.value]);
@@ -72,6 +90,7 @@ const removeDetail = (index) => { details.value.splice(index, 1); };
 const open = async (id) => {
   editingId.value = id;
   form.value = { [typeField.value]: "", warehouseId: undefined, keeperName: "" };
+  if (props.direction == "入库") form.value.inReason = "";
   details.value = [];
   productValue.value = undefined;
   warehouseNameOverflow.value = false;
@@ -86,6 +105,7 @@ const open = async (id) => {
       if (result.code != 200) return;
       const order = result.data;
       form.value = { [typeField.value]: order[typeField.value], warehouseId: order.warehouseId, keeperName: order.keeperName };
+      if (props.direction == "入库") form.value.inReason = order.inReason;
       if (props.direction == "出库") {
         const stocks = await getLossOutProductOptions({ outType: order.outType, warehouseId: order.warehouseId });
         if (stocks.code != 200) return;
