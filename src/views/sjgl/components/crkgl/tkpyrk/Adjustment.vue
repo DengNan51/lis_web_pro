@@ -21,7 +21,7 @@ const columns = computed(() => [
 ]);
 
 const typeEnum = props.outbound ? "ReagentLossOutTypeEnum" : "ReagentInOrderTypeEnum";
-const { fixedDicts } = useFixedDicts([typeEnum]);
+const { fixedDicts } = useFixedDicts(props.outbound ? [typeEnum, "ReagentLossOutReasonEnum"] : [typeEnum]);
 // 入库和出库分别查询对应枚举，列表筛选和单据弹窗共用选项。
 const types = computed(() => fixedDicts.value[typeEnum].map(({ name, value }) => ({ label: name, value })));
 
@@ -128,7 +128,7 @@ onMounted(search);
         </template>
       </ShowTable>
     </div>
-    <DocumentWizard ref="wizardRef" title="新建单据" :direction="outbound ? '出库' : '入库'" :types="types" :reasons="outbound ? ['破损', '过期', '停用', '变质'] : []" @submit="search" />
+    <DocumentWizard ref="wizardRef" title="新建单据" :direction="outbound ? '出库' : '入库'" :types="types" :reasons="fixedDicts.ReagentLossOutReasonEnum" @submit="search" />
   </div>
 </template>
 
