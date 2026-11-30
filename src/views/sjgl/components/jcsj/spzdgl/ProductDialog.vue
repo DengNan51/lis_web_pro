@@ -1,8 +1,8 @@
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { getNextProductCode, saveOrUpdateProduct } from "@/api/server/sjgl/reagentBaseData";
+import { saveOrUpdateProduct } from "@/api/server/sjgl/reagentBaseData";
 
 const props = defineProps({
   categoryOptions: { type: Array, required: true },
@@ -14,14 +14,13 @@ const visible = ref(false);
 const saving = ref(false);
 const formRef = ref();
 const form = ref({});
-const codePreview = ref("");
 const permanent = ref(false);
 
 // 按原型分组，使用商品接口和基础字典提供的选项。
 const formConfig = computed(() => [
   { type: "section", prop: "basicTitle", label: "", labelWidth: "0px" },
 { type: "input", prop: "productName", label: "商品名称", span: 8, labelPosition: "right", attrs: { placeholder: "请输入商品名称", maxlength: 200 } },
-  { type: "slot", prop: "productCode", label: "商品编码", span: 8, labelPosition: "right" },
+  { type: "input", prop: "productCode", label: "商品编码", span: 8, labelPosition: "right", attrs: { disabled: true, placeholder: "后端自动生成" } },
   { type: "input", prop: "shortName", label: "简称", span: 8, labelPosition: "right", attrs: { placeholder: "请输入简称", maxlength: 50 } },
   { type: "select", prop: "category", label: "分类", span: 8, labelPosition: "right", options: props.categoryOptions, attrs: { placeholder: "请选择分类" } },
   { type: "select", prop: "profession", label: "专业", span: 8, labelPosition: "right", options: props.professionOptions, attrs: { placeholder: "请选择专业" } },
@@ -48,15 +47,10 @@ const formRules = computed(() => ({
   storageCondition: [{ required: true, message: "请选择存储条件", trigger: "change" }]
 }));
 
-// 新建时预览编码，切换分类或专业后丢弃上一组的请求结果。
-watch([visible, () => form.value.id, () => form.value.category, () => form.value.profession], async ([isOpen, id, category, profession], _, onCleanup) => {
-  codePreview.value = "";
-  if (!isOpen || id || !category || !profession) return;
-  let current = true;
-  onCleanup(() => { current = false; });
-  const res = await getNextProductCode({ category, profession });
-  if (current) codePreview.value = res.data;
-});
+// 勾选永久时清空效期，取消勾选后重新选择日期。
+const changePermanent = (checked) => {
+  if (checked) form.value.registrationExpiry = "";
+};
 
 const emptyForm = () => ({
   id: undefined, productName: "", productCode: "", shortName: "", category: "", profession: "",
@@ -86,8 +80,8 @@ const save = () => {
     if (!valid) return;
     saving.value = true;
     try {
-      // 预览不占号，新建时由服务端分配最终编码。
-      await saveOrUpdateProduct({ ...form.value, registrationExpiry: permanent.value ? null : form.value.registrationExpiry });
+      // 编码由后端在新建时生成，编辑时沿用已保存的编码。
+      await saveOrUpdateProduct({ ...form.value, productCode: undefined, registrationExpiry: permanent.value ? null : form.value.registrationExpiry });
       ElMessage.success("保存成功");
       visible.value = false;
       emit("saved");
@@ -107,13 +101,10 @@ defineExpose({ open });
         <template #basicTitle><div class="product-section-title">基本信息</div></template>
         <template #complianceTitle><div class="product-section-title">合规性</div></template>
         <template #storageTitle><div class="product-section-title">存储</div></template>
-        <template #productCode>
-          <el-input :model-value="form.id ? form.productCode : codePreview" placeholder="自动生成" readonly />
-        </template>
         <template #registrationExpiry>
           <div class="flex w-full items-center gap-[8px]">
             <el-date-picker v-model="form.registrationExpiry" type="date" value-format="YYYY-MM-DD" placeholder="请选择日期" :disabled="permanent" class="!min-w-0 !flex-1" />
-            <el-checkbox v-model="permanent">永久</el-checkbox>
+            <el-checkbox v-model="permanent" @change="changePermanent">永久</el-checkbox>
           </div>
         </template>
       </CustomForm>

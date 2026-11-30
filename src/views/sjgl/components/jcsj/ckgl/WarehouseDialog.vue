@@ -20,7 +20,7 @@ const userOptions = ref([]);
 // 一级库房没有上级，二级、三级只能选上一层级的仓库。
 const formConfig = computed(() => [
   { type: "input", prop: "warehouseName", label: "仓库名称", span: 12, labelPosition: "right", attrs: { placeholder: "请输入仓库名称", maxlength: 100 } },
-  { type: "input", prop: "warehouseCode", label: "仓库编码", span: 12, labelPosition: "right", attrs: { readonly: true, disabled: !form.value.id, placeholder: "后端自动生成" } },
+  { type: "input", prop: "warehouseCode", label: "仓库编码", span: 12, labelPosition: "right", attrs: { disabled: true, placeholder: "后端自动生成" } },
   { type: "select", prop: "level", label: "层级", span: 12, labelPosition: "right", options: props.levelOptions, attrs: { placeholder: "请选择层级" }, events: { change: changeLevel } },
   { type: "select", prop: "storageCondition", label: "存储条件", span: 12, labelPosition: "right", options: props.storageOptions, attrs: { placeholder: "请选择存储条件" } },
   { type: "select", prop: "managerId", label: "负责人", span: 12, labelPosition: "right", options: userOptions.value, attrs: { placeholder: "请选择负责人", filterable: true }, events: { change: changeManager } },
