@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import { getInOrderPage, getLossOutPage, approveInOrder, rejectInOrder, approveLossOut, rejectLossOut, invalidateInOrder, invalidateLossOut } from "@/api/server/sjgl/reagentAdjustment";
 import ShowTable from "@/components/showTable/index.vue";
+import { useFixedDicts } from "@/hooks/useDicts";
 import DocumentWizard from "./DocumentWizard.vue";
 
 const props = defineProps({ outbound: { type: Boolean, default: false } });
@@ -19,8 +20,10 @@ const columns = computed(() => [
   { prop: "statusName", label: "状态", width: 100 }, { prop: "operation", label: "操作", width: 220, fixed: "right" }
 ]);
 
-// 两类调整单据按各自原型保留不同标题和单据类型。
-const types = computed(() => (props.outbound ? ["破损出库", "盘亏出库"] : ["退库入库", "盘盈入库"]).map((label, index) => ({ label, value: String(index + 1) })));
+const typeEnum = props.outbound ? "ReagentLossOutTypeEnum" : "ReagentInOrderTypeEnum";
+const { fixedDicts } = useFixedDicts([typeEnum]);
+// 入库和出库分别查询对应枚举，列表筛选和单据弹窗共用选项。
+const types = computed(() => fixedDicts.value[typeEnum].map(({ name, value }) => ({ label: name, value })));
 
 // 仅待审批单据可操作，库存变化由后端审批处理。
 const reviewDocument = async (row, approved) => {
