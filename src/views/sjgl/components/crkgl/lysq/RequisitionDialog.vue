@@ -25,6 +25,7 @@ const initializing = ref(false);
 const loading = ref(false);
 // 超库存预警只展示在当前正在输入数量的明细行。
 const activeQuantityItem = ref();
+const editDrafts = new Map();
 let requestVersion = 0;
 
 // 同一商品的批次按效期排序，无效期的批次排在最后。
@@ -164,20 +165,31 @@ const loadPackage = async () => {
   }
 };
 
-// 切换申领方式时清空前一种方式的明细，避免混合提交。
-const changeMode = () => {
+// 编辑时按申领方式保存明细，切回时恢复本次编辑进度。
+const changeMode = (nextMode) => {
   if (initializing.value) return;
   ++requestVersion;
+  if (editingId.value) {
+    const previousMode = nextMode == "product" ? "package" : "product";
+    editDrafts.set(previousMode, {
+      items: items.value,
+      missingProjects: missingProjects.value,
+      packageId: loading.value ? "" : form.value.packageId
+    });
+  }
+  const draft = editDrafts.get(nextMode);
   loading.value = false;
-  items.value = [];
-  missingProjects.value = [];
+  items.value = draft ? draft.items : [];
+  missingProjects.value = draft ? draft.missingProjects : [];
   productId.value = "";
-  form.value.packageId = "";
+  form.value.packageId = draft ? draft.packageId : "";
+  activeQuantityItem.value = undefined;
 };
 
 // 新建申请重置表单，套餐选项只读取真实接口数据。
 const open = async (row) => {
   const version = ++requestVersion;
+  editDrafts.clear();
   visible.value = true;
   initializing.value = true;
   loading.value = false;
