@@ -1,8 +1,9 @@
 <script setup>
+import { getTransferInstrumentOptions } from "@/api/server/sjgl/reagentBaseData";
+
 const details = defineModel({ type: Array, required: true });
 defineProps({
-  warehouses: { type: Array, required: true },
-  instruments: { type: Array, required: true }
+  warehouses: { type: Array, required: true }
 });
 
 // 可编辑上限扣除同一库存行已分配给其他目标的数量。
@@ -16,6 +17,26 @@ const maxQuantity = (row) => {
 // 表格内编辑与删除通过同一个明细模型更新弹窗。
 const updateRow = (key, changes) => {
   details.value = details.value.map((row) => row.key == key ? { ...row, ...changes } : row);
+};
+
+// 切换目标仓库时清空已选仪器，只接受当前行最新一次查询的结果。
+const changeTargetWarehouse = async ({ key, productId }, targetWarehouseId) => {
+  const instrumentRequest = Symbol();
+  updateRow(key, {
+    targetWarehouseId,
+    targetInstrumentId: undefined,
+    instruments: [],
+    instrumentsLoading: true,
+    instrumentRequest
+  });
+  const changes = { instrumentsLoading: false };
+  try {
+    const res = await getTransferInstrumentOptions(productId);
+    changes.instruments = res.data;
+  } finally {
+    const row = details.value.find((item) => item.key == key);
+    if (row?.instrumentRequest == instrumentRequest) updateRow(key, changes);
+  }
 };
 
 const removeRow = (key) => {
@@ -41,7 +62,7 @@ const removeRow = (key) => {
     <el-table-column label="目标仓库" min-width="150">
       <template #default="{ row }">
         <el-select :model-value="row.targetWarehouseId" filterable placeholder="请选择目标仓库"
-          @update:model-value="updateRow(row.key, { targetWarehouseId: $event, targetInstrumentId: undefined })">
+          @update:model-value="changeTargetWarehouse(row, $event)">
           <el-option v-for="warehouse in warehouses" :key="warehouse.id" :label="warehouse.warehouseName" :value="warehouse.id" />
         </el-select>
       </template>
@@ -49,8 +70,9 @@ const removeRow = (key) => {
     <el-table-column label="目标仪器位" min-width="130">
       <template #default="{ row }">
         <el-select :model-value="row.targetInstrumentId" filterable clearable :disabled="!row.targetWarehouseId"
+          :loading="row.instrumentsLoading"
           placeholder="仓库内" @update:model-value="updateRow(row.key, { targetInstrumentId: $event || undefined })">
-          <el-option v-for="instrument in instruments" :key="instrument.id" :label="instrument.tname" :value="instrument.id" />
+          <el-option v-for="instrument in row.instruments" :key="instrument.id" :label="instrument.tname" :value="instrument.id" />
         </el-select>
       </template>
     </el-table-column>
