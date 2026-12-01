@@ -2,7 +2,7 @@
 import { ref } from "vue";
 import { ElMessage } from "element-plus";
 import Pagination from "@/components/pagination/index.vue";
-import { ledger_trace_api, ledger_trace_value_api } from "@/api/server/sjgl/reagentInventoryLedger";
+import { ledger_trace_api } from "@/api/server/sjgl/reagentInventoryLedger";
 const visible = ref(false),
   stock = ref({}),
   events = ref([]),
@@ -18,10 +18,11 @@ const labels = {
   profit: "盘盈入库",
   damage: "破损出库",
   loss: "盘亏出库",
-  returnOut: "退货出库"
+  returnOut: "退货出库",
+  freeze: "停用",
+  unfreeze: "解除停用"
 };
-let traceRequest = 0,
-  openRequest = 0;
+let traceRequest = 0;
 const load = async () => {
   const request = ++traceRequest;
   events.value = [];
@@ -44,6 +45,9 @@ const load = async () => {
           item.quantity !== undefined &&
           `数量: ${["receipt", "return", "profit"].includes(item.type) ? "+" : ["outbound", "damage", "loss", "returnOut"].includes(item.type) ? "-" : ""}${item.quantity} ${item.unit || ""}`,
         item.operator && `操作人: ${item.operator}`,
+        item.warehouseName && `仓库: ${item.warehouseName}`,
+        item.reason && `停用原因: ${item.reason}`,
+        item.remark && `备注: ${item.remark}`,
         item.source === "receipt" && item.supplier && `供应商: ${item.supplier}`,
         item.type === "outbound" && item.departmentName && `领用科室: ${item.departmentName}`,
         item.type === "outbound" && item.receiverName && `${item.source === "requisition" ? "申领人" : "接收人"}: ${item.receiverName}`
@@ -54,23 +58,12 @@ const load = async () => {
   }
 };
 const open = async (row) => {
-  const request = ++openRequest;
-  stock.value = { ...row, unitPrice: null, totalValue: null };
+  stock.value = { ...row, totalValue: row.amount };
   page.value = 1;
   total.value = 0;
   events.value = [];
   visible.value = true;
-  const loadValue = async () => {
-    try {
-      const res = await ledger_trace_value_api(row.id);
-      if (res.code === 200 && request === openRequest && visible.value && stock.value.id === row.id && res.data) {
-        stock.value = { ...stock.value, unitPrice: res.data.unitPrice, totalValue: res.data.totalValue };
-      }
-    } catch {
-      if (request === openRequest && visible.value) ElMessage.error("库存估值查询失败");
-    }
-  };
-  await Promise.all([load(), loadValue()]);
+  await load();
 };
 const changePage = async (value) => {
   page.value = value.page;

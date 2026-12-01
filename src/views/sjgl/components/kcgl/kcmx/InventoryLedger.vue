@@ -41,7 +41,7 @@ const params = () => ({
   receiptEnd: query.value.receiptDate?.[1] || null
 });
 const money = (value) => value == null ? "" : `¥${Number(value).toFixed(2)}`;
-const statusOf = (status) => ({ normal: "正常", near: "临期", expired: "过期", unset: "未设置效期" }[status] || "");
+const statusOf = (status) => ({ normal: "正常", near: "临期", expired: "过期", unset: "未设置效期", disposed: "已报损" }[status] || "");
 // 剩余天数按自然日计算；临期和正常仍以待配置的阈值为准。
 const expiryDescription = (date, status) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return status;
@@ -64,14 +64,14 @@ const load = async () => {
     total.value = Number(res.data?.total || 0);
     const byWarehouse = new Map();
     for (const item of res.data?.records || []) {
-      const key = item.warehouseId;
-      if (!byWarehouse.has(key)) byWarehouse.set(key, { id: key, name: item.warehouseName || "未设置", expanded: true, rows: [] });
+      const key = item.warehouseName || "未设置";
+      if (!byWarehouse.has(key)) byWarehouse.set(key, { id: key, name: key, expanded: true, rows: [] });
       const status = statusOf(item.status);
       byWarehouse.get(key).rows.push({
         ...item,
-        warehouse: item.instrumentName ? `${item.warehouseName} / ${item.instrumentName}` : item.warehouseName,
+        warehouse: item.warehouseName,
         status,
-        expiryDescription: expiryDescription(item.expiryDate, status)
+        expiryDescription: expiryDescription(item.expiryDate, item.status === "disposed" ? "" : status)
       });
     }
     groups.value = [...byWarehouse.values()];
@@ -127,9 +127,9 @@ const updateFrozen = async (row, frozen, reason = "", remark = "") => {
     freezeLoading.value = false;
   }
 };
-const toggleFrozen = async (row) => {
+const toggleFrozen = async (row, frozen) => {
   if (freezeLoading.value) return;
-  if (!row.frozen) {
+  if (frozen) {
     freezeRow.value = { ...row };
     freezeReason.value = "";
     freezeRemark.value = "";
@@ -137,7 +137,7 @@ const toggleFrozen = async (row) => {
     return;
   }
   try {
-    await ElMessageBox.confirm("启用后，该仓库此商品批号可重新申领和领用出库。", "启用批次", { type: "warning" });
+    await ElMessageBox.confirm(`解除停用将应用于 ${row.batchWarehouseNames || row.warehouseName} 的同批次库存。`, "解除停用", { type: "warning" });
   } catch {
     return;
   }
@@ -189,7 +189,8 @@ onMounted(async () => {
             { label: '正常', value: 'normal' },
             { label: '临期', value: 'near' },
             { label: '过期', value: 'expired' },
-            { label: '冻结', value: 'frozen' }
+            { label: '冻结', value: 'frozen' },
+            { label: '已报损', value: 'disposed' }
           ]"
           :key="item.value"
           :label="item.label"
@@ -251,9 +252,7 @@ onMounted(async () => {
             <ArrowRight v-else />
           </el-icon>
           {{ group.name }}
-          <span v-if="summary.warehouseCounts?.some((item) => String(item.warehouseId) === String(group.id))">
-            （共 {{ summary.warehouseCounts.find((item) => String(item.warehouseId) === String(group.id)).productCount }} 个商品）
-          </span>
+          <span>（本页 {{ group.rows.length }} 个批次）</span>
         </button>
         <div v-if="group.expanded" class="warehouse-table">
           <!-- 库房内明细完整展示，不单独分页。 -->
@@ -275,9 +274,9 @@ onMounted(async () => {
             <el-table-column prop="barcode" label="批条码号" min-width="120" show-overflow-tooltip />
             <el-table-column prop="status" label="状态" width="120">
               <template #default="{ row }">
-                <el-tooltip v-if="row.frozen" :content="row.freezeReason || '冻结'"><el-tag type="danger" size="small">冻结</el-tag></el-tooltip>
+                <el-tooltip v-if="row.frozen && row.status !== '已报损'" :content="row.freezeReason || '冻结'"><el-tag type="danger" size="small">{{ row.batchFullyFrozen ? "冻结" : "部分冻结" }}</el-tag></el-tooltip>
                 <el-tag
-                  v-if="!row.frozen && row.status"
+                  v-if="(!row.frozen || row.status === '已报损') && row.status"
                   :type="row.status === '正常' ? 'success' : row.status === '过期' ? 'danger' : 'warning'"
                   size="small"
                   effect="light"
@@ -289,8 +288,9 @@ onMounted(async () => {
             <el-table-column label="操作" width="190" fixed="right">
               <template #default="{ row }">
                 <el-button link type="primary" @click="traceRef.open(row)">追溯</el-button>
-                <el-button link :type="row.frozen ? 'success' : 'danger'" :disabled="freezeLoading" @click="toggleFrozen(row)">{{ row.frozen ? "解除" : "停用" }}</el-button>
-                <el-button v-if="row.frozen && (row.batchQuantity ?? row.quantity) > 0" link type="danger" @click="lossRef.open(row)">发起报损</el-button>
+                <el-button v-if="!row.batchFullyFrozen" link type="danger" :disabled="freezeLoading" @click="toggleFrozen(row, true)">停用</el-button>
+                <el-button v-if="row.batchAnyFrozen" link type="success" :disabled="freezeLoading" @click="toggleFrozen(row, false)">解除</el-button>
+                <el-button v-if="row.batchFullyFrozen && (row.batchQuantity ?? row.quantity) > 0" link type="danger" @click="lossRef.open(row)">发起报损</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -306,6 +306,8 @@ onMounted(async () => {
         <div class="freeze-details">
           <div><span>商品名称：</span><strong>{{ freezeRow.productName }}</strong></div>
           <div><span>批号：</span><strong>{{ freezeRow.batchNo }}</strong></div>
+          <div><span>效期：</span><strong>{{ freezeRow.expiryDate || "未设置" }}</strong></div>
+          <div><span>仓库：</span><strong>{{ freezeRow.batchWarehouseNames || freezeRow.warehouseName }}</strong></div>
           <div><span>{{ freezeRow.batchQuantity == null ? "当前行数量：" : "账面数量：" }}</span><strong class="freeze-quantity">{{ freezeRow.batchQuantity ?? freezeRow.quantity ?? "未获取" }}{{ freezeRow.packageUnit || "" }}</strong></div>
         </div>
         <div class="freeze-reason-label"><span class="danger">*</span> 停用原因</div>

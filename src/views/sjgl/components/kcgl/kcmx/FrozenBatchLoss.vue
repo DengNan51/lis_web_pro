@@ -9,6 +9,13 @@ const emit = defineEmits(["submit"]);
 const visible = ref(false), loading = ref(false), saving = ref(false);
 const stock = ref(null), items = ref([]), outType = ref("1"), keeperName = ref("");
 const quantity = computed(() => items.value.reduce((sum, item) => sum + Number(item.quantity), 0));
+const warehouseQuantities = computed(() => {
+  const quantities = {};
+  for (const item of items.value) {
+    quantities[item.warehouseId] = (quantities[item.warehouseId] || 0) + Number(item.quantity);
+  }
+  return quantities;
+});
 const amount = computed(() => {
   if (items.value.some((item) => item.unitPrice == null)) return "";
   return items.value.reduce((sum, item) => sum.plus(new Big(item.unitPrice)
@@ -36,7 +43,17 @@ const open = async (row) => {
       return;
     }
     if (warehouses.code != 200) throw new Error();
-    keeperName.value = (warehouses.data || []).find((item) => String(item.id) == String(row.warehouseId))?.managerName || "";
+    const warehouseIds = new Set(Object.keys(warehouseQuantities.value));
+    const affected = (warehouses.data || []).filter((item) => warehouseIds.has(String(item.id)));
+    if (affected.length !== warehouseIds.size) {
+      visible.value = false;
+      ElMessage.warning("批次涉及未启用的仓库，请核对仓库后再发起报损");
+      return;
+    }
+    stock.value.warehouseNames = affected.map((item) => item.warehouseName).join("、");
+    stock.value.warehouseSummary = affected.map((item) =>
+      `${item.warehouseName}（${warehouseQuantities.value[item.id]}${row.packageUnit || ""}）`).join("、");
+    keeperName.value = [...new Set(affected.map((item) => item.managerName).filter(Boolean))].join("、");
   } catch {
     visible.value = false;
     ElMessage.error("获取批次库存失败，请刷新后重试");
@@ -50,9 +67,9 @@ const submit = async () => {
   saving.value = true;
   try {
     const res = await ledger_batch_loss_out_api({ stockId: stock.value.id, outType: outType.value,
-      quantity: quantity.value, reason: stock.value.freezeReason, amount: amount.value || null });
+      quantity: quantity.value, warehouseQuantities: warehouseQuantities.value, reason: stock.value.freezeReason, amount: amount.value || null });
     if (res.code != 200) return;
-    ElMessage.success("单据提交成功");
+    ElMessage.success(res.data ? `单据提交成功：${res.data}` : "单据提交成功");
     visible.value = false;
     emit("submit");
   } finally {
@@ -68,7 +85,7 @@ defineExpose({ open });
       <div class="section-title"><span>1</span>出库信息</div>
       <div class="info">
         <div>出库类型 <el-select v-model="outType" class="field"><el-option label="报损出库" value="1" /><el-option label="退货出库" value="3" /></el-select></div>
-        <div>出库仓库 <el-input :model-value="stock?.warehouseName" disabled class="field" /></div>
+        <div>出库仓库 <el-input :model-value="stock?.warehouseNames" disabled class="field" /></div>
       </div>
       <div class="section-title"><span>2</span>报损商品明细</div>
       <el-table :data="stock ? [stock] : []" border>
@@ -82,9 +99,9 @@ defineExpose({ open });
       </el-table>
       <div class="section-title"><span>3</span>确认信息</div>
       <el-descriptions :column="3" direction="vertical" class="confirmation">
-        <el-descriptions-item label="出库单号">提交后生成</el-descriptions-item>
+        <el-descriptions-item label="出库单号">提交后按仓库分别生成</el-descriptions-item>
         <el-descriptions-item label="出库类型">{{ typeName }}</el-descriptions-item>
-        <el-descriptions-item label="出库仓库">{{ stock?.warehouseName }}</el-descriptions-item>
+        <el-descriptions-item label="出库仓库及数量">{{ stock?.warehouseSummary }}</el-descriptions-item>
         <el-descriptions-item label="库管员">{{ keeperName }}</el-descriptions-item>
         <el-descriptions-item label="总数量">{{ quantity }}</el-descriptions-item>
         <el-descriptions-item label="总金额">{{ amount }}</el-descriptions-item>
