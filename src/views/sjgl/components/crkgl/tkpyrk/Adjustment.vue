@@ -5,18 +5,19 @@ import { Plus } from "@element-plus/icons-vue";
 import { getInOrderPage, getLossOutPage, approveInOrder, rejectInOrder, approveLossOut, rejectLossOut, invalidateInOrder, invalidateLossOut } from "@/api/server/sjgl/reagentAdjustment";
 import ShowTable from "@/components/showTable/index.vue";
 import { useFixedDicts } from "@/hooks/useDicts";
-import DocumentWizard from "./DocumentWizard.vue";
+import InOrderDocumentDialog from "./InOrderDocumentDialog.vue";
+import LossOutDocumentDialog from "./LossOutDocumentDialog.vue";
 
 const props = defineProps({ outbound: { type: Boolean, default: false } });
 const wizardRef = ref();
 const reviewing = ref(false);
-// 两类单据直接使用各自接口字段展示。
+// 入库原因随单据展示，出库原因随商品明细展示。
 const columns = computed(() => [
   { type: "expand", prop: "details", width: 40, showOverflowTooltip: false },
   { prop: props.outbound ? "outNo" : "inNo", label: "单据号", minWidth: 190 }, { prop: "createTime", label: "时间", minWidth: 160 },
   { prop: props.outbound ? "outTypeName" : "inTypeName", label: "类型", minWidth: 110 },
   { prop: "totalQuantity", label: "数量", minWidth: 100 },
-  { prop: props.outbound ? "reason" : "inReasonName", label: "原因", minWidth: 140 }, { prop: "createByName", label: "操作人", width: 90 },
+  { prop: "inReasonName", label: "原因", minWidth: 140, hidden: props.outbound }, { prop: "createByName", label: "操作人", width: 90 },
   { prop: "statusName", label: "状态", width: 100 }, { prop: "operation", label: "操作", width: 220, fixed: "right" }
 ]);
 
@@ -110,10 +111,10 @@ onMounted(search);
             <el-table-column prop="quantity" label="数量" width="90" />
             <el-table-column prop="expiryDate" label="效期" min-width="120" />
             <el-table-column prop="specification" label="规格" min-width="140" />
+            <el-table-column v-if="outbound" prop="reasonName" label="原因" min-width="140" />
             </el-table>
           </div>
         </template>
-        <template #reason="{ row }"><template v-if="outbound"><div v-for="item in row.details" :key="item.id">{{ item.reasonName }}</div></template></template>
         <template #operation="{ row }">
           <template v-if="row.status == 1">
             <el-button link type="primary" :disabled="reviewing" @click="reviewDocument(row, true)">审核</el-button><el-button link type="danger" :disabled="reviewing" @click="reviewDocument(row, false)">驳回</el-button>
@@ -128,7 +129,8 @@ onMounted(search);
         </template>
       </ShowTable>
     </div>
-    <DocumentWizard ref="wizardRef" title="新建单据" :direction="outbound ? '出库' : '入库'" :types="types" :reasons="outbound ? fixedDicts.ReagentLossOutReasonEnum : fixedDicts.ReagentInOrderReasonEnum" @submit="search" />
+    <LossOutDocumentDialog v-if="outbound" ref="wizardRef" :types="types" :reasons="fixedDicts.ReagentLossOutReasonEnum" @submit="search" />
+    <InOrderDocumentDialog v-else ref="wizardRef" :types="types" :reasons="fixedDicts.ReagentInOrderReasonEnum" @submit="search" />
   </div>
 </template>
 

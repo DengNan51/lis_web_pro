@@ -1,0 +1,18 @@
+.document-content { max-height: 65vh; overflow: auto; padding: 4px 8px 0 0; color: var(--el-text-color-primary); }
+.section-title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; font-weight: 600; line-height: 24px; }
+.section-number { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 4px; color: var(--el-color-primary); background: var(--el-color-primary-light-9); font-size: 13px; }
+.document-info { margin-bottom: 20px; padding: 16px; border: 1px solid var(--el-border-color-lighter); border-radius: 4px; background: #f8fafc; }
+.document-info :deep(.el-form-item) { margin-bottom: 0; }
+.product-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.document-table { border-radius: 4px; }
+// 表头和明细保持单行，列宽不足时由表格横向滚动。
+.document-table :deep(.cell) { white-space: nowrap; }
+.document-table :deep(.el-empty) { padding: 20px 0; }
+.document-table :deep(.el-empty__description) { margin-top: 8px; }
+.confirmation-info { padding: 16px 20px 4px; border: 1px solid var(--el-border-color-lighter); border-radius: 4px; background: #f8fafc; }
+.confirmation-info :deep(.el-descriptions__body) { background: transparent; }
+// 固定三列宽度，长文本不能挤压相邻信息。
+.confirmation-info :deep(.el-descriptions__table) { table-layout: fixed; }
+.confirmation-info :deep(.el-descriptions__cell) { padding-right: 20px; vertical-align: top; overflow-wrap: anywhere; }
+.confirmation-info :deep(.el-descriptions__label) { padding-bottom: 4px !important; color: var(--el-text-color-secondary); font-size: 12px; font-weight: 400; white-space: nowrap; }
+.summary-value { color: var(--el-color-primary); font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }

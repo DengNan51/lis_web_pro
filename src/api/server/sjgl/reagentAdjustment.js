@@ -10,6 +10,7 @@ export const confirmDirectOut = (data) => http.request("post", "/reagent/directO
 // 退库/盘盈入库
 export const getInOrderPage = (data) => http.request("post", "/reagent/inOrder/page", { data });
 export const getInOrderProductOptions = (params) => http.request("get", "/reagent/inOrder/productOptions", { params });
+export const scanInOrderStock = (params) => http.request("get", "/reagent/inOrder/scanStock", { params });
 export const createInOrder = (data) => http.request("post", "/reagent/inOrder/create", { data });
 export const approveInOrder = (data) => http.request("post", "/reagent/inOrder/approve", { data });
 export const rejectInOrder = (data) => http.request("post", "/reagent/inOrder/reject", { data });
@@ -21,6 +22,7 @@ export const invalidateInOrder = (data) => http.request("post", "/reagent/inOrde
 // 破损/盘亏出库
 export const getLossOutPage = (data) => http.request("post", "/reagent/lossOut/page", { data });
 export const getLossOutProductOptions = (params) => http.request("get", "/reagent/lossOut/productOptions", { params });
+export const scanLossOutStock = (params) => http.request("get", "/reagent/lossOut/scanStock", { params });
 export const createLossOut = (data) => http.request("post", "/reagent/lossOut/create", { data });
 export const approveLossOut = (data) => http.request("post", "/reagent/lossOut/approve", { data });
 export const rejectLossOut = (data) => http.request("post", "/reagent/lossOut/reject", { data });
