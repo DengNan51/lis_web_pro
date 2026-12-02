@@ -41,7 +41,7 @@
 
         <!-- 靶值 -->
         <template #targetValue="{ row }">
-          <el-input v-model="row.targetValue" type="number" :min="0" placeholder="靶值" :disabled="calcType !== null || row.specialHandle == 1" @input="() => clampNonNegative(row, 'targetValue')" @change="handleTargetValueChange(row)" />
+          <el-input v-model="row.targetValue" type="number" step="any" placeholder="靶值" :disabled="calcType !== null || row.specialHandle == 1" @change="handleTargetValueChange(row)" />
         </template>
 
         <!-- 标准差 - 根据editType控制编辑状态 -->
@@ -301,8 +301,8 @@ watch(editType, (newVal) => {
 });
 
 //editType 0 编辑靶值与标准差 1 编辑靶值与CV
-// CV(%) = (标准差 / 靶值) × 100
-// 标准差 = 靶值 × CV(%) / 100
+// 沿用后端公式 CV(%) = (标准差 / 靶值) × 100，负靶值对应负 CV。
+// 反算标准差时，CV 与靶值须同号，使标准差保持为正。
 
 //靶值变化
 const handleTargetValueChange = (row) => {
@@ -311,8 +311,8 @@ const handleTargetValueChange = (row) => {
   // 转换为数字类型
   const targetValue = parseFloat(row.targetValue);
 
-  // 验证靶值：如果为空或无效，清空关联的计算值
-  if (!targetValue || targetValue <= 0 || isNaN(targetValue)) {
+  // 靶值为 0 或无效时，清空关联的计算值
+  if (!targetValue || !Number.isFinite(targetValue)) {
     if (editType.value === 0) {
       // 编辑靶值与标准差：靶值无效时，清空CV
       row.cvValue = null;
@@ -335,10 +335,10 @@ const handleTargetValueChange = (row) => {
   } else if (editType.value === 1) {
     // 编辑靶值与CV：计算 标准差 = 靶值 × CV(%) / 100
     const cvValue = parseFloat(row.cvValue);
-    if (cvValue && cvValue > 0) {
+    if (Number.isFinite(cvValue) && Math.sign(cvValue) == Math.sign(targetValue)) {
       row.stdDev = (targetValue * cvValue) / 100;
     } else {
-      // CV无效时，清空标准差
+      // CV 无效或与靶值异号时，清空标准差
       row.stdDev = null;
     }
   }
@@ -359,8 +359,8 @@ const handleStdDevChange = (row) => {
       return;
     }
 
-    // 验证数值：标准差和靶值都必须是有效数字且大于0
-    if (targetValue && targetValue > 0) {
+    // 非零靶值可用于计算 CV
+    if (targetValue && Number.isFinite(targetValue)) {
       row.cvValue = (stdDev / targetValue) * 100;
     } else {
       // 靶值无效时，也清空CV
@@ -379,17 +379,10 @@ const handleCvValueChange = (row) => {
     const cvValue = parseFloat(row.cvValue);
     const targetValue = parseFloat(row.targetValue);
 
-    // 如果CV为空或无效，清空标准差
-    if (!cvValue || cvValue <= 0 || isNaN(cvValue)) {
-      row.stdDev = null;
-      return;
-    }
-
-    // 验证数值：CV和靶值都必须是有效数字且大于0
-    if (targetValue && targetValue > 0) {
+    // CV 与非零靶值同号时，才能反算出正的标准差
+    if (Number.isFinite(targetValue) && cvValue && Number.isFinite(cvValue) && Math.sign(cvValue) == Math.sign(targetValue)) {
       row.stdDev = (targetValue * cvValue) / 100;
     } else {
-      // 靶值无效时，也清空标准差
       row.stdDev = null;
     }
   }
