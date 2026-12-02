@@ -190,7 +190,7 @@ export const cancelTransfer = (id) => {
   return http.request("post", `/reagent/transfer/cancel/${id}`);
 };
 
-/** 仪器下拉（移库目标仪器位） */
-export const getInstrumentList = (data = {}) => {
-  return http.request("post", "/pubInstrument/list", { data });
+/** 查询商品已关联且启用的移库目标仪器。 */
+export const getTransferInstrumentOptions = (productId) => {
+  return http.request("get", "/reagent/transfer/instrumentOptions", { params: { productId } });
 };

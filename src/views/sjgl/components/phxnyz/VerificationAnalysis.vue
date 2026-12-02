@@ -41,7 +41,7 @@ const chartOption = (item) => {
     const b = Number(item.intercept);
     const minX = Math.min(...xs);
     const maxX = Math.max(...xs);
-    series.push({ name: "回归线", type: "line", symbol: "none", lineStyle: { color: "#e6a23c" }, data: [[minX, a * minX + b], [maxX, a * maxX + b]] });
+    series.push({ name: "回归线", type: "line", symbol: "none", itemStyle: { color: "#409eff" }, lineStyle: { color: "#409eff" }, data: [[minX, a * minX + b], [maxX, a * maxX + b]] });
   }
   return {
     tooltip: { trigger: "item", formatter: (params) => (params.seriesName == "样本结果" ? `旧批次：${params.value[0]}<br/>新批次：${params.value[1]}` : params.seriesName) },
@@ -128,26 +128,30 @@ onMounted(async () => {
             <el-tag class="status-tag" :type="resultType(item)">{{ resultText(item) }}</el-tag>
             <span class="muted conclusion">{{ item.conclusion }}</span>
           </template>
-          <h4>基础统计<span v-if="item.unit" class="muted">（单位：{{ item.unit }}）</span></h4>
-          <div class="indicator-grid">
-            <div>样本数量<strong>{{ item.sampleCount }}</strong></div>
-            <div>旧批次均值 x̄<strong>{{ fmt(item.oldMean) }}</strong></div>
-            <div>新批次均值 ȳ<strong>{{ fmt(item.newMean) }}</strong></div>
-            <div>旧批次 SD<strong>{{ fmt(item.oldSd) }}</strong></div>
-            <div>新批次 SD<strong>{{ fmt(item.newSd) }}</strong></div>
-          </div>
-          <h4>方法比对</h4>
-          <div class="indicator-grid">
-            <div>偏差百分比<strong :class="resultType(item)">{{ item.biasPercent === null ? "-" : `${fmt(item.biasPercent)}%` }}</strong></div>
-            <div>允许误差 TEa<strong>±{{ fmt(item.tea) }}%</strong></div>
-            <div>相关系数 r<strong>{{ fmt(item.r) }}</strong></div>
-            <div>回归斜率 a<strong>{{ fmt(item.slope) }}</strong></div>
-            <div>回归截距 b<strong>{{ fmt(item.intercept) }}</strong></div>
-            <div>回归方程<strong class="equation">{{ equation(item) }}</strong></div>
-          </div>
-          <div v-if="item.points.length" class="chart-panel">
-            <h4>新旧批次结果比对</h4>
-            <ComparisonChart :option="chartOptions[item.itemId]" />
+          <div class="analysis-detail">
+            <div>
+              <h4>样本比对统计<span v-if="item.unit" class="muted">（单位：{{ item.unit }}）</span></h4>
+              <div class="indicator-list">
+                <div>样本数量<strong>{{ item.sampleCount }}</strong></div>
+                <div>旧批次均值 x̄<strong>{{ fmt(item.oldMean) }}</strong></div>
+                <div>新批次均值 ȳ<strong>{{ fmt(item.newMean) }}</strong></div>
+                <div>旧批次 SD<strong>{{ fmt(item.oldSd) }}</strong></div>
+                <div>新批次 SD<strong>{{ fmt(item.newSd) }}</strong></div>
+              </div>
+              <h4>方法比对</h4>
+              <div class="indicator-list">
+                <div>偏差百分比<strong :class="resultType(item)">{{ item.biasPercent === null ? "-" : `${fmt(item.biasPercent)}%` }}</strong></div>
+                <div>允许误差 TEa<strong>±{{ fmt(item.tea) }}%</strong></div>
+                <div>相关系数 r<strong>{{ fmt(item.r) }}</strong></div>
+                <div>回归斜率 a<strong>{{ fmt(item.slope) }}</strong></div>
+                <div>回归截距 b<strong>{{ fmt(item.intercept) }}</strong></div>
+                <div>回归方程<strong>{{ equation(item) }}</strong></div>
+              </div>
+            </div>
+            <div v-if="item.points.length" class="chart-panel">
+              <h4>新旧批次结果比对</h4>
+              <ComparisonChart :option="chartOptions[item.itemId]" />
+            </div>
           </div>
         </el-collapse-item>
       </el-collapse>
@@ -177,11 +181,13 @@ onMounted(async () => {
 .conclusion { margin-left: 16px; font-weight: normal; }
 /* 统计分区标题统一上留 20px、下留 12px，避免紧贴折叠栏和卡片。 */
 .analysis-page h4 { margin: 20px 0 12px; line-height: 22px; }
-.indicator-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; padding: 18px; background: #f5f7fa; color: #606266; }
-.indicator-grid strong { display: block; margin-top: 8px; font-size: 20px; color: #303133; font-weight: 500; }
-.indicator-grid strong.success { color: #529b2e; }
-.indicator-grid strong.danger { color: #c45656; }
-.indicator-grid .equation { font-size: 16px; }
-.chart-panel { margin-top: 20px; padding: 0 20px; border: 1px solid #e5e6eb; border-radius: 4px; }
+/* 左侧统计按行对齐，右侧图表占用剩余宽度。 */
+.analysis-detail { display: grid; grid-template-columns: minmax(240px, 30%) minmax(0, 1fr); gap: 24px; }
+.indicator-list { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid #dcdfe6; color: #606266; }
+.indicator-list > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.indicator-list strong { color: #303133; font-weight: 600; text-align: right; }
+.indicator-list strong.success { color: #529b2e; }
+.indicator-list strong.danger { color: #c45656; }
+.chart-panel { padding: 0 16px; }
 .formula { line-height: 22px; }
 </style>

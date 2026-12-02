@@ -2,7 +2,7 @@
 import { ref } from "vue";
 import { ElMessage } from "element-plus";
 import { useSso } from "@/stores/sso.js";
-import { createTransfer, getAvailableStock, getEnabledWarehouseList, getInstrumentList } from "@/api/server/sjgl/reagentBaseData";
+import { createTransfer, getAvailableStock, getEnabledWarehouseList } from "@/api/server/sjgl/reagentBaseData";
 import TransferItemsTable from "./TransferItemsTable.vue";
 
 const emit = defineEmits(["saved"]);
@@ -13,10 +13,7 @@ const stockLoading = ref(false);
 const sourceWarehouseId = ref();
 const remark = ref("");
 const stocks = ref([]);
-const selectedStockId = ref();
-const selectedStock = ref();
 const warehouses = ref([]);
-const instruments = ref([]);
 const details = ref([]);
 let searchVersion = 0;
 let nextRowKey = 0;
@@ -35,11 +32,9 @@ const searchStock = async (keyword) => {
   }
 };
 
-// 切换源仓库时清空商品选择，已有明细时禁止切换。
+// 切换源仓库时重新加载该仓库的可选库存。
 const changeWarehouse = () => {
   stocks.value = [];
-  selectedStockId.value = undefined;
-  selectedStock.value = undefined;
   return searchStock("");
 };
 
@@ -49,14 +44,9 @@ const stockLabel = (stock) => {
   return stock.productName + " / 批号 " + stock.batchNo + " / " + location + " / 可用 " + stock.quantity + stock.packageUnit;
 };
 
-// 记录选择时的库存数据，后续搜索不会改变已选商品。
-const selectStock = (id) => {
-  selectedStock.value = stocks.value.find((stock) => stock.id == id);
-};
-
 // 同一库存行可拆给多个目标，所有明细共用该库存的可用数量。
-const addStock = () => {
-  const stock = selectedStock.value;
+const addStock = (id) => {
+  const stock = stocks.value.find((item) => item.id == id);
   if (!stock) return;
   const usedQuantity = details.value
     .filter((row) => row.stockId == stock.id)
@@ -68,6 +58,7 @@ const addStock = () => {
   details.value.push({
     key: ++nextRowKey,
     stockId: stock.id,
+    productId: stock.productId,
     productName: stock.productName,
     batchNo: stock.batchNo,
     expiryDate: stock.expiryDate,
@@ -77,29 +68,25 @@ const addStock = () => {
     availableQuantity: stock.quantity,
     quantity: 1,
     targetWarehouseId: undefined,
-    targetInstrumentId: undefined
+    targetInstrumentId: undefined,
+    instruments: [],
+    instrumentsLoading: false
   });
-  selectedStockId.value = undefined;
-  selectedStock.value = undefined;
 };
 
-// 每次打开创建一张空单，并刷新启用仓库、仪器。
+// 每次打开创建一张空单，并刷新启用仓库。
 const open = async () => {
   const version = ++searchVersion;
   sourceWarehouseId.value = undefined;
   remark.value = "";
   stocks.value = [];
-  selectedStockId.value = undefined;
-  selectedStock.value = undefined;
   stockLoading.value = false;
   details.value = [];
   warehouses.value = [];
-  instruments.value = [];
   visible.value = true;
-  const [warehouseRes, instrumentRes] = await Promise.all([getEnabledWarehouseList(), getInstrumentList({ status: 1 })]);
+  const warehouseRes = await getEnabledWarehouseList();
   if (version != searchVersion || !visible.value) return;
   warehouses.value = warehouseRes.data;
-  instruments.value = instrumentRes.data;
 };
 
 // 校验整单数量和目标库位，通过后一次提交所有明细。
@@ -169,17 +156,14 @@ defineExpose({ open });
         </el-col>
       </el-row>
       <el-form-item label="扫码/选择商品">
-        <div class="flex w-full gap-[12px]">
-          <el-select v-model="selectedStockId" class="flex-1" filterable remote
-            :remote-method="searchStock" :loading="stockLoading" :disabled="!sourceWarehouseId"
-            placeholder="扫码或输入商品名称/简称/编码/批号" @change="selectStock">
-            <el-option v-for="stock in stocks" :key="stock.id" :label="stockLabel(stock)" :value="stock.id" />
-          </el-select>
-          <el-button type="primary" :disabled="!selectedStock" @click="addStock">添加商品</el-button>
-        </div>
+        <el-select class="w-full" filterable remote
+          :remote-method="searchStock" :loading="stockLoading" :disabled="!sourceWarehouseId"
+          placeholder="扫码或输入商品名称/简称/编码/批号" @change="addStock">
+          <el-option v-for="stock in stocks" :key="stock.id" :label="stockLabel(stock)" :value="stock.id" />
+        </el-select>
       </el-form-item>
       <div class="mb-[8px] font-bold">已选商品明细</div>
-      <TransferItemsTable v-model="details" :warehouses="warehouses" :instruments="instruments" />
+      <TransferItemsTable v-model="details" :warehouses="warehouses" />
     </el-form>
     <template #footer>
       <el-button :disabled="saving" @click="visible = false">取消</el-button>
