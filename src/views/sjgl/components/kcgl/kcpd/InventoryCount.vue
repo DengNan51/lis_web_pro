@@ -186,7 +186,8 @@ onMounted(search);
           </template>
           <template #operation="{ row }">
             <el-button v-if="row.status == '2'" link type="primary" @click="openExecution(row)">继续盘点</el-button>
-            <el-button v-if="row.status == '2' || row.status == '3' || row.status == '4'" link type="primary" @click="reportRef.open(row)">差异报告</el-button>
+            <!-- 差异报告包含数量差异和包装、效期异常。 -->
+            <el-button v-if="(row.status == '2' || row.status == '3' || row.status == '4') && (row.differenceItemCount > 0 || row.abnormalItemCount > 0)" link type="primary" @click="reportRef.open(row)">差异报告</el-button>
             <el-button v-if="row.status == '3'" link type="primary" @click="reviewRef.open(row)">审核入账</el-button>
             <el-button v-if="row.status == '1' || row.status == '2'" link type="danger" @click="invalidate(row)">作废</el-button>
             <el-button v-if="row.status == '4'" link disabled>已归档</el-button>
