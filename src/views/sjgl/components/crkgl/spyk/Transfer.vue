@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import TransferDialog from "./TransferDialog.vue";
 import { cancelTransfer, confirmTransfer, getTransferPage } from "@/api/server/sjgl/reagentBaseData";
+import { getBusinessPermissionByCode } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 
 const dialogRef = ref();
 const detailVisible = ref(false);
@@ -21,12 +22,20 @@ const showDetails = (row) => {
   detailVisible.value = true;
 };
 
-// 确认后逐行加入各自的目标库位。
+// 点击时读取系统参数，由参数决定是否弹出二次确认。
 const confirmRow = async (row) => {
-  try {
-    await ElMessageBox.confirm(`确认移库单 ${row.orderNo} 的全部商品已移入各目标库位吗？`, "提示", { type: "warning" });
-  } catch (e) {
+  const res = await getBusinessPermissionByCode(["sjgl_002"]);
+  const paramValue = res.data.sjgl_002?.paramValue;
+  if (paramValue != "0" && paramValue != "1") {
+    ElMessage.error("移库二次确认参数未配置或无效");
     return;
+  }
+  if (paramValue == "1") {
+    try {
+      await ElMessageBox.confirm(`确认移库单 ${row.orderNo} 的全部商品已移入各目标库位吗？`, "提示", { type: "warning" });
+    } catch (e) {
+      return;
+    }
   }
   await confirmTransfer(row.id);
   ElMessage.success("确认成功");
