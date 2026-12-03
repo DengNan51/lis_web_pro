@@ -16,11 +16,18 @@ const labels = {
   transferPending: "商品移库（未完成）",
   return: "退库入库",
   profit: "盘盈入库",
-  damage: "破损出库",
+  damage: "报损出库",
   loss: "盘亏出库",
   returnOut: "退货出库",
   freeze: "停用",
-  unfreeze: "解除停用"
+  unfreeze: "解除停用",
+  verification: "批号性能验证"
+};
+const verificationStatuses = {
+  1: "进行中",
+  2: "通过",
+  3: "未通过",
+  4: "部分未通过"
 };
 let traceRequest = 0;
 const load = async () => {
@@ -36,15 +43,22 @@ const load = async () => {
     total.value = Number(res.data?.total || 0);
     events.value = (res.data?.records || []).map((item) => ({
       key: `${item.source}-${item.id}`,
-      title: labels[item.type],
+      title: item.source === "requisition" ? "领用出库" : labels[item.type],
       date: item.effectiveTime,
       color: item.type === "outbound" || item.type === "damage" || item.type === "loss" || item.type === "returnOut" ? "#e6a23c" : "#67c23a",
       details: [
-        item.orderNo && `关联单号: ${item.orderNo}`,
-        item.quantity !== null &&
+        item.type === "freeze"
+          ? `停用单号: ${item.orderNo || "未记录"}`
+          : item.orderNo && `关联单号: ${item.orderNo}`,
+        item.type === "freeze"
+          ? `停用数量: ${item.quantity == null ? "未记录" : `${item.quantity} ${item.unit || ""}`.trim()}`
+          : item.quantity !== null &&
           item.quantity !== undefined &&
           `数量: ${["receipt", "return", "profit"].includes(item.type) ? "+" : ["outbound", "damage", "loss", "returnOut"].includes(item.type) ? "-" : ""}${item.quantity} ${item.unit || ""}`,
         item.operator && `操作人: ${item.operator}`,
+        item.type === "verification" && verificationStatuses[item.verifyStatus] &&
+          `验证结果: ${verificationStatuses[item.verifyStatus]}`,
+        item.type === "verification" && item.instrumentName && `仪器: ${item.instrumentName}`,
         item.warehouseName && `仓库: ${item.warehouseName}`,
         item.reason && `停用原因: ${item.reason}`,
         item.remark && `备注: ${item.remark}`,

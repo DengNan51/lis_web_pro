@@ -41,7 +41,7 @@ const params = () => ({
   receiptEnd: query.value.receiptDate?.[1] || null
 });
 const money = (value) => value == null ? "" : `¥${Number(value).toFixed(2)}`;
-const statusOf = (status) => ({ normal: "正常", near: "临期", expired: "过期", unset: "未设置效期", disposed: "已报损" }[status] || "");
+const statusOf = (status) => ({ normal: "正常", near: "临期", expired: "过期", unset: "未设置效期", disposed: "报损" }[status] || "");
 // 剩余天数按自然日计算；临期和正常仍以待配置的阈值为准。
 const expiryDescription = (date, status) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return status;
@@ -190,7 +190,7 @@ onMounted(async () => {
             { label: '临期', value: 'near' },
             { label: '过期', value: 'expired' },
             { label: '冻结', value: 'frozen' },
-            { label: '已报损', value: 'disposed' }
+            { label: '报损', value: 'disposed' }
           ]"
           :key="item.value"
           :label="item.label"
@@ -274,9 +274,9 @@ onMounted(async () => {
             <el-table-column prop="barcode" label="批条码号" min-width="120" show-overflow-tooltip />
             <el-table-column prop="status" label="状态" width="120">
               <template #default="{ row }">
-                <el-tooltip v-if="row.frozen && row.status !== '已报损'" :content="row.freezeReason || '冻结'"><el-tag type="danger" size="small">{{ row.batchFullyFrozen ? "冻结" : "部分冻结" }}</el-tag></el-tooltip>
+                <el-tooltip v-if="row.frozen && row.status !== '报损'" :content="row.freezeReason || '冻结'"><el-tag type="danger" size="small">{{ row.batchFullyFrozen ? "冻结" : "部分冻结" }}</el-tag></el-tooltip>
                 <el-tag
-                  v-if="(!row.frozen || row.status === '已报损') && row.status"
+                  v-if="(!row.frozen || row.status === '报损') && row.status"
                   :type="row.status === '正常' ? 'success' : row.status === '过期' ? 'danger' : 'warning'"
                   size="small"
                   effect="light"
@@ -289,8 +289,16 @@ onMounted(async () => {
               <template #default="{ row }">
                 <el-button link type="primary" @click="traceRef.open(row)">追溯</el-button>
                 <el-button v-if="!row.batchFullyFrozen" link type="danger" :disabled="freezeLoading" @click="toggleFrozen(row, true)">停用</el-button>
-                <el-button v-if="row.batchAnyFrozen" link type="success" :disabled="freezeLoading" @click="toggleFrozen(row, false)">解除</el-button>
-                <el-button v-if="row.batchFullyFrozen && (row.batchQuantity ?? row.quantity) > 0" link type="danger" @click="lossRef.open(row)">发起报损</el-button>
+                <el-tooltip
+                  v-if="row.batchAnyFrozen"
+                  :disabled="!row.batchHasPendingLossOut"
+                  :content="row.batchPendingLossOutReason || '该批次仍有出库单待审核，请先处理单据'"
+                >
+                  <span class="ml-3" :tabindex="row.batchHasPendingLossOut ? 0 : undefined">
+                    <el-button link type="success" :disabled="freezeLoading || row.batchHasPendingLossOut" @click="toggleFrozen(row, false)">解除</el-button>
+                    <el-button v-if="row.batchFullyFrozen && (row.batchQuantity ?? row.quantity) > 0" link type="danger" :disabled="row.batchHasPendingLossOut" @click="lossRef.open(row)">发起报损</el-button>
+                  </span>
+                </el-tooltip>
               </template>
             </el-table-column>
           </el-table>
