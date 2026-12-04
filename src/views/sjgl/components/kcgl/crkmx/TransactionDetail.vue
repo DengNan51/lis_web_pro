@@ -157,7 +157,7 @@ defineExpose({ open });
           <div class="inspection-info">
             <span>温度记录：{{ temperature(detail.coldChainQualified) }}</span>
             <span>外观包装验收：{{ qualified(detail.certificateQualified) }}</span>
-            <span>验收入库数量：</span>
+            <span>验收入库数量：{{ detail.order.quantity }}{{ detail.order.unit }}</span>
           </div>
           <p v-if="detail.remark" class="remark">验收备注：{{ detail.remark }}</p>
         </template>
