@@ -77,14 +77,20 @@ onMounted(search);
             <el-table :data="row.details || []" border class="outbound-details__table">
               <el-table-column prop="productCode" label="商品编码" min-width="120" />
               <el-table-column prop="productName" label="商品名称" min-width="200" />
-              <el-table-column prop="specification" label="规格" min-width="120" />
               <el-table-column prop="batchNo" label="批号" min-width="120" />
               <el-table-column prop="expiryDate" label="效期" width="120" />
               <el-table-column prop="quantity" label="出库数量" width="100" />
               <el-table-column prop="unit" label="单位" width="80" />
               <el-table-column prop="instrumentName" label="使用仪器" min-width="120" />
               <el-table-column prop="price" label="单价" width="100" />
-              <el-table-column prop="amount" label="金额" width="100" />
+              <el-table-column prop="specification" label="规格" min-width="120" />
+              <!-- 使用接口返回的批次金额，缺价留空，零元正常显示。 -->
+              <el-table-column prop="amount" label="金额" width="100">
+                <template #default="{ row: detail }">{{ detail.amount || detail.amount == 0 ? '¥' + detail.amount : '' }}</template>
+              </el-table-column>
+              <el-table-column label="出库库房" min-width="130" show-overflow-tooltip>
+                <template #default>{{ row.warehouseName }}</template>
+              </el-table-column>
             </el-table>
           </div>
         </template>

@@ -80,9 +80,13 @@ defineExpose({ getList, toggle });
               <template #default="{ row: item }">{{ item.quantity }}{{ item.packageUnit }}</template>
             </el-table-column>
             <el-table-column prop="expiryDate" label="效期" min-width="130" />
+            <el-table-column prop="specification" label="规格" min-width="130" />
+            <!-- 使用接口返回的批次金额，缺价留空，零元正常显示。 -->
+            <el-table-column prop="amount" label="金额" min-width="100">
+              <template #default="{ row: item }">{{ item.amount || item.amount == 0 ? '¥' + item.amount : '' }}</template>
+            </el-table-column>
             <el-table-column prop="warehouseName" label="出库库房" min-width="130" />
             <el-table-column v-if="outbound" prop="instrumentName" label="使用仪器" min-width="130" />
-            <el-table-column prop="specification" label="规格" min-width="130" />
           </el-table>
         </div>
       </template>
