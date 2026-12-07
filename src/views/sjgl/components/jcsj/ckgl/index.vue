@@ -118,7 +118,7 @@ onMounted(async () => {
 
     <div class="flex flex-1 min-h-0">
       <div class="w-[180px] shrink-0 border-r border-[#e5e6eb]">
-        <Tree ref="treeRef" :tree-data="treeData" :props="defaultProps" node-key="path" @onClickNode="selectWarehouse" />
+        <Tree ref="treeRef" :tree-data="treeData" :props="defaultProps" node-key="path" :expand-on-click-node="false" @onClickNode="selectWarehouse" />
       </div>
       <div class="min-w-0 flex-1 flex flex-col gap-[8px] pt-[8px] px-[16px]">
         <div class="min-h-0 flex-1" v-loading="loading">

@@ -10,7 +10,7 @@
   <div class="tree">
     <el-input class="w-[196px]" v-model="filterText" placeholder="请输入" clearable v-if="props.filter" />
     <el-scrollbar height="100%">
-      <el-tree ref="treeRef" default-expand-all :data="props.treeData" :highlight-current="true" :props="defaultProps" :node-key="props.nodeKey" @node-click="handleNodeClick" @check-change="checkChange" :show-checkbox="props.showCheckbox" :filter-node-method="filterNode" style="padding: 4px 12px">
+      <el-tree ref="treeRef" default-expand-all :expand-on-click-node="props.expandOnClickNode" :data="props.treeData" :highlight-current="true" :props="defaultProps" :node-key="props.nodeKey" @node-click="handleNodeClick" @check-change="checkChange" :show-checkbox="props.showCheckbox" :filter-node-method="filterNode" style="padding: 4px 12px">
         <!-- 自定义节点内容，支持图标显示 -->
         <template #default="{ node, data }">
           <span class="custom-tree-node" v-if="data.slot">
@@ -34,6 +34,10 @@ const props = defineProps({
   nodeKey: {
     default: null,
     type: String
+  },
+  expandOnClickNode: {
+    default: true,
+    type: Boolean
   },
   showCheckbox: {
     default: false,
