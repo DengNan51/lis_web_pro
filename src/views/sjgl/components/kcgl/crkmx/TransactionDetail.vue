@@ -114,7 +114,7 @@ defineExpose({ open });
           </div>
           <div>
             <span>操作人</span>
-            <strong>{{ detail.operatorName }}</strong>
+            <strong>{{ detail.operatorName || detail.createByName || detail.operator }}</strong>
           </div>
           <div>
             <span>完成状态</span>
