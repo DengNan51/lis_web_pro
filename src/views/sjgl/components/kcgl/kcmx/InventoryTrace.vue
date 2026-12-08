@@ -29,6 +29,12 @@ const verificationStatuses = {
   3: "未通过",
   4: "部分未通过"
 };
+const verificationSummaryStatuses = {
+  1: "进行中",
+  2: "已通过",
+  3: "未通过",
+  4: "部分未通过"
+};
 let traceRequest = 0;
 const load = async () => {
   const request = ++traceRequest;
@@ -41,6 +47,12 @@ const load = async () => {
       return;
     }
     total.value = Number(res.data?.total || 0);
+    if (!stock.value.performanceStatus) {
+      const verifyRecord = (res.data?.records || []).find((item) => item.type === "verification");
+      if (verifyRecord) {
+        stock.value.performanceStatus = verificationSummaryStatuses[verifyRecord.verifyStatus] || "";
+      }
+    }
     events.value = (res.data?.records || []).map((item) => ({
       key: `${item.source}-${item.id}`,
       title: item.source === "requisition" ? "领用出库" : labels[item.type],
@@ -102,7 +114,10 @@ defineExpose({ open });
       </span>
       <span v-if="stock.unitPrice != null">单价: ¥{{ Number(stock.unitPrice).toFixed(2) }}</span>
       <span v-if="stock.totalValue != null">总价值: ¥{{ Number(stock.totalValue).toFixed(2) }}</span>
-      <span v-if="stock.performanceStatus">性能验证: {{ stock.performanceStatus }}</span>
+      <span v-if="stock.performanceStatus">
+        性能验证:
+        <strong :class="{ passed: stock.performanceStatus === '已通过' }">{{ stock.performanceStatus }}</strong>
+      </span>
     </div>
     <h4 class="trace-heading">出入库及流转流水</h4>
     <div class="trace-timeline">

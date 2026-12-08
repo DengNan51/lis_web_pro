@@ -17,8 +17,9 @@ const warehouseQuantities = computed(() => {
   return quantities;
 });
 const amount = computed(() => {
-  if (items.value.some((item) => item.unitPrice == null)) return "";
-  return items.value.reduce((sum, item) => sum.plus(new Big(item.unitPrice)
+  const priced = items.value.filter((item) => item.unitPrice != null);
+  if (!priced.length) return "";
+  return priced.reduce((sum, item) => sum.plus(new Big(item.unitPrice)
     .times(item.quantity).round(2, Big.roundHalfUp)), new Big(0)).toFixed(2);
 });
 const typeName = computed(() => outType.value == "1" ? "报损出库" : "退货出库");

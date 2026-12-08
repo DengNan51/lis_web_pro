@@ -26,6 +26,7 @@ const freezeDialogVisible = ref(false);
 const freezeRow = ref(null);
 const freezeReason = ref("");
 const freezeRemark = ref("");
+const freezeError = ref("");
 const freezeReasons = ["包装破损/试剂泄露", "厂家召回/质量风险", "温度异常（失控）", "其他原因"];
 let applied = {};
 let listRequest = 0,
@@ -114,6 +115,7 @@ const changePage = async (value) => {
 };
 const updateFrozen = async (row, frozen, reason = "", remark = "") => {
   freezeLoading.value = true;
+  freezeError.value = "";
   try {
     const result = await ledger_freeze_api({ stockId: row.id, frozen, reason, remark });
     if (result.code === 200) {
@@ -121,8 +123,13 @@ const updateFrozen = async (row, frozen, reason = "", remark = "") => {
       ElMessage.success(frozen ? "停用成功" : "启用成功");
       await refresh();
     }
-  } catch {
-    ElMessage.error("操作失败，请稍后重试");
+  } catch (error) {
+    const message = error?.message || error?.msg || error?.response?.data?.message;
+    if (frozen && message) {
+      freezeError.value = message;
+    } else if (!message) {
+      ElMessage.error("操作失败，请稍后重试");
+    }
   } finally {
     freezeLoading.value = false;
   }
@@ -133,6 +140,7 @@ const toggleFrozen = async (row, frozen) => {
     freezeRow.value = { ...row };
     freezeReason.value = "";
     freezeRemark.value = "";
+    freezeError.value = "";
     freezeDialogVisible.value = true;
     return;
   }
@@ -330,6 +338,7 @@ onMounted(async () => {
           <div>2. 系统将拦截该批号的所有出库/申领请求。</div>
           <div>3. 建议将实物移至【隔离区/待处理区】等待后续报损或退回。</div>
         </div>
+        <el-alert v-if="freezeError" :title="freezeError" type="warning" :closable="false" show-icon class="mt-4" />
       </template>
       <template #footer>
         <el-button :disabled="freezeLoading" @click="freezeDialogVisible = false">取消</el-button>
