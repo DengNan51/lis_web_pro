@@ -5,10 +5,12 @@ import { ElMessage } from "element-plus";
 import { alertThresholdPage, alertThresholdSave } from "@/api/server/sjgl/reagentInventory";
 
 const visible = ref(false);
-const warehouseIds = ref([]);
+const warehouse = ref("");
+const keyword = ref("");
 const changed = ref(new Map());
 const tableRef = ref();
 const saving = ref(false);
+defineProps({ warehouses: { type: Array, required: true } });
 const emit = defineEmits(["saved"]);
 const columns = [
   { prop: "productName", label: "商品名称", minWidth: 240 }, { prop: "productCode", label: "商品编码", minWidth: 120 },
@@ -17,18 +19,29 @@ const columns = [
   { prop: "upperLimit", label: "上限", width: 120 }, { prop: "lowerLimit", label: "下限", width: 120 }
 ];
 
-// 打开商品库存上下阈值配置。
-const open = async (ids) => {
-  warehouseIds.value = ids;
+// 筛选条件变更时从第一页查询，保留已修改的阈值。
+const search = () => {
+  tableRef.value.getList({}, true);
+};
+
+// 打开弹窗时沿用预警页面选中的仓库。
+const open = async (warehouseId) => {
+  warehouse.value = warehouseId;
+  keyword.value = "";
   changed.value.clear();
   visible.value = true;
   await nextTick();
-  tableRef.value.getList({}, true);
+  search();
 };
 
 // 翻页时保留已修改的批次配置。
 const getListApi = async (params) => {
-  const res = await alertThresholdPage({ pageNum: params.pageNum, pageSize: params.pageSize, warehouseIds: warehouseIds.value });
+  const res = await alertThresholdPage({
+    pageNum: params.pageNum,
+    pageSize: params.pageSize,
+    warehouseIds: warehouse.value ? [warehouse.value] : [],
+    keyword: keyword.value
+  });
   if (res.code == 200) {
     res.data.records = res.data.records.map((row) => changed.value.has(row.stockId) ? { ...row, ...changed.value.get(row.stockId) } : row);
   }
@@ -65,6 +78,12 @@ defineExpose({ open });
 
 <template>
   <el-dialog v-model="visible" title="配置商品库存上下阈值" width="1100px" append-to-body destroy-on-close>
+    <div class="mb-2 flex gap-3">
+      <el-select v-model="warehouse" placeholder="全部仓库" clearable class="!w-[180px]" @change="search">
+        <el-option v-for="item in warehouses" :key="item.id" :label="item.warehouseName" :value="item.id" />
+      </el-select>
+      <el-input v-model.trim="keyword" placeholder="搜索商品名称/编码" clearable class="!w-[240px]" @change="search" @keyup.enter="$event.target.blur()" />
+    </div>
     <div class="stock-settings-table"><ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="stockId"><template #upperLimit="{ row }"><el-input-number v-model="row.upperLimit" :controls="false" :min="0" :precision="0" class="!w-[90px]" @change="change(row)" /></template><template #lowerLimit="{ row }"><el-input-number v-model="row.lowerLimit" :controls="false" :min="0" :precision="0" class="!w-[90px]" @change="change(row)" /></template></ShowTable></div>
     <template #footer><el-button @click="visible = false">取消</el-button><el-button type="primary" :loading="saving" @click="save">保存配置</el-button></template>
   </el-dialog>

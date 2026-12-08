@@ -85,11 +85,11 @@ onMounted(async () => {
         <aside class="warning-rules">
           <h3 class="section-title">预警规则</h3>
           <div v-for="rule in rules" :key="rule.name" class="rule-item"><div class="rule-heading"><el-button v-if="rule.dialog" link type="primary" @click="expiryRef.open(config)">{{ rule.name }}</el-button><strong v-else>{{ rule.name }}</strong><el-switch v-model="config[rule.field]" :active-value="1" :inactive-value="0" :disabled="saving" @change="saveConfig" :aria-label="rule.name" size="small" /></div><p>{{ rule.description }}</p></div>
-          <el-button type="primary" plain class="!ml-0 !w-full" @click="stockRef.open(warehouse ? [warehouse] : [])">配置商品库存上下阈值</el-button>
+          <el-button type="primary" plain class="!ml-0 !w-full" @click="stockRef.open(warehouse)">配置商品库存上下阈值</el-button>
         </aside>
       </div>
     </div>
-    <StockThresholdDialog ref="stockRef" @saved="search" />
+    <StockThresholdDialog ref="stockRef" :warehouses="warehouses" @saved="search" />
     <ExpiryWarningDialog ref="expiryRef" @saved="loadConfig(); search()" />
   </section>
 </template>
