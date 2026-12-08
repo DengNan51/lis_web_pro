@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from "vue";
+import Big from "big.js";
 import CustomForm from "@/components/CustomForm/index.vue";
 import HttpSelect from "@/components/httpSelect/httpSelect.vue";
 import DocumentBarcodeScan from "./DocumentBarcodeScan.vue";
@@ -25,8 +26,14 @@ const warehouseNameOverflow = ref(false);
 let detailId = 0;
 // 确认区域随商品明细实时汇总。
 const totalQuantity = computed(() => details.value.reduce((sum, item) => sum + Number(item.quantity || 0), 0));
-// 金额按全部商品行合计并保留两位小数。
-const totalAmount = computed(() => details.value.reduce((sum, item) => sum + Number(item.amount || 0), 0).toFixed(2));
+// 单行金额由库存单价和出库数量计算，缺少单价或数量时留空。
+const getAmount = (item) => item.unitPrice == null || !item.quantity ? null : new Big(item.unitPrice).times(item.quantity).toFixed(2);
+// 所有明细都有金额时才显示单据合计。
+const totalAmount = computed(() => {
+  const amounts = details.value.map(getAmount);
+  if (amounts.some((amount) => amount == null)) return "—";
+  return amounts.reduce((sum, amount) => sum.plus(amount), new Big(0)).toFixed(2);
+});
 // 确认区显示当前仓库名称，溢出时通过提示查看全文。
 const warehouseName = computed(() => warehouses.value.find((item) => item.id == form.value.warehouseId)?.warehouseName);
 
@@ -61,7 +68,7 @@ const isProductDisabled = (product) => details.value.some((item) => item.stockId
 const addDetail = (rows) => {
   const product = rows[0];
   if (!product || isProductDisabled(product)) return;
-  details.value.push({ ...product, localId: ++detailId, availableQuantity: product.quantity, quantity: undefined, amount: 0, reason: "" });
+  details.value.push({ ...product, localId: ++detailId, availableQuantity: product.quantity, quantity: undefined, reason: "" });
   productValue.value = undefined;
 };
 
@@ -88,7 +95,10 @@ const open = async (id) => {
       form.value = { outType: order.outType, warehouseId: order.warehouseId, keeperName: order.keeperName };
       const stocks = await getLossOutProductOptions({ outType: order.outType, warehouseId: order.warehouseId });
       if (stocks.code != 200) return;
-      details.value = order.details.map((item) => ({ ...item, localId: ++detailId, availableQuantity: stocks.data.find((stock) => stock.stockId == item.stockId)?.quantity }));
+      details.value = order.details.map((item) => {
+        const stock = stocks.data.find((stock) => stock.stockId == item.stockId);
+        return { ...item, localId: ++detailId, availableQuantity: stock?.quantity, unitPrice: stock?.unitPrice };
+      });
     }
   } finally {
     loading.value = false;
@@ -106,13 +116,21 @@ const submit = async () => {
     ElMessage.warning("请至少添加一行商品");
     return;
   }
-  const index = details.value.findIndex((item) => {
+  // 按明细顺序提示首个未通过的校验。
+  for (const [index, item] of details.value.entries()) {
+    if (!item.quantity || item.quantity < 1) {
+      ElMessage.warning(`第 ${index + 1} 行出库数量必须大于等于 1`);
+      return;
+    }
+    if (!item.reason) {
+      ElMessage.warning(`请选择第 ${index + 1} 行的出库原因`);
+      return;
+    }
     const stockQuantity = details.value.filter((row) => row.stockId == item.stockId).reduce((sum, row) => sum + Number(row.quantity || 0), 0);
-    return !item.quantity || item.quantity < 1 || item.amount < 0 || !item.reason || !item.availableQuantity || stockQuantity > item.availableQuantity;
-  });
-  if (index >= 0) {
-    ElMessage.warning(`请检查第 ${index + 1} 行数量、金额和原因，同一库存的合计数量不能超过库存`);
-    return;
+    if (!item.availableQuantity || stockQuantity > item.availableQuantity) {
+      ElMessage.warning(`第 ${index + 1} 行所选库存的出库数量合计超过可用库存`);
+      return;
+    }
   }
   saving.value = true;
   try {
@@ -120,7 +138,7 @@ const submit = async () => {
     const res = await api({
       ...(editingId.value ? { id: editingId.value } : {}),
       ...form.value,
-      details: details.value.map((item) => ({ stockId: item.stockId, barcode: item.barcode, quantity: item.quantity, reason: item.reason, amount: item.amount }))
+      details: details.value.map((item) => ({ stockId: item.stockId, barcode: item.barcode, quantity: item.quantity, reason: item.reason }))
     });
     if (res.code != 200) return;
     ElMessage.success("单据提交成功");
@@ -153,7 +171,8 @@ defineExpose({ open });
         <el-table-column prop="availableQuantity" label="库存数量" width="100" />
         <el-table-column prop="barcode" label="盒/批条码" min-width="140" show-overflow-tooltip />
         <el-table-column label="原因" width="130"><template #default="{ row }"><el-select v-model="row.reason" placeholder="请选择"><el-option v-for="item in reasons" :key="item.value" :label="item.name" :value="item.value" /></el-select></template></el-table-column>
-        <el-table-column label="金额" width="130"><template #default="{ row }"><el-input-number v-model="row.amount" :min="0" :precision="2" :controls="false" class="!w-full" /></template></el-table-column>
+        <el-table-column label="单价" width="100"><template #default="{ row }">{{ row.unitPrice == null ? '—' : Number(row.unitPrice).toFixed(2) }}</template></el-table-column>
+        <el-table-column label="金额" width="130"><template #default="{ row }">{{ getAmount(row) ?? '—' }}</template></el-table-column>
         <el-table-column label="操作" width="70" fixed="right"><template #default="{ $index }"><el-button link type="danger" @click="removeDetail($index)">删除</el-button></template></el-table-column>
         <template #empty><el-empty :image-size="48" description="请先搜索商品并添加明细" /></template>
       </el-table>
