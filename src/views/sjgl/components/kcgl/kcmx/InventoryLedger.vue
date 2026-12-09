@@ -5,7 +5,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { saveAs } from "file-saver";
 import Pagination from "@/components/pagination/index.vue";
 import { getEnabledWarehouseList, getReagentEnums } from "@/api/server/sjgl/reagentBaseData";
-import { ledger_page_api, ledger_summary_api, ledger_export_api, ledger_freeze_api } from "@/api/server/sjgl/reagentInventoryLedger";
+import { ledger_page_api, ledger_summary_api, ledger_export_api, ledger_freeze_api, ledger_freeze_pending_orders_api } from "@/api/server/sjgl/reagentInventoryLedger";
 import InventoryTrace from "./InventoryTrace.vue";
 import FrozenBatchLoss from "./FrozenBatchLoss.vue";
 
@@ -26,10 +26,13 @@ const freezeDialogVisible = ref(false);
 const freezeRow = ref(null);
 const freezeReason = ref("");
 const freezeRemark = ref("");
+const pendingOrders = ref([]);
+const pendingOrdersLoading = ref(false);
 const freezeReasons = ["包装破损/试剂泄露", "厂家召回/质量风险", "温度异常（失控）", "其他原因"];
 let applied = {};
 let listRequest = 0,
-  summaryRequest = 0;
+  summaryRequest = 0,
+  pendingOrdersRequest = 0;
 const params = () => ({
   keyword: query.value.keyword,
   warehouseId: query.value.warehouse || null,
@@ -135,7 +138,24 @@ const toggleFrozen = async (row, frozen) => {
     freezeRow.value = { ...row };
     freezeReason.value = "";
     freezeRemark.value = "";
+    pendingOrders.value = [];
+    pendingOrdersLoading.value = true;
     freezeDialogVisible.value = true;
+    const request = ++pendingOrdersRequest;
+    try {
+      const res = await ledger_freeze_pending_orders_api(row.id);
+      if (request === pendingOrdersRequest && res.code === 200) {
+        pendingOrders.value = res.data || [];
+      }
+    } catch {
+      if (request === pendingOrdersRequest) {
+        pendingOrders.value = [];
+      }
+    } finally {
+      if (request === pendingOrdersRequest) {
+        pendingOrdersLoading.value = false;
+      }
+    }
     return;
   }
   try {
@@ -146,7 +166,7 @@ const toggleFrozen = async (row, frozen) => {
   await updateFrozen(row, false);
 };
 const confirmFreeze = async () => {
-  if (freezeLoading.value || !freezeRow.value) return;
+  if (freezeLoading.value || pendingOrdersLoading.value || pendingOrders.value.length > 0 || !freezeRow.value) return;
   if (!freezeReason.value) {
     ElMessage.warning("请选择停用原因");
     return;
@@ -308,7 +328,7 @@ onMounted(async () => {
       </section>
     </div>
     <Pagination :total="total" :page="page" :size="size" @onChange="changePage" />
-    <el-dialog v-model="freezeDialogVisible" width="520px" :close-on-click-modal="false" :before-close="freezeLoading ? () => {} : undefined" append-to-body>
+    <el-dialog v-model="freezeDialogVisible" width="680px" :close-on-click-modal="false" :before-close="freezeLoading ? () => {} : undefined" append-to-body>
       <template #header>
         <div class="freeze-title"><el-icon><WarningFilled /></el-icon>停用批号警告</div>
       </template>
@@ -319,6 +339,24 @@ onMounted(async () => {
           <div><span>效期：</span><strong>{{ freezeRow.expiryDate || "未设置" }}</strong></div>
           <div><span>仓库：</span><strong>{{ freezeRow.batchWarehouseNames || freezeRow.warehouseName }}</strong></div>
           <div><span>{{ freezeRow.batchQuantity == null ? "当前行数量：" : "账面数量：" }}</span><strong class="freeze-quantity">{{ freezeRow.batchQuantity ?? freezeRow.quantity ?? "未获取" }}{{ freezeRow.packageUnit || "" }}</strong></div>
+        </div>
+        <div v-if="pendingOrdersLoading || pendingOrders.length" v-loading="pendingOrdersLoading" class="freeze-pending">
+          <div class="freeze-reason-label">未处理订单</div>
+          <el-table :data="pendingOrders" border size="small" max-height="200">
+            <el-table-column prop="orderType" label="单据类型" width="95" show-overflow-tooltip />
+            <el-table-column prop="orderNo" label="单据编号" min-width="145" show-overflow-tooltip />
+            <el-table-column prop="applicantName" label="申领人" width="95" show-overflow-tooltip />
+            <el-table-column prop="applyDate" label="申领日期" width="105" />
+            <el-table-column prop="quantity" label="申领数量" width="80" />
+            <el-table-column prop="status" label="当前状态" width="85">
+              <template #default="{ row }">
+                <el-tag type="warning" size="small">{{ row.status }}</el-tag>
+              </template>
+            </el-table-column>
+          </el-table>
+          <div v-if="pendingOrders.length" class="freeze-pending-tip">
+            当前停用的商品存在未处理的申领单/出库单，请先处理单据后再停用。
+          </div>
         </div>
         <div class="freeze-reason-label"><span class="danger">*</span> 停用原因</div>
         <el-select v-model="freezeReason" placeholder="请选择停用原因" class="!w-full" :disabled="freezeLoading">
@@ -335,7 +373,7 @@ onMounted(async () => {
       </template>
       <template #footer>
         <el-button :disabled="freezeLoading" @click="freezeDialogVisible = false">取消</el-button>
-        <el-button type="danger" :loading="freezeLoading" @click="confirmFreeze">确认停用</el-button>
+        <el-button type="danger" :loading="freezeLoading" :disabled="pendingOrdersLoading || pendingOrders.length > 0" @click="confirmFreeze">确认停用</el-button>
       </template>
     </el-dialog>
     <InventoryTrace ref="traceRef" />
@@ -352,6 +390,7 @@ onMounted(async () => {
 .freeze-details strong { color: #303133; font-weight: 500; overflow-wrap: anywhere; }
 .freeze-details .freeze-quantity { color: #67c23a; font-size: 18px; font-weight: 600; }
 .freeze-reason-label { margin: 20px 0 8px; font-weight: 600; }
+.freeze-pending-tip { margin-top: 8px; color: #f56c6c; font-size: 12px; }
 .freeze-notice { margin-top: 20px; padding: 12px 16px; color: #f56c6c; background: #fef0f0; line-height: 1.8; }
 
 .inventory-page {

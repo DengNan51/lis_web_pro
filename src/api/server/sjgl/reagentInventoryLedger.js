@@ -9,6 +9,10 @@ export const ledger_freeze_api = (data) => {
   return http.request("post", "/reagent/stock/ledger/batch/freeze", { data });
 };
 
+export const ledger_freeze_pending_orders_api = (id) => {
+  return http.request("get", `/reagent/stock/ledger/batch/freeze/pendingOrders/${id}`);
+};
+
 // 库存明细统计
 export const ledger_summary_api = (data) => {
   return http.request("post", "/reagent/stock/ledger/summary", { data });
