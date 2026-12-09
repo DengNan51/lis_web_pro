@@ -1,27 +1,30 @@
 <script setup>
-import { ref } from "vue";
-import ShowTable from "@/components/showTable/index.vue";
+import { computed, ref } from "vue";
 import { ElMessage } from "element-plus";
-import { countAccountPreview, countAccount } from "@/api/server/sjgl/reagentInventory";
+import { countDifference, countAccount } from "@/api/server/sjgl/reagentInventory";
 
 const visible = ref(false);
 const emit = defineEmits(["saved"]);
 const orderId = ref();
 const saving = ref(false);
-const preview = ref({});
+const details = ref([]);
 const reviewColumns = [
-  { prop: "warehouseName", label: "仓库", minWidth: 180 },
-  { prop: "orderTypeName", label: "单据类型", minWidth: 160 },
-  { prop: "itemCount", label: "品项数", width: 100 },
-  { prop: "totalQuantity", label: "数量", width: 100 }
+  { prop: "batchNo", label: "批号", minWidth: 100 },
+  { prop: "warehouseName", label: "库位", minWidth: 120 },
+  { prop: "bookQuantity", label: "账面数", width: 90 },
+  { prop: "actualQuantity", label: "实际数", width: 90 }
 ];
 
-// 后端入账预览按仓库及单据类型汇总，不伪造商品明细。
+// 与入账规则一致，按差异数量的正负分别展示盘盈和盘亏。
+const gainDetails = computed(() => details.value.filter((item) => item.differenceQuantity > 0));
+const lossDetails = computed(() => details.value.filter((item) => item.differenceQuantity < 0));
+
+// 读取当前盘点单的商品差异明细。
 const open = async (row) => {
-  const res = await countAccountPreview(row.id);
+  const res = await countDifference(row.id);
   if (res.code != 200) return;
   orderId.value = row.id;
-  preview.value = res.data;
+  details.value = res.data.details;
   visible.value = true;
 };
 
@@ -46,8 +49,24 @@ defineExpose({ open });
   <el-dialog v-model="visible" title="盘点差异审核入账" width="900px" append-to-body destroy-on-close>
     <div class="count-dialog">
       <p class="review-notice">确认入账后，系统将根据差异明细自动生成对应的出入库单据并过账，实时更新库房账面库存，操作不可逆。</p>
-      <h4>盘盈 {{ preview.gainItemCount }} 项 / {{ preview.gainQuantity }}；盘亏 {{ preview.lossItemCount }} 项 / {{ preview.lossQuantity }}</h4>
-      <div class="review-table"><ShowTable :columns="reviewColumns" :data="preview.items" :index-type="false" :pagination-is-show="false" /></div>
+      <section v-for="group in [
+        { type: 'gain', title: '将生成：【退库/盘盈入库单】', label: '入库数', rows: gainDetails },
+        { type: 'loss', title: '将生成：【报损/盘亏出库单】', label: '出库数', rows: lossDetails }
+      ]" :key="group.type" :class="['review-section', group.type]">
+        <template v-if="group.rows.length">
+          <h4>{{ group.title }}</h4>
+          <el-table :data="group.rows" row-key="id" border max-height="240">
+            <el-table-column label="商品名称/编码" min-width="180">
+              <template #default="{ row }">{{ row.productName }}<br />{{ row.productCode }}</template>
+            </el-table-column>
+            <el-table-column v-for="column in reviewColumns" :key="column.prop" v-bind="column" />
+            <el-table-column :label="group.label" width="90">
+              <template #default="{ row }"><span class="review-quantity">{{ group.type == 'gain' ? '+' : '' }}{{ row.differenceQuantity }}</span></template>
+            </el-table-column>
+          </el-table>
+        </template>
+      </section>
+      <p v-if="!gainDetails.length && !lossDetails.length">无盘盈或盘亏数量差异</p>
     </div>
     <template #footer><el-button @click="visible = false">取消</el-button><el-button type="primary" :loading="saving" @click="save">确认生成单据并入账</el-button></template>
   </el-dialog>
@@ -55,7 +74,10 @@ defineExpose({ open });
 
 <style scoped>
 .count-dialog { color: #303133; }
-.count-dialog h4 { font-size: 14px; margin: 18px 0 12px; }
-.review-table { height: 120px; }
-.review-notice { margin: 0; padding: 14px; color: #b88230; background: #fdf6ec; border: 1px solid #faecd8; line-height: 1.8; }
+.review-section h4 { font-size: 14px; margin: 18px 0 12px; padding: 10px 14px; }
+.gain h4 { background: var(--el-color-success-light-9); }
+.loss h4 { background: var(--el-color-danger-light-9); }
+.gain h4, .gain .review-quantity { color: var(--el-color-success); }
+.loss h4, .loss .review-quantity { color: var(--el-color-danger); }
+.review-notice { margin: 0; padding: 14px; color: var(--el-color-primary); background: var(--el-color-primary-light-9); line-height: 1.8; }
 </style>
