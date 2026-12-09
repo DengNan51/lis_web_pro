@@ -13,6 +13,8 @@ const type = ref("1");
 const scheduledAt = ref("");
 const types = [{ value: "1", name: "全盘", description: "全部仓库全品盘点" }, { value: "2", name: "抽盘", description: "随机抽样盘点" }, { value: "3", name: "效期盘", description: "近效期/过期样品" }];
 const warehouses = ref([]);
+// 停用仓库保留在树中，但不能加入盘点范围。
+const warehouseTreeProps = { children: "children", label: "warehouseName", disabled: (data) => data.status == 0 };
 
 // 打开新建盘点单时清空上次填写的信息。
 const open = async () => {
@@ -27,6 +29,7 @@ const open = async () => {
 
 // 树组件仅暴露勾选变化，按节点 ID 记录完整勾选范围。
 const checkWarehouse = ({ data, node }) => {
+  if (warehouseTreeProps.disabled(data)) return;
   if (node) warehouseIds.value.push(data.id);
   else warehouseIds.value = warehouseIds.value.filter((id) => id != data.id);
 };
@@ -55,7 +58,7 @@ defineExpose({ open });
       <h4>盘点类型<span class="required">*</span></h4>
       <div class="type-grid"><label v-for="item in types" :key="item.name" class="type-option" :class="{ selected: type == item.value }"><el-radio v-model="type" :value="item.value">{{ item.name }}</el-radio><span>{{ item.description }}</span></label></div>
       <h4>盘点范围选择<span class="required">*</span></h4>
-      <div class="warehouse-tree"><Tree :tree-data="warehouses" :props="{ children: 'children', label: 'warehouseName' }" node-key="id" show-checkbox @on-check-change="checkWarehouse" /></div>
+      <div class="warehouse-tree"><Tree :tree-data="warehouses" :props="warehouseTreeProps" node-key="id" show-checkbox @on-check-change="checkWarehouse" /></div>
       <h4>预约盘点时间</h4><el-date-picker v-model="scheduledAt" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" placeholder="选择时间" class="!w-full" />
     </div>
     <template #footer><el-button @click="visible = false">取消</el-button><el-button type="primary" :loading="saving" @click="save">创建盘点单</el-button></template>
