@@ -2,7 +2,7 @@
 import { ref } from "vue";
 import Tree from "@/views/xtsz/components/tree.vue";
 import { ElMessage } from "element-plus";
-import { getWarehouseTree } from "@/api/server/sjgl/reagentBaseData";
+import { getEnabledWarehouseList } from "@/api/server/sjgl/reagentBaseData";
 import { countCreate } from "@/api/server/sjgl/reagentInventory";
 
 const visible = ref(false);
@@ -13,23 +13,30 @@ const type = ref("1");
 const scheduledAt = ref("");
 const types = [{ value: "1", name: "全盘", description: "全部仓库全品盘点" }, { value: "2", name: "抽盘", description: "随机抽样盘点" }, { value: "3", name: "效期盘", description: "近效期/过期样品" }];
 const warehouses = ref([]);
-// 停用仓库保留在树中，但不能加入盘点范围。
-const warehouseTreeProps = { children: "children", label: "warehouseName", disabled: (data) => data.status == 0 };
+const warehouseTreeProps = { children: "children", label: "warehouseName" };
 
 // 打开新建盘点单时清空上次填写的信息。
 const open = async () => {
   type.value = "1";
   warehouseIds.value = [];
-  const res = await getWarehouseTree();
+  const res = await getEnabledWarehouseList();
   if (res.code != 200) return;
-  warehouses.value = res.data;
+  // 启用仓库接口返回平铺数据，按 parentId 组装为树供范围选择。
+  const warehouseNodes = res.data.map((warehouse) => ({ ...warehouse, children: [] }));
+  warehouses.value = warehouseNodes.filter((warehouse) => {
+    const parent = warehouseNodes.find((item) => item.id == warehouse.parentId);
+    if (parent) {
+      parent.children.push(warehouse);
+      return false;
+    }
+    return true;
+  });
   scheduledAt.value = "";
   visible.value = true;
 };
 
 // 树组件仅暴露勾选变化，按节点 ID 记录完整勾选范围。
 const checkWarehouse = ({ data, node }) => {
-  if (warehouseTreeProps.disabled(data)) return;
   if (node) warehouseIds.value.push(data.id);
   else warehouseIds.value = warehouseIds.value.filter((id) => id != data.id);
 };
