@@ -14,8 +14,8 @@ defineProps({ warehouses: { type: Array, required: true } });
 const emit = defineEmits(["saved"]);
 const columns = [
   { prop: "productName", label: "商品名称", minWidth: 240 }, { prop: "productCode", label: "商品编码", minWidth: 120 },
-  { prop: "batchNo", label: "批号", minWidth: 120 }, { prop: "unit", label: "单位", width: 70 },
-  { prop: "specification", label: "规格", width: 90 }, { prop: "quantity", label: "当前库存", width: 90 },
+  { prop: "unit", label: "单位", width: 70 }, { prop: "specification", label: "规格", width: 90 },
+  { prop: "quantity", label: "当前库存", width: 90 },
   { prop: "upperLimit", label: "上限", width: 120 }, { prop: "lowerLimit", label: "下限", width: 120 }
 ];
 
