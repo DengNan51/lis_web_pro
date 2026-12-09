@@ -23,25 +23,6 @@ const qualified = (value) => (value == 1 ? "合格" : value == 0 ? "不合格" :
 const temperature = (value) => (value == 1 ? "正常" : value == 0 ? "不正常" : "");
 // 金额未返回时留空，实际金额为零时仍显示币种和值。
 const formatAmount = (row, column, value) => (value == null ? "" : `￥${value}`);
-// 单据来源不同，状态编码含义也不同。
-const statusName = (source, status) => {
-  const names = {
-    receipt: { 2: "合格", 3: "部分合格" },
-    direct: { 1: "已出库" },
-    requisition: { 4: "已出库" },
-    transfer: { 1: "未完成", 2: "已完成" },
-    adjustmentIn: { 2: "已审批" },
-    adjustmentOut: { 2: "已审批" },
-    batchDisposal: { 2: "已出库" }
-  };
-  return names[source]?.[String(status)] || "";
-};
-// 出入库状态和审核状态含义不同，无审核记录时不推断。
-const auditStatus = (item) => {
-  if ((item.source === "adjustmentIn" || item.source === "adjustmentOut") && String(item.documentStatus) === "2") return "已审核";
-  if (item.source === "requisition" && item.auditTime) return "已审核";
-  return "";
-};
 let detailRequest = 0;
 const open = async (row) => {
   const request = ++detailRequest;
@@ -117,8 +98,8 @@ defineExpose({ open });
             <strong>{{ detail.operatorName || detail.createByName || detail.operator }}</strong>
           </div>
           <div>
-            <span>完成状态</span>
-            <strong :class="{ audited: detail.documentStatus == 2 }">{{ statusName(detail.source, detail.documentStatus) }}</strong>
+            <span>单据状态</span>
+            <strong :class="{ audited: detail.documentStatus == 2 }">{{ detail.documentStatusName }}</strong>
           </div>
         </template>
         <template v-else>
@@ -131,8 +112,8 @@ defineExpose({ open });
             <strong>{{ detail.operator }}</strong>
           </div>
           <div>
-            <span>审核状态</span>
-            <strong class="audited">{{ auditStatus(detail) }}</strong>
+            <span>单据状态</span>
+            <strong class="audited">{{ detail.documentStatusName }}</strong>
           </div>
           <div>
             <span>{{ detail.source == "receipt" ? "关联申请单/采购单" : "关联申请单" }}</span>
