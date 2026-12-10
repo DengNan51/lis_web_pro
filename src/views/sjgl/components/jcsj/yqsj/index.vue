@@ -1,12 +1,11 @@
 <script setup>
-import { computed, nextTick, onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Pagination from "@/components/pagination/index.vue";
 import ReagentDialog from "./ReagentDialog.vue";
 import { getAllInstrumentProducts, getInstrumentList, removeInstrumentProducts } from "@/api/server/sjgl/instrumentReagent";
 
-const instrumentTableRef = ref();
 const reagentTableRef = ref();
 const dialogRef = ref();
 const keyword = ref("");
@@ -36,6 +35,9 @@ const filteredInstruments = computed(() => {
   const text = keyword.value.trim().toLowerCase();
   return instruments.value.filter((item) => `${item.code} ${item.tname}`.toLowerCase().includes(text));
 });
+
+// 仪器高亮与右侧关联列表共用当前仪器，避免表格内部选中状态与业务状态分离。
+const instrumentRowStyle = ({ row }) => ({ backgroundColor: row.id == activeInstrument.value.id ? "#d7e0fb" : "" });
 
 // 当前仪器的关联列表先分页再传入通用表格。
 const pageRows = computed(() => currentRows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value));
@@ -101,8 +103,6 @@ onMounted(async () => {
   instruments.value = res.data;
   activeInstrument.value = instruments.value[0] || {};
   if (activeInstrument.value.id) loadRelations();
-  await nextTick();
-  if (activeInstrument.value.id) instrumentTableRef.value.elTableRef.setCurrentRow(activeInstrument.value);
 });
 </script>
 
@@ -116,7 +116,7 @@ onMounted(async () => {
       <div class="w-[280px] shrink-0 flex flex-col gap-[8px] p-[8px] border-r border-[#e5e6eb]">
         <el-input v-model="keyword" placeholder="请输入仪器名称/编码" clearable />
         <div class="flex-1 min-h-0">
-          <ShowTable ref="instrumentTableRef" :columns="instrumentColumns" :data="filteredInstruments" :index-type="false" :pagination-is-show="false" :highlight-current-row="true" row-key="id" @handleRowClick="selectInstrument" />
+          <ShowTable class="instrument-table" :columns="instrumentColumns" :data="filteredInstruments" :index-type="false" :pagination-is-show="false" :row-style="instrumentRowStyle" row-key="id" @handleRowClick="selectInstrument" />
         </div>
       </div>
       <div class="flex-1 min-w-0 flex flex-col gap-[8px] pt-[8px] px-[16px]">
@@ -136,3 +136,10 @@ onMounted(async () => {
     <ReagentDialog ref="dialogRef" @save="saveRelations" />
   </div>
 </template>
+
+<style scoped>
+/* 单元格继承业务选中行的背景，悬浮时不额外显示另一条选中色。 */
+:deep(.instrument-table .el-table__body tr > td.el-table__cell) {
+  background: inherit !important;
+}
+</style>
