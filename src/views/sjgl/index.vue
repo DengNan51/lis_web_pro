@@ -22,6 +22,10 @@ import InventoryLedger from "./components/kcgl/kcmx/InventoryLedger.vue";
 import InventoryTransactions from "./components/kcgl/crkmx/InventoryTransactions.vue";
 import InventoryChanges from "./components/kcgl/kcbhb/InventoryChanges.vue";
 import BatchVerification from "./components/phxnyz/index.vue";
+import OutboundUsage from "./components/tj/cksyltj/index.vue";
+import InboundMovementSummary from "./components/tj/rkmxhz/index.vue";
+import OutboundMovementSummary from "./components/tj/ckmxhz/index.vue";
+import StockStatistics from "./components/tj/spkctj/index.vue";
 
 const activeKey = ref("ckgl");
 // 当前菜单配置的组件参数。
@@ -49,7 +53,11 @@ const componentMap = {
   kcmx: InventoryLedger,
   crkmx: InventoryTransactions,
   kcbhb: InventoryChanges,
-  phxnyz: BatchVerification
+  phxnyz: BatchVerification,
+  cksyltj: OutboundUsage,
+  rkmxhz: InboundMovementSummary,
+  ckmxhz: OutboundMovementSummary,
+  spkctj: StockStatistics
 };
 
 // 仅叶子菜单切换右侧内容，未实现的功能暂时保持空白。
@@ -113,6 +121,17 @@ const treeData = ref([
     ]
   },
   { path: "phxnyz", menuName: "批号性能验证", attrs: {} },
+  {
+    path: "tj",
+    menuName: "统计",
+    slot: true,
+    children: [
+      { path: "cksyltj", menuName: "出库使用量统计", attrs: {} },
+      { path: "rkmxhz", menuName: "入库明细汇总", attrs: {} },
+      { path: "ckmxhz", menuName: "出库明细汇总", attrs: {} },
+      { path: "spkctj", menuName: "商品库存统计", attrs: {} }
+    ]
+  },
 ]);
 </script>
 
