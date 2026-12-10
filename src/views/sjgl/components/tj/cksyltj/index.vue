@@ -5,6 +5,9 @@ import Pagination from "@/components/pagination/index.vue";
 import ComparisonChart from "../../phxnyz/ComparisonChart.vue";
 import StatisticsCards from "../StatisticsCards.vue";
 
+const profession = ref("all");
+const month = ref("2026-11");
+
 // 卡片与表格直接展示原型样例。
 const cards = [
     { label: "本月出库总量", value: "313", unit: "盒", icon: Box, tone: "purple" },
@@ -91,14 +94,14 @@ const chartOption = computed(() => ({
           <p class="m-0 text-xs leading-4 text-[#909399]">追踪各专业组试剂消耗与业务量的匹配度</p>
         </div>
         <div class="flex shrink-0 items-center gap-3">
-          <el-select model-value="all" disabled aria-label="专业组" class="!w-[155px]">
+          <el-select v-model="profession" aria-label="专业组" class="!w-[155px]">
             <el-option label="全部专业组" value="all" />
             <el-option label="免疫组" value="免疫组" />
             <el-option label="血液组" value="血液组" />
             <el-option label="生化组" value="生化组" />
           </el-select>
-          <el-date-picker model-value="2026-11" disabled type="month" format="YYYY-MM" value-format="YYYY-MM" aria-label="统计月份" :clearable="false" class="!w-[145px]" />
-          <el-button type="primary" :icon="Download" disabled>导出</el-button>
+          <el-date-picker v-model="month" type="month" format="YYYY-MM" value-format="YYYY-MM" aria-label="统计月份" :clearable="false" class="!w-[145px]" />
+          <el-button type="primary" :icon="Download">导出</el-button>
         </div>
       </header>
 

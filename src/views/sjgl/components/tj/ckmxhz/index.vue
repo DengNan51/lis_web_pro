@@ -1,7 +1,12 @@
 <script setup>
+import { ref } from "vue";
 import { Box, Collection, Document, Download, PieChart } from "@element-plus/icons-vue";
 import Pagination from "@/components/pagination/index.vue";
 import StatisticsCards from "../StatisticsCards.vue";
+
+const dates = ref([]);
+const orderType = ref("all");
+const keyword = ref("");
 
 // 原型展示值直接写在当前菜单页面内。
 const cards = [
@@ -50,23 +55,25 @@ const rows = [
           <h2 class="m-0 text-sm font-bold leading-5">出库明细汇总</h2>
           <p class="m-0 text-xs leading-4 text-[#909399]">按时间汇总出库单与出库数量 · 演示数据</p>
         </div>
-        <el-button type="primary" :icon="Download" disabled>汇总导出</el-button>
+        <el-button type="primary" :icon="Download">汇总导出</el-button>
       </header>
       <div class="space-y-2 px-4 py-2">
         <div class="flex flex-wrap items-center gap-3 rounded-lg bg-[#f7f8fa] p-3">
           <span class="text-sm font-bold">筛选条件</span>
-          <el-date-picker
-            disabled type="daterange" value-format="YYYY-MM-DD" range-separator="至"
-            start-placeholder="开始日期" end-placeholder="结束日期" aria-label="单据日期范围" class="!w-[260px]"
-          />
-          <el-select model-value="all" disabled aria-label="单据类型" class="!w-[135px]">
+          <div>
+            <el-date-picker
+            v-model="dates" type="daterange" value-format="YYYY-MM-DD" range-separator="至"
+              start-placeholder="开始日期" end-placeholder="结束日期" aria-label="单据日期范围" class="!w-[260px]"
+            />
+          </div>
+          <el-select v-model="orderType" aria-label="单据类型" class="!w-[135px]">
             <el-option label="全部方式" value="all" />
             <el-option label="报损出库" value="报损出库" />
             <el-option label="直接出库" value="直接出库" />
             <el-option label="盘亏出库" value="盘亏出库" />
           </el-select>
-          <el-input disabled placeholder="出库单号/商品/批号" aria-label="搜索单据" clearable class="!w-[220px]" />
-          <el-button type="primary" disabled>查询</el-button>
+          <el-input v-model="keyword" placeholder="出库单号/商品/批号" aria-label="搜索单据" clearable class="!w-[220px]" />
+          <el-button type="primary">查询</el-button>
         </div>
         <StatisticsCards :cards="cards" />
         <section>

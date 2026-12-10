@@ -1,8 +1,12 @@
 <script setup>
+import { ref } from "vue";
 import { Box, Collection, Download, Timer, Warning } from "@element-plus/icons-vue";
 import Pagination from "@/components/pagination/index.vue";
 import ComparisonChart from "../../phxnyz/ComparisonChart.vue";
 import StatisticsCards from "../StatisticsCards.vue";
+
+const keyword = ref("");
+const warehouse = ref("all");
 
 const warehouses = ["生化组冰箱", "血液组货架", "分子组冰箱", "急诊组冰箱", "免疫组冷库"];
 const layers = ["<30天", "30–89天", "90–179天", "≥180天"];
@@ -108,12 +112,12 @@ const expiryOption = {
           <p class="m-0 text-xs leading-4 text-[#909399]">库存数量与批号结构 · 演示数据</p>
         </div>
         <div class="flex shrink-0 items-center gap-3">
-          <el-input disabled aria-label="搜索商品或批号" placeholder="搜索商品/批号" clearable class="!w-[200px]" />
-          <el-select model-value="all" disabled aria-label="仓库" class="!w-[155px]">
+          <el-input v-model="keyword" aria-label="搜索商品或批号" placeholder="搜索商品/批号" clearable class="!w-[200px]" />
+          <el-select v-model="warehouse" aria-label="仓库" class="!w-[155px]">
             <el-option label="全部仓库" value="all" />
             <el-option v-for="item in warehouses" :key="item" :label="item" :value="item" />
           </el-select>
-          <el-button type="primary" :icon="Download" disabled>导出</el-button>
+          <el-button type="primary" :icon="Download">导出</el-button>
         </div>
       </header>
       <div class="space-y-2 px-4 py-2">
@@ -133,7 +137,6 @@ const expiryOption = {
               <div class="flex items-center gap-2">
                 <el-button
                   v-for="layer in layers" :key="layer" size="small" class="!ml-0"
-                  disabled
                 >{{ layer }}</el-button>
               </div>
             </div>
