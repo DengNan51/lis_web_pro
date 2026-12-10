@@ -21,15 +21,15 @@ const open = async () => {
   warehouseIds.value = [];
   const res = await getEnabledWarehouseList();
   if (res.code != 200) return;
-  // 启用仓库接口返回平铺数据，按 parentId 组装为树供范围选择。
-  const warehouseNodes = res.data.map((warehouse) => ({ ...warehouse, children: [] }));
+  // 仅展示启用仓库，停用仓库及其下级不进入盘点范围树。
+  const warehouseNodes = res.data.filter((warehouse) => warehouse.status == 1).map((warehouse) => ({ ...warehouse, children: [] }));
   warehouses.value = warehouseNodes.filter((warehouse) => {
     const parent = warehouseNodes.find((item) => item.id == warehouse.parentId);
     if (parent) {
       parent.children.push(warehouse);
       return false;
     }
-    return true;
+    return warehouse.level == "1";
   });
   scheduledAt.value = "";
   visible.value = true;
