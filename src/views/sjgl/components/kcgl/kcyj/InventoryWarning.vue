@@ -33,7 +33,7 @@ const rules = computed(() => config.value ? [
   { name: "低储下限预警", description: "库存低于安全下限即触发", field: "lowerEnabled" },
   { name: "超储上限预警", description: "库存高于上限(积压)触发", field: "upperEnabled" },
   { name: "证照到期预警", description: `注册证/经营许可到期前${config.value.certWarningDays}天`, field: "certEnabled" },
-  { name: "滞销(库龄)预警", description: `库龄 > ${config.value.slowMovingDays}天未动销触发`, field: "slowMovingEnabled" }
+  { name: "滞销(库龄)预警", description: `库龄 > ${config.value.slowMovingDays}天未动销触发`, dialog: "slowMoving", field: "slowMovingEnabled" }
 ] : []);
 
 // 翻页继续使用当前仓库和预警类型。
@@ -84,7 +84,7 @@ onMounted(async () => {
         <div class="table-area"><ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :index-type="false" row-key="id"><template #level="{ row }"><el-tag :type="row.level == '1' ? 'danger' : row.level == '2' ? 'warning' : 'info'" size="small" effect="light">{{ row.levelName }}</el-tag></template><template #currentValue="{ row }"><span :class="{ danger: row.level == '一级' }">{{ row.currentValue }}</span></template></ShowTable></div>
         <aside class="warning-rules">
           <h3 class="section-title">预警规则</h3>
-          <div v-for="rule in rules" :key="rule.name" class="rule-item"><div class="rule-heading"><el-button v-if="rule.dialog" link type="primary" @click="expiryRef.open(config)">{{ rule.name }}</el-button><strong v-else>{{ rule.name }}</strong><el-switch v-model="config[rule.field]" :active-value="1" :inactive-value="0" :disabled="saving" @change="saveConfig" :aria-label="rule.name" size="small" /></div><p>{{ rule.description }}</p></div>
+          <div v-for="rule in rules" :key="rule.name" class="rule-item"><div class="rule-heading"><el-button v-if="rule.dialog" link type="primary" :disabled="saving" @click="expiryRef.open(config, rule.dialog)">{{ rule.name }}</el-button><strong v-else>{{ rule.name }}</strong><el-switch v-model="config[rule.field]" :active-value="1" :inactive-value="0" :disabled="saving" @change="saveConfig" :aria-label="rule.name" size="small" /></div><p>{{ rule.description }}</p></div>
           <el-button type="primary" plain class="!ml-0 !w-full" @click="stockRef.open(warehouse)">配置商品库存上下阈值</el-button>
         </aside>
       </div>
