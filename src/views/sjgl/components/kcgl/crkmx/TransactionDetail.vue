@@ -147,8 +147,6 @@ defineExpose({ open });
           <div class="inspection-info">
             <span>出库类型：{{ detail.source == "requisition" ? "领用出库" : outTypes[detail.outType] }}</span>
             <span>领用人：{{ detail.receiverName }}</span>
-            <span v-if="!detail.profession && detail.deptName">科室：{{ detail.deptName }}</span>
-            <span v-else>专业组：{{ detail.profession }}</span>
           </div>
           <p v-if="detail.remark" class="remark">备注：{{ detail.remark }}</p>
         </template>
