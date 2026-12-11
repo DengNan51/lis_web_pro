@@ -147,10 +147,14 @@ const loadPackage = async () => {
             productId: stock.productId, productName: stock.productName,
             productCode: stock.productCode, category: stock.category, packageUnit: stock.packageUnit,
             quantity: 0, instrumentId: "", stocks: [], instruments: [],
-            allocations: [], availableQuantity: 0, isPackage: true
+            allocations: [], availableQuantity: 0, isPackage: true, projectNames: []
           });
         }
-        products.get(key).stocks.push({ ...stock, itemId: project.itemId });
+        const entry = products.get(key);
+        if (project.itemName && !entry.projectNames.includes(project.itemName)) {
+          entry.projectNames.push(project.itemName);
+        }
+        entry.stocks.push({ ...stock, itemId: project.itemId });
       }
     }
     for (const row of products.values()) {
@@ -242,9 +246,14 @@ const open = async (row) => {
           project.stocks.filter((stock) => stock.productId == item.productId)
             .map((stock) => ({ ...stock, itemId: project.itemId }))
         ) : [];
+        const projectNames = isPackage ? [...new Set(packageItems.data
+          .filter((project) => (project.stocks || []).some((stock) => stock.productId == item.productId))
+          .map((project) => project.itemName)
+          .filter(Boolean))] : [];
         return {
           ...item,
           isPackage,
+          projectNames,
           instruments: isPackage ? [...new Map(packageStocks.map((stock) => [String(stock.instrumentId), { id: stock.instrumentId, tname: stock.instrumentName }])).values()] : instruments.data,
           stocks: isPackage ? packageStocks : stocks.data.filter((stock) => stock.productId == item.productId)
             .map((stock) => ({ ...stock, stockId: stock.id, availableQuantity: stock.quantity })),
@@ -346,7 +355,11 @@ defineExpose({ open });
           <div class="product-card__top">
             <div class="product-card__info">
               <div class="product-card__name" :class="{ 'stock-empty': maxQuantity(item) == 0 }">{{ item.productName }}</div>
-              <div class="product-card__meta"><span>{{ item.productCode }}</span><span>可用库存 <strong :class="{ 'stock-empty': maxQuantity(item) == 0 }">{{ maxQuantity(item) }}</strong> {{ item.packageUnit }}</span></div>
+              <div class="product-card__meta">
+                <span>{{ item.productCode }}</span>
+                <span v-if="item.projectNames?.length">关联项目：{{ item.projectNames.join("、") }}</span>
+                <span>可用库存 <strong :class="{ 'stock-empty': maxQuantity(item) == 0 }">{{ maxQuantity(item) }}</strong> {{ item.packageUnit }}</span>
+              </div>
             </div>
           </div>
           <div class="product-card__controls">

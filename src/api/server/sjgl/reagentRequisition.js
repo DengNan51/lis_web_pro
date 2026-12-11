@@ -24,7 +24,11 @@ export const reviewAllRequisitions = (data) => {
 export const previewRequisitionIssue = (id) => {
   return http.request("get", `/reagent/requisition/issue/${id}/preview`);
 };
-// 提交已确认的批次分配，返回出库单号。
+// 领用出库逐件扫码核验（校验批条码/盒条码归属及在库状态）。
+export const scanRequisitionIssueBarcode = (id, data) => {
+  return http.request("post", `/reagent/requisition/issue/${id}/scan`, { data });
+};
+// 提交已确认的批次分配与扫码条码，返回出库单号。
 export const issueRequisition = (id, data) => {
   return http.request("post", `/reagent/requisition/issue/${id}`, { data });
 };

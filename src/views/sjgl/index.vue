@@ -1,7 +1,8 @@
 <script setup>
 import { markRaw, ref } from "vue";
-import { Box, SetUp } from "@element-plus/icons-vue";
+import { Box, Odometer, SetUp } from "@element-plus/icons-vue";
 import Tree from "@/views/xtsz/components/tree.vue";
+import Dashboard from "./components/sy/index.vue";
 import Warehouse from "./components/jcsj/ckgl/index.vue";
 import ProductDictionary from "./components/jcsj/spzdgl/index.vue";
 import ProductCertificates from "./components/jcsj/spzsgl/index.vue";
@@ -27,12 +28,13 @@ import InboundMovementSummary from "./components/tj/rkmxhz/index.vue";
 import OutboundMovementSummary from "./components/tj/ckmxhz/index.vue";
 import StockStatistics from "./components/tj/spkctj/index.vue";
 
-const activeKey = ref("ckgl");
+const activeKey = ref("sy");
 // 当前菜单配置的组件参数。
 const activeAttrs = ref();
 
 // 菜单路径对应右侧组件，未配置的菜单保持空白。
 const componentMap = {
+  sy: Dashboard,
   ckgl: Warehouse,
   spzdgl: ProductDictionary,
   spzsgl: ProductCertificates,
@@ -72,8 +74,9 @@ const defaultProps = {
   label: "menuName"
 };
 
-// 试剂管理菜单沿用血库管理的目录树，默认展开并选中首个子菜单。
+// 试剂管理菜单沿用血库管理的目录树，默认选中工作台。
 const treeData = ref([
+  { path: "sy", menuName: "工作台", icon: markRaw(Odometer), attrs: {} },
   {
     path: "jcsj",
     menuName: "基础数据",

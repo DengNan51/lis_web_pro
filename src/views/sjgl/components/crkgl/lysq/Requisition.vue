@@ -5,9 +5,11 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import RequisitionFilters from "./RequisitionFilters.vue";
 import RequisitionList from "./RequisitionList.vue";
 import RequisitionDialog from "./RequisitionDialog.vue";
+import RequisitionDetailDialog from "../lysh/RequisitionDetailDialog.vue";
 import { cancelRequisition, getRequisitionPage } from "@/api/server/sjgl/reagentRequisition";
 
 const dialogRef = ref();
+const detailRef = ref();
 const tableRef = ref();
 const cancelling = ref(false);
 const query = ref({ keyword: "", profession: "", instrumentId: "", date: "" });
@@ -53,10 +55,14 @@ const cancel = async (row) => {
     <RequisitionFilters v-model="query" show-instrument @search="search" />
     <RequisitionList ref="tableRef" class="flex-1" :get-list-api="getListApi">
       <template #operation="{ row }">
-        <el-button v-if="row.status == '1' || row.status == '3'" link type="primary" @click="dialogRef.open(row)">修改</el-button>
-        <el-button v-if="row.status == '1' || row.status == '3'" link type="danger" :disabled="cancelling" @click="cancel(row)">撤销</el-button>
+        <template v-if="row.status == '1' || row.status == '3'">
+          <el-button link type="primary" @click="dialogRef.open(row)">修改</el-button>
+          <el-button link type="danger" :disabled="cancelling" @click="cancel(row)">撤销</el-button>
+        </template>
+        <el-button v-else link type="primary" @click="detailRef.open(row)">查看</el-button>
       </template>
     </RequisitionList>
     <RequisitionDialog ref="dialogRef" @submit="search" />
+    <RequisitionDetailDialog ref="detailRef" />
   </div>
 </template>
